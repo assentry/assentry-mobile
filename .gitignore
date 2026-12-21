@@ -6,3 +6,36 @@ build/
 .env
 .env.*
 !.env.example
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+**/doc/api/
+.metadata.bak
+*.iml
+.idea/
+
+# iOS
+**/ios/Flutter/.last_build_id
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Flutter.podspec
+**/ios/Runner/GeneratedPluginRegistrant.*
+xcuserdata/
+
+# Android
+**/android/.gradle/
+**/android/captures/
+**/android/local.properties
+**/android/key.properties
+**/android/app/google-services.json
+*.jks
+*.keystore
+
+# Push keys never go in the repo
+*.p8
+GoogleService-Info.plist

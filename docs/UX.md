@@ -212,10 +212,7 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 - **Welcome:** the logo, "Open source delegated sign-in for AI agents", then Log in (primary) and Create an account (secondary).
 - **Log in:** email, password with show/hide, Log in, and a link to Create an account.
 - **Create an account:** name, email, password with show/hide, Create account, and the Privacy and Terms links underneath.
-- **Confirm your email:**
-  - six code boxes that move along as you type and accept a pasted code;
-  - the code fills in automatically from the phone's suggestions;
-  - Resend, available after 30 seconds with a countdown.
+- Email is verified later, from the Email detail in Profile, as on the website.
 
 ### Overview (tab 1)
 
@@ -226,17 +223,14 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 
 ### Profile (tab 2)
 
-- **Header:** "Your profile", subtitle "What your agents may share".
-- **Needs your attention** (only when there is something):
-  - details your agent suggested ("from your agent"), each with Approve and Dismiss;
-  - details sites asked for that are still empty.
-- **Requested by sites:** one row per detail.
-  - Shows the detail's name, its value or "Not set", a Required chip when required, and the Approved switch (new details start Not approved).
-  - Tapping the row opens the detail's page, which has the right input for its type: text, long text, email (with Verify and the code step), phone (country and flag), date picker, country picker with flags, address (street, town, region, postcode, country), number, yes or no, choice, or file (pick, preview, Remove).
-- **Your own data:**
-  - the person's own details, with the note "These are for you; sites don't receive them.";
-  - Add a detail, which opens a page with the detail's name, its type from a picker sheet, and the value.
-- **Setting row:** "Let my agent fill in missing details without asking" (switch).
+Same sections and words as the website's profile:
+
+- **Needs your attention** (only when there is something): suggestions from your agent, and requests from sites with Approve, Share with {site}, Fill it in and Dismiss.
+- **Your data:** the standard details. Each row shows the value or "Not set", and an Approved or Not approved chip.
+- **Requested by sites:** details a site asked for, with the site and "required".
+- **Your own data:** the person's own details, then Add a detail (name, type, options for a choice).
+- **Setting row:** "Let my agent fill in missing details without asking".
+- Tapping a detail opens its page: the right input for its type, the Not approved / Approved switch (new details start Not approved), Delete, and Save. Saving does exactly what the website's "Save your data" does for that row. Files upload at once; Download opens the share sheet. The Email page has the verification code step.
 
 ### Agents (tab 3)
 
@@ -285,17 +279,19 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 
 ### Settings (from the menu)
 
-- **Appearance:** System, Light, Dark.
-- **Haptics:** a switch.
-- **Reduce motion:** a switch.
-- **Notifications:** a switch, which opens the phone's settings when they're off.
-- Every setting applies immediately.
+- **Your photo:** take, choose or remove. Shown in the app only; initials until there is one.
+- **Theme:** preview tiles for Match phone, Navy, Midnight, Graphite, Dusk and Sand (also in the menu). Match phone is Navy by day and Midnight at night.
+- **Haptics** and **Reduce motion:** switches.
+- **Notifications:** on or off, with Turn on or Open phone settings.
+- **Reaching you:** when to notify, when to notify again as urgent, Ring this phone (and after how long), Email me (and after how long).
+- **Quiet hours:** from and to. Nothing urgent and no rings in quiet hours.
+- **Each agent:** Notifies and may ring, Notifies only, or Muted.
+- **Account:** Sign out, Sign out everywhere.
+- Every setting applies immediately. There is no test ring: only the Assentry service rings, and only for something really waiting.
 
-### Planned: reaching you when an agent is stuck
+### Request screen (when the system reaches you)
 
-Covered in the README. In layout terms it adds:
-- a Settings group for the person's rules: timings, quiet hours, which agents may ring, muted agents;
-- a full-screen request page (also the ringing call screen). It shows the agent's tile, what it needs in one sentence, the site, and two large buttons, Approve and Decline, each 56 high.
+Full screen on the band colour: what the agent needs in one sentence, the site, and two buttons 56 high (Allow and Decline for a site; Approve and Remove for a suggestion; Share, Approve or Fill it in, and Dismiss, for a site's request). Answering a ring opens this screen; it never decides anything by itself. "Later" closes it and the item keeps waiting.
 
 ## 10. Done means
 

@@ -37,9 +37,22 @@ Sometimes an agent can't go on until you act: allowing a new site, approving a s
 
 How the app looks and behaves, down to sizes, colours, fonts and motion, is in [docs/UX.md](docs/UX.md). Build to it.
 
-## Status
+## Running it
 
-Not started yet. This repository holds the plan for the app.
+The app is built with Flutter. It talks to the live Assentry service unless told otherwise.
+
+```sh
+flutter pub get
+flutter run                                  # the live service
+flutter run --dart-define=LOCAL=true         # the Assentry service running on this computer
+flutter test                                 # tests, including the house rules
+```
+
+With `LOCAL=true`, a phone on the same Wi-Fi reaches this computer by its local name (set `--dart-define=DEV_HOST=...` if yours differs). The first time, allow Local Network for Assentry when the phone asks.
+
+To see the request screen without waiting for a real agent, run `npx tsx scripts/reachDemo.ts you@example.com` in the assentry repository against a local database. It creates a real waiting item; the service then notifies, and rings if your rules allow. Nothing in the app, and no endpoint, can ring a phone on demand.
+
+Notifications and rings reaching a closed app need push keys on the service: an Apple push key for iPhones, and a Firebase project for Android phones. Without them, the app still shows what is waiting while it is open.
 
 ## Related
 

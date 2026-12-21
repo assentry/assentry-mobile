@@ -1,0 +1,200 @@
+import 'package:assentry/core/theme.dart';
+import 'package:assentry/data/auth.dart';
+import 'package:assentry/data/models.dart';
+import 'package:assentry/data/settings.dart';
+import 'package:assentry/data/store.dart';
+import 'package:assentry/screens/activity/activity_screen.dart';
+import 'package:assentry/screens/agents/agent_screen.dart';
+import 'package:assentry/screens/agents/agents_screen.dart';
+import 'package:assentry/screens/overview/overview_screen.dart';
+import 'package:assentry/screens/profile/detail_screen.dart';
+import 'package:assentry/screens/profile/profile_screen.dart';
+import 'package:assentry/ui/nav.dart';
+import 'package:assentry/ui/template/app_shell.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Sample data in the API's own shapes.
+void fill() {
+  final now = DateTime.now().toUtc();
+  String ago(int m) => now.subtract(Duration(minutes: m)).toIso8601String();
+  final s = Store.instance;
+  s.agents = [
+    Agent.fromJson({'id': 'a1', 'platform': 'claude', 'label': null, 'createdAt': ago(3000), 'revokedAt': null}),
+    Agent.fromJson({'id': 'a2', 'platform': 'chatgpt', 'label': 'Work assistant with a long name', 'createdAt': ago(9000), 'revokedAt': ago(100)}),
+  ];
+  s.grants = [
+    Grant.fromJson({'id': 'g1', 'agentId': 'a1', 'consentedFields': ['name', 'email'], 'expiresAt': now.add(const Duration(minutes: 30)).toIso8601String(), 'revokedAt': null, 'createdAt': ago(30)}),
+    Grant.fromJson({'id': 'g2', 'agentId': 'a1', 'consentedFields': ['phone_number'], 'expiresAt': ago(10), 'revokedAt': null, 'createdAt': ago(80)}),
+  ];
+  s.logs = [
+    for (var i = 0; i < 8; i++)
+      AuditLog.fromJson({
+        'id': 'l$i',
+        'action': i.isEven ? 'sign_in' : 'grant_created',
+        'result': i == 3 ? 'denied' : 'allowed',
+        'reason': i == 3 ? 'site not allowed by the person' : null,
+        'createdAt': ago(i * 700),
+        'partner': i.isEven ? {'name': 'Demo Shop'} : null,
+      }),
+  ];
+  s.notices = Notices.fromJson({'count': 2, 'sites': 1});
+  s.sites = Sites.fromJson({
+    'pending': [
+      {
+        'id': 's1',
+        'site': {'name': 'Demo Shop', 'domain': 'demo-shop.localhost'},
+        'agent': {'id': 'a1', 'label': null, 'platform': 'claude'},
+        'asksFor': [
+          {'label': 'Email', 'required': true},
+          {'label': 'Phone number', 'required': false},
+        ],
+        'requestedAt': ago(4),
+        'allowedAt': null,
+      },
+    ],
+    'allowed': [
+      {
+        'id': 's2',
+        'site': {'name': 'Bookings Unlimited International', 'domain': 'bookings.example.com'},
+        'agent': null,
+        'asksFor': [],
+        'requestedAt': ago(5000),
+        'allowedAt': ago(4900),
+      },
+    ],
+  });
+  s.signIns = [
+    SignIn.fromJson({
+      'id': 'si1',
+      'site': {'name': 'Bookings Unlimited International', 'domain': 'bookings.example.com'},
+      'agent': {'id': 'a1', 'label': null, 'platform': 'claude'},
+      'signedInAt': ago(60),
+      'endedAt': null,
+      'active': true,
+    }),
+  ];
+  final standard = [
+    {'key': 'name', 'label': 'Full name', 'type': 'text'},
+    {'key': 'email', 'label': 'Email', 'type': 'email'},
+    {'key': 'phone_number', 'label': 'Phone number', 'type': 'phone'},
+    {'key': 'birthdate', 'label': 'Date of birth', 'type': 'date'},
+    {'key': 'address', 'label': 'Address', 'type': 'address'},
+    {'key': 'country', 'label': 'Country', 'type': 'country'},
+  ];
+  s.standardFields = standard.map(FieldDescription.fromJson).toList();
+  s.profile = ProfileData.fromJson({
+    'standard': standard,
+    'custom': [
+      {'key': 'my:licence', 'label': 'Driving licence category', 'type': 'choice', 'options': ['A', 'B', 'C1']},
+      {'key': 'my:cv', 'label': 'CV', 'type': 'file', 'file': {'contentTypes': ['application/pdf'], 'maxBytes': 5242880}},
+    ],
+    'siteDetails': [
+      {'key': 'site:s2:member_no', 'label': 'Membership number', 'type': 'text', 'site': {'id': 'p1', 'name': 'Bookings Unlimited International', 'domain': 'bookings.example.com'}, 'required': true},
+    ],
+    'requests': [
+      {'id': 'r1', 'key': 'phone_number', 'label': 'Phone number', 'type': 'phone', 'required': true, 'site': {'id': 'p2', 'name': 'Demo Shop', 'domain': 'demo-shop.localhost'}, 'action': 'fill'},
+    ],
+    'values': {
+      'name': {'value': 'Ada Lovelace', 'source': 'person', 'status': 'confirmed', 'updatedAt': ago(5)},
+      'email': {'value': 'ada@example.com', 'source': 'person', 'status': 'confirmed', 'updatedAt': ago(5)},
+      'country': {'value': 'GB', 'source': 'agent', 'status': 'suggested', 'updatedAt': ago(5)},
+      'address': {'value': {'street_address': '1 High Street', 'locality': 'London', 'postal_code': 'N1 1AA', 'country': 'GB'}, 'source': 'person', 'status': 'held', 'updatedAt': ago(5)},
+      'my:cv': {'value': {'fileId': 'f1', 'filename': 'cv.pdf', 'contentType': 'application/pdf', 'size': 120000}, 'source': 'person', 'status': 'held', 'updatedAt': ago(5)},
+    },
+    'settings': {'agentAutoFill': false},
+    'emailVerification': {'email': 'ada@example.com', 'verified': false},
+  });
+}
+
+Widget app(Widget home) => MaterialApp(
+      navigatorKey: Nav.root,
+      theme: buildTheme(),
+      home: home,
+    );
+
+void main() {
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await Settings.instance.load();
+    Auth.instance.person = const Person(id: 'u1', email: 'ada@example.com', name: 'Ada Lovelace');
+    fill();
+  });
+
+  // The smallest current phone, with text at 130%.
+  Future<void> small(WidgetTester t) async {
+    t.view.physicalSize = const Size(320 * 3, 640 * 3);
+    t.view.devicePixelRatio = 3;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+
+  for (final palette in Palette.all) {
+    testWidgets('every tab draws without overflowing in ${palette.name}', (t) async {
+      await small(t);
+      GT.current = palette;
+      Nav.reset();
+      await t.pumpWidget(app(const AppShell(tabs: [OverviewScreen(), ProfileScreen(), AgentsScreen(), ActivityScreen()])));
+      await t.pump(const Duration(milliseconds: 300));
+      for (final tab in [Nav.overview, Nav.profile, Nav.agents, Nav.activity]) {
+        Nav.goTab(tab);
+        await t.pump(const Duration(milliseconds: 300));
+        expect(t.takeException(), isNull, reason: 'tab $tab in ${palette.name}');
+      }
+      Nav.activityTab.value = 1;
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull);
+      Nav.activityTab.value = 0;
+    });
+  }
+
+  testWidgets('a detail page and an agent page draw without overflowing', (t) async {
+    await small(t);
+    GT.current = Palette.midnight;
+    for (final page in <Widget>[
+      const DetailScreen(fieldKey: 'phone_number'),
+      const DetailScreen(fieldKey: 'address'),
+      const DetailScreen(fieldKey: 'email'),
+      const DetailScreen(fieldKey: 'my:cv', removable: true),
+      const AgentScreen(agentId: 'a1'),
+      const AgentScreen(agentId: 'a2'),
+    ]) {
+      await t.pumpWidget(app(page));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull, reason: '$page');
+    }
+  });
+
+  testWidgets('the Needs you card shows what is waiting and goes there', (t) async {
+    GT.current = Palette.navy;
+    Nav.reset();
+    await t.pumpWidget(app(const AppShell(tabs: [OverviewScreen(), ProfileScreen(), AgentsScreen(), ActivityScreen()])));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('1 site is waiting for you'), findsOneWidget);
+    expect(find.text('2 details need your attention'), findsOneWidget);
+    await t.tap(find.text('1 site is waiting for you'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(Nav.tab.value, Nav.activity);
+    expect(find.textContaining('wants to sign in to Demo Shop'), findsWidgets);
+  });
+
+  testWidgets('a page never opens twice', (t) async {
+    Nav.reset();
+    await t.pumpWidget(app(const AppShell(tabs: [OverviewScreen(), ProfileScreen(), AgentsScreen(), ActivityScreen()])));
+    await t.pump(const Duration(milliseconds: 300));
+    Nav.goTab(Nav.agents);
+    await t.pump(const Duration(milliseconds: 300));
+    final ctx = Nav.tabNavigators[Nav.agents].currentContext!;
+    Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
+    Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
+    await t.pump(const Duration(milliseconds: 600));
+    expect(Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length, 1);
+    Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
+    await t.pump(const Duration(milliseconds: 600));
+    expect(Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length, 1);
+  });
+}
