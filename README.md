@@ -33,6 +33,10 @@ Sometimes an agent can't go on until you act: allowing a new site, approving a s
 - **Limits:** each agent can ring you only a few times a day, and every ring shows in Activity.
 - **No number to share.** The app reaches you through your Assentry account, so nobody can ring you just by knowing an address, and sites can't use it to link you between them.
 
+## Design
+
+How the app looks and behaves, down to sizes, colours, fonts and motion, is in [docs/UX.md](docs/UX.md). Build to it.
+
 ## Status
 
 Not started yet. This repository holds the plan for the app.

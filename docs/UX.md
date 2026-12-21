@@ -1,0 +1,309 @@
+# Assentry app: UX and layout spec
+
+The single reference for how the app looks and behaves. Build to these numbers; any change to them is a change to this file first. The goal is an app that is right the first time: calm, modern, solid, and obviously Assentry.
+
+Sizes are in points (logical pixels). "Light" and "Dark" are the two appearances; the app follows the phone's setting unless the person picks one.
+
+## 1. Principles
+
+1. **One template, no copies.** Every screen is the same page template (section 4). A new screen supplies only a title, a subtitle and its content.
+2. **The same as the website.** Same data from the same API, same words, same rules. If the website calls it "Sites you've allowed", so does the app.
+3. **Never make people wait blind.** Skeletons while loading, never a spinner over the whole screen. Changes show at once and roll back with a message if the server says no.
+4. **Every action is reversible or confirmed.** Undo where possible; a confirmation popup where not.
+5. **Nothing overflows, nothing hides.** Long names wrap or ellipsise by design; no sideways scrolling anywhere; tap targets at least 44 by 44.
+6. **Plain words.** No em or en dashes, no jargon; Assentry authenticates, it does not verify (only email is confirmed).
+
+## 2. Look
+
+### Colour
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Header band | `#15293D` with the grid texture | `#0A0A0A` with the grid texture |
+| Page | `#F4F5F7` | `#000000` |
+| Card | `#FFFFFF`, 1 pt border `#E7E9EE`, shadow `0 4 16` at 6% black | white at 5% over the page, 1 pt border white at 8%, background blur 16 (the website's glass) |
+| Text | `#0B0F14` | `#F5F5F5` |
+| Secondary text | `#4B5563` | `#A3A3A3` |
+| Faint text, placeholders | `#8A94A3` | `#737373` |
+| Divider | `#E7E9EE` | `#262626` |
+| Brand (buttons, links, active tab) | `#15293D` | `#FFFFFF` |
+| On brand | `#FFFFFF` | `#0A0A0A` |
+| Approved, active, success | `#15803D` on `#DCFCE7` | `#4ADE80` on green at 15% |
+| Waiting, needs you | `#B45309` on `#FEF3C7` | `#FBBF24` on amber at 15% |
+| Danger, revoked, errors | `#DC2626` on `#FEE2E2` | `#F87171` on red at 15% |
+
+- Text on the header band is white; its subtitle is white at 70%.
+- **Grid texture:** 1 pt lines, white at 5%, every 32 pt, fading out towards the band's bottom edge. It is the website's grid, so the app and the site read as one product.
+- Colour is never the only signal: every status also has a word or an icon.
+
+### Type
+
+One face everywhere: **Inter**, the website's font. Sizes follow the phone's text size setting, kept between 90% and 130% so layouts hold.
+
+| Style | Size / weight / letter spacing / line height | Used for |
+| --- | --- | --- |
+| Display | 30 / 700 / -0.6 / 1.1 | Big numbers on Overview |
+| Title | 20 / 700 / -0.3 / 1.2 | Header title, empty state titles, popup titles |
+| Subtitle | 13 / 400 / 0 / 1.3 | Header subtitle |
+| Heading | 17 / 600 / -0.2 / 1.3 | Card group headings |
+| Row title | 15.5 / 600 / -0.1 / 1.3 | The first line of a row |
+| Body | 15 / 400 / 0 / 1.45 | Paragraphs, values, helper text |
+| Secondary | 13.5 / 400 / 0 / 1.4 | The second line of a row, notes under cards |
+| Label | 11.5 / 600 / +0.6 / 1.2, uppercase | Small section labels, chips |
+| Button | 15.5 / 600 / -0.1 | Buttons |
+| Tab | 11.5 / 600 active, 500 otherwise | Bottom navigation labels |
+
+Numbers use tabular figures so counts and times line up.
+
+### Shape, space, depth
+
+- Corners: cards 20, buttons and fields 12, chips and badges 8, sheets 28 at the top, round buttons fully round.
+- Spacing works on a 4 pt grid. Page side margin 16. Between card groups 24. Inside cards 16. Row height at least 56 (one line) or 68 (two lines).
+- Depth: the header band is the base; cards sit on the page with the soft shadow (light) or glass (dark); sheets and popups get a 40% black scrim.
+
+### Icons
+
+One rounded outline set at 22 (24 in the bottom navigation); the filled version marks the active tab. Each AI has a tile: a 40 rounded square (corner 12) in a soft tint with the AI's initial in bold (C, G, X, or a sparkle for Other). We never draw other companies' logos.
+
+### Motion
+
+- Pages slide in the phone's native way (iPhone push, Android predictive back).
+- Small changes (a switch, a chip, a tab highlight): 200 ms, ease out.
+- Presses: the pressed item sinks to 98.5% and fades to 75% for 120 ms, with no grey splash.
+- Haptics: a light tick on tab changes, switches and picks; a firmer tap on Approve, Allow and Delete. Off in Settings for those who don't want it.
+- **Reduce motion** (Settings, and the phone's own setting): no slides or scaling; things simply appear.
+
+## 3. App frame
+
+```
+ ┌───────────────────────────────────────┐
+ │ status bar (light text)               │
+ │ [A]  Title                        (JD)│  header band, fixed
+ │      Subtitle                         │
+ │  ┌─────────────────────────────────┐  │  optional lead (overlaps the band's edge)
+ │  └─────────────────────────────────┘  │
+ │  content: the only part that scrolls  │
+ │  ...                                  │
+ │  optional action bar (e.g. Grant)     │  fixed
+ ├───────────────────────────────────────┤
+ │  Overview  Profile  Agents  Activity  │  bottom navigation, fixed
+ └───────────────────────────────────────┘
+```
+
+## 4. Page template
+
+**Header band**
+- Padding: status bar height + 10 at the top, 16 at the sides, 20 at the bottom (or the lead's overlap, see below).
+- Left, 40 round:
+  - On a tab's main page: the Assentry mark (the white "A" tile, 32, corner 9).
+  - On any page opened on top of another: a back button (white at 12%, white arrow). Never both, and never a back button on a tab's main page.
+- Middle: the title (Title style, one line, ellipsis) and the subtitle 2 pt below (Subtitle style, one line, ellipsis). Both are required on every page.
+- Right, 40 round: **the menu button is the person's initials** in a white-at-14% circle (white text, 14 / 700). It opens the menu. Optional page actions (also 40 round) sit to its left, 8 apart.
+
+**Lead (optional):** a card or control that straddles the band's bottom edge, half on the band, half on the page, for the one thing that matters most on that page: Overview's "Needs you", Activity's two tabs. It stays put while the content scrolls beneath it.
+
+**Content:** the only part that scrolls. Bounces at the ends. 14 above the first item, 32 below the last.
+- Pull down to refresh on every page.
+- Dragging the content closes the keyboard, and so does tapping outside a text box.
+
+**Action bar (optional):** fixed above the bottom navigation, page colour with a top divider, 16 padding, holding one full-width button (e.g. Grant permission). It moves up above the keyboard.
+
+**Opening pages:** a page is never opened twice. If it is already showing, nothing happens; if it is further back, the app goes back to it.
+
+## 5. Bottom navigation
+
+- Four tabs, the same four areas as the website: **Overview, Profile, Agents, Activity**. No "More" tab, ever.
+- Height 64 plus the phone's safe area.
+  - Light: white at 92% with background blur and a top divider.
+  - Dark: black at 80% with background blur and a top divider.
+- Each tab:
+  - icon 24 above its label (Tab style), always both;
+  - active tab: the filled icon on a 56 by 30 indicator (corner 15) in brand at 10% (dark: white at 12%), with the label in Text colour;
+  - other tabs: outline icons and labels in Secondary text.
+- **Badges:**
+  - Activity: the number of sites waiting for the person (red, white number, 16 high).
+  - Profile: a red dot when details need attention.
+  - Badges clear the moment the thing is handled.
+- **Tapping tabs:**
+  - Tapping another tab always lands on its main page.
+  - Tapping the current tab goes back to its main page; tapping again scrolls to the top.
+- Each tab keeps its own history while you visit others.
+- **Android back button:** closes the page on top, then returns to Overview, then leaves the app.
+
+## 6. Menu
+
+- Opened from the initials button. A panel slides in from the right: 86% of the width, at most 360, full height, page colour.
+- Behind it, a 40% scrim; tapping outside closes it, and so does swiping it right. It has no close button.
+- **Contents, top to bottom:**
+  1. **The person:** initials (56), name, email with "Verified" or "Not verified".
+  2. **A card of rows:** Settings, Using Assentry with Claude (opens the help page), Privacy, Terms, Contact us.
+  3. **Sign out:** text button in danger colour, which asks first.
+  4. **Appearance:** System, Light, Dark, as a three-part segmented control.
+  5. **Footer:** app version, and "Open source under the MIT licence".
+- Rows that open a website page open it in the in-app browser sheet, not by leaving the app.
+
+## 7. Components
+
+Build these once in the shared folder; screens only compose them.
+
+- **Card group:** an optional Label-style heading (6 in from the card's edge, 8 above it), a card holding rows separated by dividers indented to the text, and an optional note under it (Secondary).
+- **Row:**
+  - left icon or tile (optional);
+  - a title, with an optional second line;
+  - on the right, one of: a value, a chip, a switch, or a chevron.
+  - The whole row is the tap target.
+- **Switch row:** the row with a switch. The Approved switch is green when on and grey when off, and its second line says "Approved" or "Not approved" so the state is never just a colour. Switching takes effect at once and rolls back with a message if it fails.
+- **Buttons:** height 52, corner 12, Button style.
+  - **Primary:** brand fill.
+  - **Secondary:** brand outline at 1.4.
+  - **Danger:** danger text and outline.
+  - A busy button shows a small spinner in place of its label and ignores taps.
+  - A long label shrinks slightly rather than wrapping.
+- **Chips:** Label style in a tinted 8-corner box. Kinds:
+  - **Active / Approved / Allowed:** success.
+  - **Waiting:** warning.
+  - **Revoked / Ended / Failed:** danger.
+  - **Required:** brand tint.
+- **Segmented control:** two or three equal parts across the full width, height 40, corner 12. The selected part gets a card-coloured pill with a soft shadow. Used for Activity's two tabs and Appearance.
+- **Fields:**
+  - height 52, corner 12, card colour, 1 pt border, a label above (Secondary, 600);
+  - focus: 2 pt brand border;
+  - error: danger border and the message under it in danger colour;
+  - a clear button inside when there is text;
+  - phone fields: a country button (flag and dialling code) opening the country sheet, then the number;
+  - email and number fields bring up the matching keyboard.
+- **Picker sheet:** every dropdown on the website is a bottom sheet here.
+  - Top corners 28 with a grab handle, a search box when there are more than 8 choices, and choices as rows with a tick.
+  - Multiple choice adds a Done button.
+  - It grows to fit its choices and scrolls past 75% of the screen; dragging down closes it.
+  - Unavailable choices show greyed with their reason, e.g. "Claude (Already connected)".
+- **Messages (toasts):**
+  - At the top, under the status bar, 16 from the sides, corner 12, brand colour (dark: `#1A1A1A` with a border), white Body text.
+  - One at a time: a new one replaces the old.
+  - 3 seconds, or 5 with Undo; tap or swipe up to dismiss.
+  - Never at the bottom.
+- **Confirmation popup:** title (Title), what will happen in plain words (Body, Secondary), then Cancel and the action. The action is in danger colour when it can't be undone, e.g. "Delete agent", "Remove site", "Sign out".
+- **Empty state:** a Title-style line, one or two lines of Body explaining what will appear here and how, and at most one Secondary button. Left aligned, 24 from the sides.
+- **Skeleton:** the shape of the real rows in page-tint blocks (corner 6), with a slow shimmer (none with Reduce motion).
+- **Offline:** a slim bar under the header ("No connection. Showing what was last loaded."). The app keeps showing the last copy, and actions that need the server say so instead of failing silently.
+
+## 8. Behaviours
+
+- **Fresh, without asking:** each page reloads when the app comes back to the front, on pull to refresh, and every few seconds while waiting for something to happen. One example is a newly connected agent appearing on Agents, as on the website. Lists update in place and never jump to the top.
+- **Keeping place:** opening an item and coming back returns to the same scroll position.
+- **Swipes:** swipe a list row left for its main destructive action (End sign-in, Remove site, Delete a revoked agent). It still asks first. Every swipe action also has a visible button, so nothing depends on swiping.
+- **Sign-in expiry:** if the session ends, the app returns to Log in with the message "You were signed out. Please log in again." and keeps nothing on screen.
+- **Notifications** open the exact item they are about (a waiting site, a detail a site asked for), on its tab.
+- **Forms:** validate when the field loses focus, not on every key. Save buttons stay disabled until something changed. A form never loses typed text when an error comes back.
+- **Accessibility:**
+  - every control has a label for screen readers;
+  - the order of reading follows the screen;
+  - contrast is at least 4.5:1 for text;
+  - everything works with larger text up to 130% without overflowing.
+
+## 9. Screens
+
+The app has exactly what the people's side of the website has. Nothing on the developer side.
+
+### Before signing in (outside the tabs, no menu)
+
+Full-screen header band colour with the grid texture, the Assentry logo at the top, and white cards for the forms.
+
+- **Welcome:** the logo, "Open source delegated sign-in for AI agents", then Log in (primary) and Create an account (secondary).
+- **Log in:** email, password with show/hide, Log in, and a link to Create an account.
+- **Create an account:** name, email, password with show/hide, Create account, and the Privacy and Terms links underneath.
+- **Confirm your email:**
+  - six code boxes that move along as you type and accept a pasted code;
+  - the code fills in automatically from the phone's suggestions;
+  - Resend, available after 30 seconds with a countdown.
+
+### Overview (tab 1)
+
+- **Header:** "Overview", subtitle "Your agents at a glance".
+- **Lead, "Needs you":** a card showing how many sites are waiting and how many details need attention, each row going straight there. With nothing to do it reads "All set. Nothing needs you right now." with a success tick.
+- **Three tiles** in a row (Display number, Label under it): Connected agents, Active permissions, Actions logged. Tapping a tile opens its tab.
+- **Recent activity:** the latest five entries as rows, then "See all activity", which opens Activity on Other activity.
+
+### Profile (tab 2)
+
+- **Header:** "Your profile", subtitle "What your agents may share".
+- **Needs your attention** (only when there is something):
+  - details your agent suggested ("from your agent"), each with Approve and Dismiss;
+  - details sites asked for that are still empty.
+- **Requested by sites:** one row per detail.
+  - Shows the detail's name, its value or "Not set", a Required chip when required, and the Approved switch (new details start Not approved).
+  - Tapping the row opens the detail's page, which has the right input for its type: text, long text, email (with Verify and the code step), phone (country and flag), date picker, country picker with flags, address (street, town, region, postcode, country), number, yes or no, choice, or file (pick, preview, Remove).
+- **Your own data:**
+  - the person's own details, with the note "These are for you; sites don't receive them.";
+  - Add a detail, which opens a page with the detail's name, its type from a picker sheet, and the value.
+- **Setting row:** "Let my agent fill in missing details without asking" (switch).
+
+### Agents (tab 3)
+
+- **Header:** "Your agents", subtitle "The AIs that act for you".
+- **Agents list:** one card per agent.
+  - Each card shows the AI tile, the agent's name, a chip (Active or Revoked), "Connected on {date}", and a chevron.
+  - Revoked agents also show Delete.
+  - Empty state: "No agents connected yet."
+- **Connect an agent:** a primary button that opens a sheet.
+  - The sheet's first step is "Your AI": Claude, ChatGPT, Grok, Other. Connected ones are greyed out as "(Already connected)".
+  - Then the steps for that AI, with the Assentry address and a Copy button.
+  - Back on the list, the new agent appears by itself once the AI connects.
+- **Agent page** (opened on top):
+  - **Header:** the agent's name, with its status as the subtitle.
+  - **Permissions:** current permissions as rows (the details covered and when they expire).
+  - **Grant permission:**
+    - "Details it may share" (picker sheet, multiple choice);
+    - "Expires in (minutes)", a number field starting at 60, as on the website;
+    - a Grant permission button in the action bar. It shows "✓ Granted" and is disabled when the same details are already granted.
+  - **Bottom of the page:**
+    - Active agents: Revoke agent (danger, asks first).
+    - Revoked agents: Delete agent (danger, asks first).
+
+### Activity (tab 4)
+
+- **Header:** "Activity", subtitle "What your agents did".
+- **Lead:** the segmented control, **Sign-ins | Other activity**, full width. Sign-ins carries the waiting count.
+
+**Sign-ins**
+- **Waiting for you** (only when there is something): one card per site, with an amber edge. It shows the site's name and domain and which agent wants to sign in, with Allow (primary) and Decline.
+- **Sites you've allowed:** one card per site, newest activity first.
+  - The site's name and domain, "Allowed on {date}", and Remove site (asks first).
+  - Under it, one line per sign-in: "Signed in on {date}", the agent's name, a chip (Active or Ended), and End for active ones.
+  - With no sign-ins: "No sign-ins yet."
+  - Empty state: "No sites yet. When you allow a site your agent wants to sign in to, it shows up here."
+
+**Other activity**
+- "Everything else your agents and you did: permissions, sharing and more."
+- Entries grouped under day headings (Today, Yesterday, then dates). Each entry shows:
+  - the action as the title;
+  - the site and time as the second line;
+  - a result chip;
+  - the reason, when there is one, as a third line.
+- Loads more as you scroll.
+- Empty state: "No activity recorded yet."
+
+### Settings (from the menu)
+
+- **Appearance:** System, Light, Dark.
+- **Haptics:** a switch.
+- **Reduce motion:** a switch.
+- **Notifications:** a switch, which opens the phone's settings when they're off.
+- Every setting applies immediately.
+
+### Planned: reaching you when an agent is stuck
+
+Covered in the README. In layout terms it adds:
+- a Settings group for the person's rules: timings, quiet hours, which agents may ring, muted agents;
+- a full-screen request page (also the ringing call screen). It shows the agent's tile, what it needs in one sentence, the site, and two large buttons, Approve and Decline, each 56 high.
+
+## 10. Done means
+
+A screen is finished only when all of these hold:
+
+- [ ] It is an instance of the page template, with a title and a subtitle.
+- [ ] It works in Light and Dark, at 90% and 130% text size, on the smallest and largest current phones, with nothing overflowing.
+- [ ] It has loading (skeleton), empty, error and offline states.
+- [ ] Every destructive action asks first; every message appears at the top.
+- [ ] Screen reader labels are present.
+- [ ] Automated tests pass, including the house rules: no em or en dashes in any text, and a page never opens twice.
