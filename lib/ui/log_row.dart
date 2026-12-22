@@ -12,11 +12,11 @@ import 'widgets.dart';
 /// One thing that happened. Tap to open it in place and see the rest of what was
 /// recorded, as a site's row on Sign-ins does.
 class LogRow extends StatefulWidget {
-  const LogRow({super.key, required this.log, this.headerKey});
+  const LogRow({super.key, required this.log, this.showResult = false});
   final AuditLog log;
 
-  /// On the closed part only, so its size can be measured whether or not it's open.
-  final Key? headerKey;
+  /// Shows the result as a label (allowed, denied) instead of the time, as Overview does.
+  final bool showResult;
   @override
   State<LogRow> createState() => _LogRowState();
 }
@@ -30,15 +30,17 @@ class _LogRowState extends State<LogRow> {
     final ok = l.result == 'allowed';
     final tint = ok ? GT.success : GT.danger;
     final reduce = Settings.instance.reduceMotion;
-    final summary = [
-      if (l.agentName != null) l.agentName!,
-      if (l.partnerName != null) l.partnerName!,
-      if (!ok) 'denied',
-    ].join(' · ').orIfEmpty('Assentry');
+    final summary = widget.showResult
+        // The label says allowed or denied; the line says when, and where.
+        ? [when(l.createdAt), ?l.partnerName].join(' · ')
+        : [
+            if (l.agentName != null) l.agentName!,
+            if (l.partnerName != null) l.partnerName!,
+            if (!ok) 'denied',
+          ].join(' · ').orIfEmpty('Assentry');
     return Column(
       children: [
         Pressable(
-          key: widget.headerKey,
           semantics: '${activityLabel(l.action)}, $summary',
           onTap: () => setState(() => _open = !_open),
           child: Padding(
@@ -67,10 +69,13 @@ class _LogRowState extends State<LogRow> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  DateFormat.jm().format(l.createdAt),
-                  style: T.secondary(color: GT.ink3).copyWith(fontSize: 12.5),
-                ),
+                if (widget.showResult)
+                  StatusChip(l.result, tone: ok ? Tone.success : Tone.danger)
+                else
+                  Text(
+                    DateFormat.jm().format(l.createdAt),
+                    style: T.secondary(color: GT.ink3).copyWith(fontSize: 12.5),
+                  ),
                 const SizedBox(width: 2),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,

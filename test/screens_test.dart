@@ -702,62 +702,45 @@ void main() {
   });
 
   testWidgets(
-    'Recent activity on Overview never runs past the screen, six at most, and opens in place',
+    'Recent activity on Overview shows the latest six, each with its label, and opens in place',
     (t) async {
-      List<AuditLog> many() => [
+      Nav.reset();
+      Store.instance.logs = [
         for (var i = 0; i < 10; i++)
           AuditLog(
             id: 'r$i',
-            action: 'site_allowed',
-            result: 'allowed',
+            action: i.isEven ? 'site_allowed' : 'site_declined',
+            result: i.isEven ? 'allowed' : 'denied',
             reason: 'user_requested',
-            createdAt: DateTime(2026, 12, 22, 12, i),
+            createdAt: DateTime(2026, 12, 22, 12, 59 - i),
             partnerName: 'Demo Shop',
             partnerDomain: 'demo-shop.localhost',
           ),
       ];
-      Future<void> show() async {
-        Nav.reset();
-        Store.instance.logs = many();
-        await t.pumpWidget(
-          app(
-            const AppShell(
-              tabs: [
-                OverviewScreen(),
-                ProfileScreen(),
-                AgentsScreen(),
-                ActivityScreen(),
-              ],
-            ),
-          ),
-        );
-        await t.pump(const Duration(milliseconds: 300));
-        await t.pump(const Duration(milliseconds: 300));
-      }
-
-      // A tall phone: six, the most there ever are.
-      t.view.physicalSize = const Size(430 * 3, 1400 * 3);
+      t.view.physicalSize = const Size(430 * 3, 2000 * 3);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
-      await show();
-      expect(find.byType(LogRow), findsNWidgets(6));
-
-      // A small phone: only what fits above the bottom of the screen.
-      await small(t);
-      await show();
-      final rows = find.byType(LogRow);
-      final n = rows.evaluate().length;
-      expect(n, inInclusiveRange(1, 5));
-      final screen = t.view.physicalSize.height / t.view.devicePixelRatio;
-      expect(t.getBottomLeft(rows.last).dy, lessThan(screen));
-
-      // Opening one shows what was recorded, and the count stays the same.
-      await t.tap(
-        find.descendant(of: rows.first, matching: find.text('Site allowed')),
+      await t.pumpWidget(
+        app(
+          const AppShell(
+            tabs: [
+              OverviewScreen(),
+              ProfileScreen(),
+              AgentsScreen(),
+              ActivityScreen(),
+            ],
+          ),
+        ),
       );
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.byType(LogRow), findsNWidgets(6));
+      expect(find.text('allowed'), findsNWidgets(3));
+      expect(find.text('denied'), findsNWidgets(3));
+
+      await t.tap(find.text('Site allowed').first);
       await t.pumpAndSettle();
       expect(find.text('By'), findsOneWidget);
-      expect(find.byType(LogRow), findsNWidgets(n));
+      expect(find.text('Demo Shop · demo-shop.localhost'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

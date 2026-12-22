@@ -10,8 +10,7 @@ import '../../ui/template/app_page.dart';
 import '../../ui/widgets.dart';
 import '../../ui/scroll_to_top.dart';
 
-/// The website's Overview: welcome, the three numbers, and the latest actions (as many as
-/// fit on the screen, six at most).
+/// The website's Overview: welcome, the three numbers, and the latest six actions.
 /// On the phone the "Needs you" card leads, since that is what people open the app for.
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({super.key});
@@ -23,33 +22,11 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
   @override
   int get tabIndex => Nav.overview;
 
-  /// Recent activity never runs past the screen: at most this many rows, fewer when
-  /// they wouldn't fit below what's above them.
-  static const _maxRecent = 6;
-  int _recent = _maxRecent;
-  final _firstRow = GlobalKey();
-
-  /// After layout: how many rows fit between the first one and the bottom of the
-  /// visible page, leaving room for "See all activity".
-  void _fitRecent() {
-    final row = _firstRow.currentContext?.findRenderObject() as RenderBox?;
-    final view =
-        Scrollable.maybeOf(_firstRow.currentContext ?? context)?.context
-                .findRenderObject()
-            as RenderBox?;
-    if (row == null || view == null || !row.hasSize || !view.hasSize) return;
-    final scrolled = scroll.hasClients ? scroll.offset : 0.0;
-    final top = row.localToGlobal(Offset.zero).dy + scrolled;
-    final bottom = view.localToGlobal(Offset.zero).dy + view.size.height;
-    final room = bottom - top - row.size.height - GT.gap;
-    final fit = (room / row.size.height).floor().clamp(1, _maxRecent);
-    if (fit != _recent && mounted) setState(() => _recent = fit);
-  }
+  /// Recent activity shows the latest six.
+  static const _recent = 6;
 
   @override
   Widget build(BuildContext context) {
-    // Measured again whenever the screen changes size (rotating, split screen).
-    MediaQuery.sizeOf(context);
     return ListenableBuilder(
       listenable: Listenable.merge([Store.instance, Auth.instance]),
       builder: (context, _) {
@@ -57,7 +34,6 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
         final name = Auth.instance.person?.name;
         final loading = s.agents == null || s.grants == null || s.logs == null;
         final logs = s.logs ?? const [];
-        WidgetsBinding.instance.addPostFrameCallback((_) => _fitRecent());
         return AppPage(
           title: (name?.isNotEmpty ?? false)
               ? 'Welcome back, ${name!.split(' ').first}'
@@ -121,11 +97,11 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
                         "Nothing's happened yet. Connect an agent, then open it under Agents to grant it permission.",
                       )
                     else ...[
-                      for (final (i, log) in logs.take(_recent).indexed)
+                      for (final log in logs.take(_recent))
                         LogRow(
                           key: ValueKey(log.id),
                           log: log,
-                          headerKey: i == 0 ? _firstRow : null,
+                          showResult: true,
                         ),
                       RowTile(
                         title: 'See all activity',
