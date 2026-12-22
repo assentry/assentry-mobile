@@ -8,6 +8,7 @@ import '../../data/store.dart';
 import '../../ui/format.dart';
 import '../../ui/log_row.dart';
 import '../../ui/nav.dart';
+import '../../ui/sheets.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
 
@@ -27,7 +28,14 @@ class ActiveActivities extends StatelessWidget {
   static const shown = 3;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    // Redraws when the sign-ins change, e.g. one is ended: this panel is built as a
+    // constant, so the page around it redrawing isn't enough.
+    listenable: Store.instance,
+    builder: (context, _) => _build(),
+  );
+
+  Widget _build() {
     final active = activeSignIns();
     return CardGroup(
       title: 'Active activities',
@@ -67,6 +75,14 @@ class _ActiveSignInRowState extends State<ActiveSignInRow> {
   bool _ending = false;
 
   Future<void> _end() async {
+    final si = widget.signIn;
+    final ok = await confirmAction(
+      context,
+      title: 'End sign-in?',
+      body: '${si.agent.name} is signed out of ${si.site.name} straight away.',
+      action: 'End sign-in',
+    );
+    if (!ok || !mounted) return;
     setState(() => _ending = true);
     try {
       await Api.instance.post('/me/sign-ins/${widget.signIn.id}/end');

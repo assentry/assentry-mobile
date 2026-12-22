@@ -806,6 +806,32 @@ void main() {
       expect(find.text('End sign-in'), findsOneWidget);
       expect(find.textContaining('delta.test'), findsOneWidget);
 
+      // Ending asks first; Cancel leaves it signed in.
+      await t.tap(find.text('End sign-in'));
+      await t.pumpAndSettle();
+      expect(find.text('End sign-in?'), findsOneWidget);
+      expect(
+        find.text('Claude is signed out of Delta straight away.'),
+        findsOneWidget,
+      );
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      expect(find.text('End sign-in?'), findsNothing);
+      expect(find.byType(ActiveSignInRow), findsNWidgets(3));
+
+      // Once a sign-in has ended, the panel updates straight away.
+      Store.instance.signIns = [
+        si('s1', 'Alpha', 1),
+        si('s2', 'Bravo', 2),
+        si('s3', 'Charlie', 3),
+        si('s4', 'Delta', 4, active: false),
+      ];
+      Store.instance.notifyListeners();
+      await t.pumpAndSettle();
+      expect(find.text('Delta'), findsNothing);
+      expect(find.text('Alpha'), findsOneWidget);
+      expect(find.text('See all 3 sign-ins'), findsNothing);
+
       // Swipe right goes back to Recent activity.
       await t.fling(find.text('ACTIVE ACTIVITIES'), const Offset(300, 0), 1000);
       await t.pumpAndSettle();

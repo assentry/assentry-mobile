@@ -289,6 +289,13 @@ class _SiteRowState extends State<_SiteRow> {
   }
 
   Future<void> _end(SignIn si) async {
+    final ok = await confirmAction(
+      context,
+      title: 'End sign-in?',
+      body: '${si.agent.name} is signed out of ${si.site.name} straight away.',
+      action: 'End sign-in',
+    );
+    if (!ok || !mounted) return;
     setState(() => _ending = si.id);
     try {
       await Api.instance.post('/me/sign-ins/${si.id}/end');
