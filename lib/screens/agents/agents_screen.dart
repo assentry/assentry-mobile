@@ -284,10 +284,8 @@ class _PermissionRowState extends State<PermissionRow> {
   final _grantedBox = GlobalKey();
 
   /// How tall a list may grow: down to where the page's scrolling area ends (the top
-  /// of the Connect an agent button), less the dots under the panels. Measured once
-  /// it's on screen.
+  /// of the Connect an agent button). Measured once it's on screen.
   double _listMax = 240;
-  static const _dots = 31.0;
 
   void _measure(GlobalKey key) {
     if (!mounted) return;
@@ -297,7 +295,7 @@ class _PermissionRowState extends State<PermissionRow> {
     if (box == null || page == null || !box.attached || !page.attached) return;
     final top = box.localToGlobal(Offset.zero).dy;
     final bottom = page.localToGlobal(Offset(0, page.size.height)).dy;
-    final room = (bottom - top - _dots - 8).clamp(160.0, double.infinity);
+    final room = (bottom - top - 8).clamp(160.0, double.infinity);
     if ((room - _listMax).abs() > 1) setState(() => _listMax = room);
   }
 
@@ -403,12 +401,40 @@ class _PermissionRowState extends State<PermissionRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 12),
-                      // Swiped sideways: what happened to it, and what it grants.
+                      // Swiped sideways, or picked by name: what happened to it,
+                      // and what it grants.
                       SwipePanels(
                         labels: const ['History', 'Granted permission'],
+                        header: (index, go) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _PanelTab(
+                                'HISTORY',
+                                open: index == 0,
+                                onTap: () => go(0),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: Text(
+                                  '|',
+                                  style: T.label().copyWith(color: GT.ink3),
+                                ),
+                              ),
+                              _PanelTab(
+                                'GRANTED PERMISSION',
+                                open: index == 1,
+                                onTap: () => go(1),
+                              ),
+                            ],
+                          ),
+                        ),
                         pages: [
-                          _panel('HISTORY', _historyList(g, status)),
-                          _panel('GRANTED PERMISSION', _grantedList(g)),
+                          _panel(_historyList(g, status)),
+                          _panel(_grantedList(g)),
                         ],
                       ),
                     ],
@@ -419,21 +445,11 @@ class _PermissionRowState extends State<PermissionRow> {
     );
   }
 
-  /// A panel's title over its list, filling the card's width.
-  Widget _panel(String title, Widget list) => SizedBox(
-    width: double.infinity,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: T.label()),
-        const SizedBox(height: 6),
-        list,
-      ],
-    ),
-  );
+  /// A panel's list, filling the card's width (its name is on the tab line above).
+  Widget _panel(Widget list) => SizedBox(width: double.infinity, child: list);
 
   /// Only the list scrolls: a short one takes its own height, a long one grows down
-  /// to the Connect an agent button (leaving room for the dots) and then scrolls inside.
+  /// to the Connect an agent button and then scrolls inside.
   Widget _ownScroll(GlobalKey key, ScrollController scroll, List<Widget> rows) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure(key));
     return ConstrainedBox(
@@ -617,6 +633,31 @@ String historyDetail(AuditLog l) {
   }
   if (l.result != 'allowed') parts.add('denied');
   return parts.join(' · ');
+}
+
+/// One name on a permission's tab line; the open one is underlined.
+class _PanelTab extends StatelessWidget {
+  const _PanelTab(this.text, {required this.open, required this.onTap});
+  final String text;
+  final bool open;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Pressable(
+    semantics: open ? '$text, open' : text,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Text(
+        text,
+        style: T.label().copyWith(
+          color: open ? GT.ink : GT.ink3,
+          decoration: open ? TextDecoration.underline : TextDecoration.none,
+          decorationColor: GT.brand,
+          decorationThickness: 2,
+        ),
+      ),
+    ),
+  );
 }
 
 class _HistoryLine extends StatelessWidget {

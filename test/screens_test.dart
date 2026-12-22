@@ -460,9 +460,8 @@ void main() {
     // agent starts) and no further.
     final pageBottom = t.getBottomLeft(find.byType(ListView)).dy;
     final historyBottom = t.getBottomLeft(history).dy;
-    // It stops above the panel dots, which sit just above the button.
-    expect(historyBottom, lessThanOrEqualTo(pageBottom - 31));
-    expect(historyBottom, greaterThan(pageBottom - 60));
+    expect(historyBottom, lessThanOrEqualTo(pageBottom));
+    expect(historyBottom, greaterThan(pageBottom - 20));
     await t.drag(history, const Offset(0, -150));
     await t.pumpAndSettle();
     // It scrolls without a scroll bar.
@@ -591,21 +590,33 @@ void main() {
       expect(find.text('Permission updated'), findsOneWidget);
       expect(find.text('Permission granted'), findsOneWidget);
 
+      // HISTORY | GRANTED PERMISSION on one line; the open one is underlined.
+      bool underlined(String text) =>
+          t.widget<Text>(find.text(text)).style?.decoration ==
+          TextDecoration.underline;
+      expect(find.text('|'), findsOneWidget);
+      expect(underlined('HISTORY'), isTrue);
+      expect(underlined('GRANTED PERMISSION'), isFalse);
+      expect(find.text('Full name'), findsNothing);
+
       // Swiping the history shows what the permission grants, by name.
-      expect(find.text('GRANTED PERMISSION'), findsNothing);
-      await t.fling(find.text('HISTORY'), const Offset(-300, 0), 1000);
-      await t.pumpAndSettle();
-      expect(find.text('GRANTED PERMISSION'), findsOneWidget);
-      expect(find.text('HISTORY'), findsNothing);
-      expect(find.text('Full name'), findsOneWidget);
-      expect(find.text('Email'), findsOneWidget);
       await t.fling(
-        find.text('GRANTED PERMISSION'),
-        const Offset(300, 0),
+        find.text('Permission granted'),
+        const Offset(-300, 0),
         1000,
       );
       await t.pumpAndSettle();
-      expect(find.text('HISTORY'), findsOneWidget);
+      expect(underlined('GRANTED PERMISSION'), isTrue);
+      expect(underlined('HISTORY'), isFalse);
+      expect(find.text('Full name'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Permission granted'), findsNothing);
+
+      // Tapping a name opens its panel too.
+      await t.tap(find.text('HISTORY'));
+      await t.pumpAndSettle();
+      expect(underlined('HISTORY'), isTrue);
+      expect(find.text('Permission granted'), findsOneWidget);
 
       // Its menu: Update permission and Revoke permission.
       await t.tap(find.byTooltip('Edit permission'));

@@ -9,12 +9,20 @@ import 'widgets.dart';
 /// one is open (tapping a dot opens it too). Each panel keeps its own height, so rows in
 /// it can still open in place.
 class SwipePanels extends StatefulWidget {
-  const SwipePanels({super.key, required this.pages, required this.labels})
-    : assert(pages.length == labels.length);
+  const SwipePanels({
+    super.key,
+    required this.pages,
+    required this.labels,
+    this.header,
+  }) : assert(pages.length == labels.length);
   final List<Widget> pages;
 
   /// Each panel's name, for the dots' screen reader labels.
   final List<String> labels;
+
+  /// Instead of the dots: a line above the panels showing which one is open, given
+  /// the open panel and a way to open another (tapping a name in it).
+  final Widget Function(int index, void Function(int) go)? header;
 
   @override
   State<SwipePanels> createState() => _SwipePanelsState();
@@ -40,7 +48,9 @@ class _SwipePanelsState extends State<SwipePanels> {
     final reduce = Settings.instance.reduceMotion;
     final move = Duration(milliseconds: reduce ? 0 : 240);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ?widget.header?.call(index, _go),
         GestureDetector(
           behavior: HitTestBehavior.translucent,
           onHorizontalDragEnd: (d) {
@@ -82,7 +92,7 @@ class _SwipePanelsState extends State<SwipePanels> {
             ),
           ),
         ),
-        if (n > 1) ...[
+        if (n > 1 && widget.header == null) ...[
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
