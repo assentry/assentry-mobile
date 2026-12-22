@@ -1,9 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/auth.dart';
@@ -134,17 +132,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                   onTap: () => deleteAccount(context),
                 ),
               ],
-            ),
-          ),
-          Box(
-            FutureBuilder(
-              future: PackageInfo.fromPlatform(),
-              builder: (_, snap) => Hint(
-                '${Config.appName} ${snap.data?.version ?? ''} (${snap.data?.buildNumber ?? ''})'
-                '${Config.isLocal ? '\nUsing ${Config.apiBase}' : ''}',
-                color: GT.ink3,
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
-              ),
             ),
           ),
         ],
