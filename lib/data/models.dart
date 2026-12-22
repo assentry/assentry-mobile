@@ -1,10 +1,14 @@
 // What the Assentry API returns, as the website reads it (frontend/src/lib/types.ts
 // and the panels in the assentry repo). Field names match the API exactly.
 
-DateTime? _date(Object? v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
-DateTime _dateOr(Object? v) => _date(v) ?? DateTime.fromMillisecondsSinceEpoch(0);
+DateTime? _date(Object? v) =>
+    v == null ? null : DateTime.tryParse('$v')?.toLocal();
+DateTime _dateOr(Object? v) =>
+    _date(v) ?? DateTime.fromMillisecondsSinceEpoch(0);
 List<T> _list<T>(Object? v, T Function(Map<String, dynamic>) f) =>
-    ((v as List?) ?? const []).map((e) => f(Map<String, dynamic>.from(e as Map))).toList();
+    ((v as List?) ?? const [])
+        .map((e) => f(Map<String, dynamic>.from(e as Map)))
+        .toList();
 
 class Person {
   const Person({required this.id, required this.email, this.name, this.avatar});
@@ -15,28 +19,54 @@ class Person {
   /// Changes whenever the photo does; null when there is none.
   final String? avatar;
 
-  factory Person.fromJson(Map<String, dynamic> j) =>
-      Person(id: '${j['id']}', email: '${j['email']}', name: j['name'] as String?, avatar: j['avatar'] as String?);
-  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'name': name, 'avatar': avatar};
+  factory Person.fromJson(Map<String, dynamic> j) => Person(
+    id: '${j['id']}',
+    email: '${j['email']}',
+    name: j['name'] as String?,
+    avatar: j['avatar'] as String?,
+  );
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'name': name,
+    'avatar': avatar,
+  };
 
-  Person withAvatar(String? a) => Person(id: id, email: email, name: name, avatar: a);
+  Person withAvatar(String? a) =>
+      Person(id: id, email: email, name: name, avatar: a);
 
   /// Up to two letters for the initials circle.
   String get initials {
     final source = (name?.trim().isNotEmpty ?? false) ? name!.trim() : email;
-    final parts = source.split(RegExp(r'[\s@._-]+')).where((p) => p.isNotEmpty).toList();
+    final parts = source
+        .split(RegExp(r'[\s@._-]+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if ((name?.trim().isNotEmpty ?? false) && parts.length > 1) {
       return (parts.first[0] + parts.last[0]).toUpperCase();
     }
-    return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    return parts.first
+        .substring(0, parts.first.length >= 2 ? 2 : 1)
+        .toUpperCase();
   }
 }
 
-const platformLabels = {'claude': 'Claude', 'chatgpt': 'ChatGPT', 'grok': 'Grok', 'other': 'Other'};
+const platformLabels = {
+  'claude': 'Claude',
+  'chatgpt': 'ChatGPT',
+  'grok': 'Grok',
+  'other': 'Other',
+};
 
 class Agent {
-  const Agent({required this.id, required this.platform, this.label, required this.createdAt, this.revokedAt});
+  const Agent({
+    required this.id,
+    required this.platform,
+    this.label,
+    required this.createdAt,
+    this.revokedAt,
+  });
   final String id;
   final String platform;
   final String? label;
@@ -47,12 +77,12 @@ class Agent {
   String get name => (label?.isNotEmpty ?? false) ? label! : platformLabel;
 
   factory Agent.fromJson(Map<String, dynamic> j) => Agent(
-        id: '${j['id']}',
-        platform: '${j['platform']}',
-        label: j['label'] as String?,
-        createdAt: _dateOr(j['createdAt']),
-        revokedAt: _date(j['revokedAt']),
-      );
+    id: '${j['id']}',
+    platform: '${j['platform']}',
+    label: j['label'] as String?,
+    createdAt: _dateOr(j['createdAt']),
+    revokedAt: _date(j['revokedAt']),
+  );
 }
 
 class Grant {
@@ -74,16 +104,20 @@ class Grant {
   bool get active => revokedAt == null && expiresAt.isAfter(DateTime.now());
 
   /// Same words as the website: Active, Expired or Revoked.
-  String get status => revokedAt != null ? 'Revoked' : (expiresAt.isBefore(DateTime.now()) ? 'Expired' : 'Active');
+  String get status => revokedAt != null
+      ? 'Revoked'
+      : (expiresAt.isBefore(DateTime.now()) ? 'Expired' : 'Active');
 
   factory Grant.fromJson(Map<String, dynamic> j) => Grant(
-        id: '${j['id']}',
-        agentId: '${j['agentId']}',
-        consentedFields: ((j['consentedFields'] as List?) ?? const []).map((e) => '$e').toList(),
-        expiresAt: _dateOr(j['expiresAt']),
-        revokedAt: _date(j['revokedAt']),
-        createdAt: _dateOr(j['createdAt']),
-      );
+    id: '${j['id']}',
+    agentId: '${j['agentId']}',
+    consentedFields: ((j['consentedFields'] as List?) ?? const [])
+        .map((e) => '$e')
+        .toList(),
+    expiresAt: _dateOr(j['expiresAt']),
+    revokedAt: _date(j['revokedAt']),
+    createdAt: _dateOr(j['createdAt']),
+  );
 }
 
 class AuditLog {
@@ -105,7 +139,9 @@ class AuditLog {
   final String? agentName;
 
   factory AuditLog.fromJson(Map<String, dynamic> j) {
-    final agent = j['agent'] == null ? null : Agent.fromJson(Map<String, dynamic>.from(j['agent'] as Map));
+    final agent = j['agent'] == null
+        ? null
+        : Agent.fromJson(Map<String, dynamic>.from(j['agent'] as Map));
     return AuditLog(
       id: '${j['id']}',
       action: '${j['action']}',
@@ -123,8 +159,11 @@ class SiteRef {
   final String? id;
   final String name;
   final String? domain;
-  factory SiteRef.fromJson(Map<String, dynamic> j) =>
-      SiteRef(id: j['id'] as String?, name: '${j['name']}', domain: j['domain'] as String?);
+  factory SiteRef.fromJson(Map<String, dynamic> j) => SiteRef(
+    id: j['id'] as String?,
+    name: '${j['name']}',
+    domain: j['domain'] as String?,
+  );
   String get key => domain ?? name;
 }
 
@@ -133,8 +172,11 @@ class AgentRef {
   final String id;
   final String? label;
   final String platform;
-  factory AgentRef.fromJson(Map<String, dynamic> j) =>
-      AgentRef(id: '${j['id']}', label: j['label'] as String?, platform: '${j['platform']}');
+  factory AgentRef.fromJson(Map<String, dynamic> j) => AgentRef(
+    id: '${j['id']}',
+    label: j['label'] as String?,
+    platform: '${j['platform']}',
+  );
 
   /// The website shows the label, or else the platform as stored.
   String get name => (label?.isNotEmpty ?? false) ? label! : platform;
@@ -156,13 +198,13 @@ class SignIn {
   final DateTime? endedAt;
   final bool active;
   factory SignIn.fromJson(Map<String, dynamic> j) => SignIn(
-        id: '${j['id']}',
-        site: SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
-        agent: AgentRef.fromJson(Map<String, dynamic>.from(j['agent'] as Map)),
-        signedInAt: _dateOr(j['signedInAt']),
-        endedAt: _date(j['endedAt']),
-        active: j['active'] == true,
-      );
+    id: '${j['id']}',
+    site: SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
+    agent: AgentRef.fromJson(Map<String, dynamic>.from(j['agent'] as Map)),
+    signedInAt: _dateOr(j['signedInAt']),
+    endedAt: _date(j['endedAt']),
+    active: j['active'] == true,
+  );
 }
 
 class AsksFor {
@@ -187,21 +229,28 @@ class SiteRow {
   final DateTime requestedAt;
   final DateTime? allowedAt;
   factory SiteRow.fromJson(Map<String, dynamic> j) => SiteRow(
-        id: '${j['id']}',
-        site: SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
-        agent: j['agent'] == null ? null : AgentRef.fromJson(Map<String, dynamic>.from(j['agent'] as Map)),
-        asksFor: _list(j['asksFor'], (m) => AsksFor('${m['label']}', m['required'] == true)),
-        requestedAt: _dateOr(j['requestedAt']),
-        allowedAt: _date(j['allowedAt']),
-      );
+    id: '${j['id']}',
+    site: SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
+    agent: j['agent'] == null
+        ? null
+        : AgentRef.fromJson(Map<String, dynamic>.from(j['agent'] as Map)),
+    asksFor: _list(
+      j['asksFor'],
+      (m) => AsksFor('${m['label']}', m['required'] == true),
+    ),
+    requestedAt: _dateOr(j['requestedAt']),
+    allowedAt: _date(j['allowedAt']),
+  );
 }
 
 class Sites {
   const Sites({this.pending = const [], this.allowed = const []});
   final List<SiteRow> pending;
   final List<SiteRow> allowed;
-  factory Sites.fromJson(Map<String, dynamic> j) =>
-      Sites(pending: _list(j['pending'], SiteRow.fromJson), allowed: _list(j['allowed'], SiteRow.fromJson));
+  factory Sites.fromJson(Map<String, dynamic> j) => Sites(
+    pending: _list(j['pending'], SiteRow.fromJson),
+    allowed: _list(j['allowed'], SiteRow.fromJson),
+  );
 }
 
 /// The badges: details needing attention (Profile) and sites waiting (Activity).
@@ -209,8 +258,10 @@ class Notices {
   const Notices({this.count = 0, this.sites = 0});
   final int count;
   final int sites;
-  factory Notices.fromJson(Map<String, dynamic> j) =>
-      Notices(count: (j['count'] as num?)?.toInt() ?? 0, sites: (j['sites'] as num?)?.toInt() ?? 0);
+  factory Notices.fromJson(Map<String, dynamic> j) => Notices(
+    count: (j['count'] as num?)?.toInt() ?? 0,
+    sites: (j['sites'] as num?)?.toInt() ?? 0,
+  );
 }
 
 // ---- Profile ----
@@ -282,16 +333,26 @@ class FieldDescription {
       options: ((j['options'] as List?) ?? const []).map((e) => '$e').toList(),
       file: f == null
           ? null
-          : FileRules(((f['contentTypes'] as List?) ?? const []).map((e) => '$e').toList(),
-              (f['maxBytes'] as num?)?.toInt() ?? 10 * 1024 * 1024),
-      site: j['site'] == null ? null : SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
+          : FileRules(
+              ((f['contentTypes'] as List?) ?? const [])
+                  .map((e) => '$e')
+                  .toList(),
+              (f['maxBytes'] as num?)?.toInt() ?? 10 * 1024 * 1024,
+            ),
+      site: j['site'] == null
+          ? null
+          : SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
       required: j['required'] == true,
     );
   }
 }
 
 class Entry {
-  const Entry({required this.value, required this.source, required this.status});
+  const Entry({
+    required this.value,
+    required this.source,
+    required this.status,
+  });
   final Object? value;
 
   /// "person" or "agent".
@@ -302,8 +363,11 @@ class Entry {
   bool get approved => status == 'confirmed';
   bool get suggested => status == 'suggested';
 
-  factory Entry.fromJson(Map<String, dynamic> j) =>
-      Entry(value: j['value'], source: '${j['source']}', status: '${j['status']}');
+  factory Entry.fromJson(Map<String, dynamic> j) => Entry(
+    value: j['value'],
+    source: '${j['source']}',
+    status: '${j['status']}',
+  );
 }
 
 class RequestNotice {
@@ -326,14 +390,14 @@ class RequestNotice {
   /// "fill", "share" or "approve".
   final String action;
   factory RequestNotice.fromJson(Map<String, dynamic> j) => RequestNotice(
-        id: '${j['id']}',
-        key: '${j['key']}',
-        label: '${j['label']}',
-        type: '${j['type']}',
-        required: j['required'] == true,
-        site: SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
-        action: '${j['action']}',
-      );
+    id: '${j['id']}',
+    key: '${j['key']}',
+    label: '${j['label']}',
+    type: '${j['type']}',
+    required: j['required'] == true,
+    site: SiteRef.fromJson(Map<String, dynamic>.from(j['site'] as Map)),
+    action: '${j['action']}',
+  );
 }
 
 class EmailVerification {
@@ -372,13 +436,21 @@ class ProfileData {
           '${e.key}': Entry.fromJson(Map<String, dynamic>.from(e.value as Map)),
       },
       agentAutoFill: (j['settings'] as Map?)?['agentAutoFill'] == true,
-      emailVerification: ev == null ? null : EmailVerification('${ev['email']}', ev['verified'] == true),
+      emailVerification: ev == null
+          ? null
+          : EmailVerification('${ev['email']}', ev['verified'] == true),
     );
   }
 
-  List<FieldDescription> get allFields => [...standard, ...custom, ...siteDetails];
-  String labelFor(String key) => allFields.where((f) => f.key == key).firstOrNull?.label ?? key;
-  List<MapEntry<String, Entry>> get suggestions => values.entries.where((e) => e.value.suggested).toList();
+  List<FieldDescription> get allFields => [
+    ...standard,
+    ...custom,
+    ...siteDetails,
+  ];
+  String labelFor(String key) =>
+      allFields.where((f) => f.key == key).firstOrNull?.label ?? key;
+  List<MapEntry<String, Entry>> get suggestions =>
+      values.entries.where((e) => e.value.suggested).toList();
 }
 
 // ---- Reaching you ----
@@ -402,30 +474,38 @@ class Ring {
   final String? agentName;
 
   factory Ring.fromJson(Map<String, dynamic> j) => Ring(
-        id: '${j['id']}',
-        kind: '${j['kind']}',
-        itemId: '${j['itemId']}',
-        title: '${j['title']}',
-        body: '${j['body']}',
-        agentName: j['agentName'] as String?,
-      );
+    id: '${j['id']}',
+    kind: '${j['kind']}',
+    itemId: '${j['itemId']}',
+    title: '${j['title']}',
+    body: '${j['body']}',
+    agentName: j['agentName'] as String?,
+  );
 }
 
 class ReachAgent {
-  const ReachAgent({required this.id, this.label, required this.platform, required this.mayRing, required this.muted});
+  const ReachAgent({
+    required this.id,
+    this.label,
+    required this.platform,
+    required this.mayRing,
+    required this.muted,
+  });
   final String id;
   final String? label;
   final String platform;
   final bool mayRing;
   final bool muted;
-  String get name => (label?.isNotEmpty ?? false) ? label! : (platformLabels[platform] ?? 'Other');
+  String get name => (label?.isNotEmpty ?? false)
+      ? label!
+      : (platformLabels[platform] ?? 'Other');
   factory ReachAgent.fromJson(Map<String, dynamic> j) => ReachAgent(
-        id: '${j['id']}',
-        label: j['label'] as String?,
-        platform: '${j['platform']}',
-        mayRing: j['mayRing'] != false,
-        muted: j['muted'] == true,
-      );
+    id: '${j['id']}',
+    label: j['label'] as String?,
+    platform: '${j['platform']}',
+    mayRing: j['mayRing'] != false,
+    muted: j['muted'] == true,
+  );
 }
 
 class ReachSettings {
@@ -451,14 +531,14 @@ class ReachSettings {
   final List<ReachAgent> agents;
 
   factory ReachSettings.fromJson(Map<String, dynamic> j) => ReachSettings(
-        notifyAfter: (j['notifyAfter'] as num?)?.toInt() ?? 1,
-        urgentAfter: (j['urgentAfter'] as num?)?.toInt() ?? 10,
-        ring: j['ring'] == true,
-        ringAfter: (j['ringAfter'] as num?)?.toInt() ?? 20,
-        email: j['email'] == true,
-        emailAfter: (j['emailAfter'] as num?)?.toInt() ?? 60,
-        quietStart: j['quietStart'] as String?,
-        quietEnd: j['quietEnd'] as String?,
-        agents: _list(j['agents'], ReachAgent.fromJson),
-      );
+    notifyAfter: (j['notifyAfter'] as num?)?.toInt() ?? 1,
+    urgentAfter: (j['urgentAfter'] as num?)?.toInt() ?? 10,
+    ring: j['ring'] == true,
+    ringAfter: (j['ringAfter'] as num?)?.toInt() ?? 20,
+    email: j['email'] == true,
+    emailAfter: (j['emailAfter'] as num?)?.toInt() ?? 60,
+    quietStart: j['quietStart'] as String?,
+    quietEnd: j['quietEnd'] as String?,
+    agents: _list(j['agents'], ReachAgent.fromJson),
+  );
 }

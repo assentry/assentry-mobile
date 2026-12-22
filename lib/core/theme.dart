@@ -178,7 +178,9 @@ class Palette {
   static const autoId = 'auto';
 
   static Palette resolve(String? id, Brightness phone) {
-    if (id == null || id == autoId) return phone == Brightness.dark ? midnight : navy;
+    if (id == null || id == autoId) {
+      return phone == Brightness.dark ? midnight : navy;
+    }
     return all.firstWhere((p) => p.id == id, orElse: () => navy);
   }
 }
@@ -211,10 +213,18 @@ abstract final class GT {
   /// Soft shadow under cards (none on glass and dark themes, where borders do the work).
   static List<BoxShadow> get cardShadow => current.dark
       ? const []
-      : const [BoxShadow(color: Color(0x0F000000), blurRadius: 16, offset: Offset(0, 4))];
+      : const [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ];
 
   /// A tint of the brand colour, e.g. the tab indicator.
-  static Color get brandTint => current.dark ? const Color(0x1FFFFFFF) : current.brand.withValues(alpha: 0.10);
+  static Color get brandTint => current.dark
+      ? const Color(0x1FFFFFFF)
+      : current.brand.withValues(alpha: 0.10);
 
   // Shape.
   static const radius = 20.0;
@@ -229,26 +239,41 @@ abstract final class GT {
 
 /// Type: Inter everywhere, the website's face. Sizes from docs/UX.md, section 2.
 abstract final class T {
-  static TextStyle _inter(double size, FontWeight weight, double spacing, double height, Color? color) =>
-      GoogleFonts.inter(
-        fontSize: size,
-        fontWeight: weight,
-        letterSpacing: spacing,
-        height: height,
-        color: color ?? GT.ink,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+  static TextStyle _inter(
+    double size,
+    FontWeight weight,
+    double spacing,
+    double height,
+    Color? color,
+  ) => GoogleFonts.inter(
+    fontSize: size,
+    fontWeight: weight,
+    letterSpacing: spacing,
+    height: height,
+    color: color ?? GT.ink,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 
-  static TextStyle display({Color? color}) => _inter(30, FontWeight.w700, -0.6, 1.1, color);
-  static TextStyle title({Color? color}) => _inter(20, FontWeight.w700, -0.3, 1.2, color);
-  static TextStyle subtitle({Color? color}) => _inter(13, FontWeight.w400, 0, 1.3, color);
-  static TextStyle heading({Color? color}) => _inter(17, FontWeight.w600, -0.2, 1.3, color);
-  static TextStyle rowTitle({Color? color}) => _inter(15.5, FontWeight.w600, -0.1, 1.3, color);
-  static TextStyle body({Color? color, FontWeight weight = FontWeight.w400}) => _inter(15, weight, 0, 1.45, color);
-  static TextStyle secondary({Color? color, FontWeight weight = FontWeight.w400}) =>
-      _inter(13.5, weight, 0, 1.4, color ?? GT.ink2);
-  static TextStyle label({Color? color}) => _inter(11.5, FontWeight.w600, 0.6, 1.2, color ?? GT.ink2);
-  static TextStyle button({Color? color}) => _inter(15.5, FontWeight.w600, -0.1, 1.2, color);
+  static TextStyle display({Color? color}) =>
+      _inter(30, FontWeight.w700, -0.6, 1.1, color);
+  static TextStyle title({Color? color}) =>
+      _inter(20, FontWeight.w700, -0.3, 1.2, color);
+  static TextStyle subtitle({Color? color}) =>
+      _inter(13, FontWeight.w400, 0, 1.3, color);
+  static TextStyle heading({Color? color}) =>
+      _inter(17, FontWeight.w600, -0.2, 1.3, color);
+  static TextStyle rowTitle({Color? color}) =>
+      _inter(15.5, FontWeight.w600, -0.1, 1.3, color);
+  static TextStyle body({Color? color, FontWeight weight = FontWeight.w400}) =>
+      _inter(15, weight, 0, 1.45, color);
+  static TextStyle secondary({
+    Color? color,
+    FontWeight weight = FontWeight.w400,
+  }) => _inter(13.5, weight, 0, 1.4, color ?? GT.ink2);
+  static TextStyle label({Color? color}) =>
+      _inter(11.5, FontWeight.w600, 0.6, 1.2, color ?? GT.ink2);
+  static TextStyle button({Color? color}) =>
+      _inter(15.5, FontWeight.w600, -0.1, 1.2, color);
   static TextStyle tab({required bool on, Color? color}) =>
       _inter(11.5, on ? FontWeight.w600 : FontWeight.w500, 0, 1.2, color);
 }
@@ -271,17 +296,25 @@ ThemeData buildTheme() {
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     pageTransitionsTheme: Settings.instance.reduceMotion
-        ? const PageTransitionsTheme(builders: {
-            TargetPlatform.android: _NoMotion(),
-            TargetPlatform.iOS: _NoMotion(),
-          })
-        : const PageTransitionsTheme(builders: {
-            TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          }),
+        ? const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.android: _NoMotion(),
+              TargetPlatform.iOS: _NoMotion(),
+            },
+          )
+        : const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+              TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+            },
+          ),
   );
   return base.copyWith(
-    textTheme: base.textTheme.apply(fontFamily: GoogleFonts.inter().fontFamily, bodyColor: GT.ink, displayColor: GT.ink),
+    textTheme: base.textTheme.apply(
+      fontFamily: GoogleFonts.inter().fontFamily,
+      bodyColor: GT.ink,
+      displayColor: GT.ink,
+    ),
     dividerTheme: DividerThemeData(color: GT.rule, thickness: 1, space: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: GT.brand),
     textSelectionTheme: TextSelectionThemeData(
@@ -290,12 +323,18 @@ ThemeData buildTheme() {
       selectionHandleColor: GT.brand,
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? GT.success : null),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? GT.success : null,
+      ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     appBarTheme: AppBarTheme(
-      systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
     ),
   );
 }
@@ -304,7 +343,11 @@ ThemeData buildTheme() {
 class _NoMotion extends PageTransitionsBuilder {
   const _NoMotion();
   @override
-  Widget buildTransitions<R>(PageRoute<R> route, BuildContext context, Animation<double> animation,
-          Animation<double> secondaryAnimation, Widget child) =>
-      child;
+  Widget buildTransitions<R>(
+    PageRoute<R> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

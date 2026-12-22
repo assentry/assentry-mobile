@@ -83,7 +83,8 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
       refreshDashboard(),
       refreshActivity(),
       refreshProfile(),
-      _try(() => Api.instance.standardFields()).then((f) => standardFields = f ?? standardFields),
+      _try(() => Api.instance.standardFields())
+          .then((f) => standardFields = f ?? standardFields),
     ]);
     notifyListeners();
   }
@@ -104,7 +105,10 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> refreshActivity() async {
-    final results = await Future.wait([_try(() => Api.instance.signIns()), _try(() => Api.instance.sites())]);
+    final results = await Future.wait([
+      _try(() => Api.instance.signIns()),
+      _try(() => Api.instance.sites()),
+    ]);
     signIns = (results[0] as List<SignIn>?) ?? signIns;
     sites = (results[1] as Sites?) ?? sites;
     notifyListeners();
@@ -134,12 +138,19 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     // Every 30 seconds, everything else.
     if (_ticks % 6 == 0) {
-      await Future.wait([refreshDashboard(), refreshActivity(), refreshProfile()]);
+      await Future.wait([
+        refreshDashboard(),
+        refreshActivity(),
+        refreshProfile(),
+      ]);
     }
   }
 
   // Derived numbers, as the website's Overview counts them.
-  List<Agent> get activeAgents => (agents ?? const []).where((a) => a.active).toList();
-  List<Grant> get activeGrants => (grants ?? const []).where((g) => g.active).toList();
-  String labelOf(String key) => standardFields?.where((f) => f.key == key).firstOrNull?.label ?? key;
+  List<Agent> get activeAgents =>
+      (agents ?? const []).where((a) => a.active).toList();
+  List<Grant> get activeGrants =>
+      (grants ?? const []).where((g) => g.active).toList();
+  String labelOf(String key) =>
+      standardFields?.where((f) => f.key == key).firstOrNull?.label ?? key;
 }

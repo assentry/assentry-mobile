@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kDebugMode, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kDebugMode, TargetPlatform;
 
 import 'dev_host.dart';
 
@@ -28,7 +29,9 @@ abstract final class Config {
 
   /// The API on this computer. 10.0.2.2 is this computer as seen from the Android emulator.
   static String get _devHost {
-    if (defaultTargetPlatform == TargetPlatform.android && onEmulator) return '10.0.2.2';
+    if (defaultTargetPlatform == TargetPlatform.android && onEmulator) {
+      return '10.0.2.2';
+    }
     if (Platform.isIOS && onEmulator) return 'localhost';
     return devMacHost;
   }
@@ -38,11 +41,17 @@ abstract final class Config {
 
   static String _clean(String url) => url.replaceAll(RegExp(r'/+$'), '');
 
-  static String get apiBase =>
-      _clean(_backendFromBuild.isNotEmpty ? _backendFromBuild : (_local ? 'http://$_devHost:4000' : _server));
+  static String get apiBase => _clean(
+    _backendFromBuild.isNotEmpty
+        ? _backendFromBuild
+        : (_local ? 'http://$_devHost:4000' : _server),
+  );
 
-  static String get siteUrl =>
-      _clean(_siteFromBuild.isNotEmpty ? _siteFromBuild : (_local ? 'http://$_devHost:3000' : _site));
+  static String get siteUrl => _clean(
+    _siteFromBuild.isNotEmpty
+        ? _siteFromBuild
+        : (_local ? 'http://$_devHost:3000' : _site),
+  );
 
   /// The address a person's AI connects to (not a secret).
   static String get mcpUrl => '$apiBase/mcp';

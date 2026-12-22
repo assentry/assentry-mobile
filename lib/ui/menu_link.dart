@@ -12,12 +12,21 @@ class LegalLinks extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = onBand ? GT.bandInk.withValues(alpha: 0.7) : GT.ink2;
     Widget link(String label, String path) => TextButton(
-          onPressed: () => openWeb(Config.web(path)),
-          child: Text(label, style: T.secondary(color: c).copyWith(decoration: TextDecoration.underline, decorationColor: c)),
-        );
+      onPressed: () => openWeb(Config.web(path)),
+      child: Text(
+        label,
+        style: T
+            .secondary(color: c)
+            .copyWith(decoration: TextDecoration.underline, decorationColor: c),
+      ),
+    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [link('Privacy', '/privacy'), Text('·', style: T.secondary(color: c)), link('Terms', '/terms')],
+      children: [
+        link('Privacy', '/privacy'),
+        Text('·', style: T.secondary(color: c)),
+        link('Terms', '/terms'),
+      ],
     );
   }
 }

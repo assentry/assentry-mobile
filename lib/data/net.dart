@@ -29,7 +29,10 @@ abstract final class Net {
 
   /// Errors that mean "this connection is gone", not "there is no internet".
   static bool _stale(Object e) =>
-      e is SocketException || e is HttpException || e is http.ClientException || e is HandshakeException;
+      e is SocketException ||
+      e is HttpException ||
+      e is http.ClientException ||
+      e is HandshakeException;
 
   static http.Client get client => _client;
 }

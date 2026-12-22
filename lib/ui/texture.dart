@@ -7,16 +7,16 @@ class GridTexture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (r) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.white, Color(0x00FFFFFF)],
-          ).createShader(r),
-          child: CustomPaint(painter: _Grid(color), size: Size.infinite),
-        ),
-      );
+    child: ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.white, Color(0x00FFFFFF)],
+      ).createShader(r),
+      child: CustomPaint(painter: _Grid(color), size: Size.infinite),
+    ),
+  );
 }
 
 class _Grid extends CustomPainter {

@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
-import '../../data/settings.dart';
 import '../../data/store.dart';
 import '../nav.dart';
 import '../widgets.dart';
@@ -51,7 +50,8 @@ class AppShell extends StatelessWidget {
                   child: Navigator(
                     key: Nav.tabNavigators[i],
                     observers: [Nav.stacks[i]],
-                    onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => tabs[i]),
+                    onGenerateRoute: (_) =>
+                        MaterialPageRoute(builder: (_) => tabs[i]),
                   ),
                 ),
             ],
@@ -74,7 +74,9 @@ class _BottomNav extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           decoration: BoxDecoration(
-            color: GT.dark ? const Color(0xCC000000) : GT.card.withValues(alpha: 0.92),
+            color: GT.dark
+                ? const Color(0xCC000000)
+                : GT.card.withValues(alpha: 0.92),
             border: Border(top: BorderSide(color: GT.rule)),
           ),
           child: SafeArea(
@@ -95,7 +97,9 @@ class _BottomNav extends StatelessWidget {
                         child: Semantics(
                           button: true,
                           selected: on,
-                          label: count > 0 ? '$label, $count waiting' : (dot ? '$label, needs attention' : label),
+                          label: count > 0
+                              ? '$label, $count waiting'
+                              : (dot ? '$label, needs attention' : label),
                           excludeSemantics: true,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
@@ -113,18 +117,22 @@ class _BottomNav extends StatelessWidget {
                                 Stack(
                                   clipBehavior: Clip.none,
                                   children: [
-                                    AnimatedContainer(
-                                      duration: Duration(milliseconds: Settings.instance.reduceMotion ? 0 : 200),
-                                      curve: Curves.easeOut,
+                                    // The chosen tab shows by colour alone, with no background.
+                                    SizedBox(
                                       width: 56,
                                       height: 30,
-                                      decoration: BoxDecoration(
-                                        color: on ? GT.brandTint : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(15),
+                                      child: Icon(
+                                        on ? active : icon,
+                                        size: 24,
+                                        color: on ? GT.brand : GT.ink2,
                                       ),
-                                      child: Icon(on ? active : icon, size: 24, color: on ? GT.brand : GT.ink2),
                                     ),
-                                    if (count > 0) Positioned(right: 4, top: -4, child: CountBadge(count)),
+                                    if (count > 0)
+                                      Positioned(
+                                        right: 4,
+                                        top: -4,
+                                        child: CountBadge(count),
+                                      ),
                                     if (dot)
                                       Positioned(
                                         right: 12,
@@ -132,7 +140,10 @@ class _BottomNav extends StatelessWidget {
                                         child: Container(
                                           width: 8,
                                           height: 8,
-                                          decoration: const BoxDecoration(color: Color(0xFFDC2626), shape: BoxShape.circle),
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFFDC2626),
+                                            shape: BoxShape.circle,
+                                          ),
                                         ),
                                       ),
                                   ],
@@ -141,7 +152,14 @@ class _BottomNav extends StatelessWidget {
                                 // Tab labels grow with the text size only a little, as on iOS, so the bar keeps its height.
                                 MediaQuery.withClampedTextScaling(
                                   maxScaleFactor: 1.1,
-                                  child: Text(label, maxLines: 1, style: T.tab(on: on, color: on ? GT.ink : GT.ink2)),
+                                  child: Text(
+                                    label,
+                                    maxLines: 1,
+                                    style: T.tab(
+                                      on: on,
+                                      color: on ? GT.ink : GT.ink2,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),

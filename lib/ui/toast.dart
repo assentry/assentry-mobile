@@ -12,7 +12,12 @@ abstract final class Toast {
   static Timer? _timer;
   static final overlayKey = GlobalKey<OverlayState>();
 
-  static void show(String message, {String? action, VoidCallback? onAction, bool error = false}) {
+  static void show(
+    String message, {
+    String? action,
+    VoidCallback? onAction,
+    bool error = false,
+  }) {
     hide();
     final overlay = overlayKey.currentState;
     if (overlay == null) return;
@@ -41,7 +46,13 @@ abstract final class Toast {
 }
 
 class _ToastView extends StatefulWidget {
-  const _ToastView({required this.message, this.action, required this.error, required this.onAction, required this.onClose});
+  const _ToastView({
+    required this.message,
+    this.action,
+    required this.error,
+    required this.onAction,
+    required this.onClose,
+  });
   final String message;
   final String? action;
   final bool error;
@@ -51,7 +62,8 @@ class _ToastView extends StatefulWidget {
   State<_ToastView> createState() => _ToastViewState();
 }
 
-class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMixin {
+class _ToastViewState extends State<_ToastView>
+    with SingleTickerProviderStateMixin {
   late final _in = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: Settings.instance.reduceMotion ? 0 : 220),
@@ -72,8 +84,10 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
       left: 16,
       right: 16,
       child: SlideTransition(
-        position: Tween(begin: const Offset(0, -1.3), end: Offset.zero)
-            .animate(CurvedAnimation(parent: _in, curve: Curves.easeOutCubic)),
+        position: Tween(
+          begin: const Offset(0, -1.3),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: _in, curve: Curves.easeOutCubic)),
         child: Material(
           color: Colors.transparent,
           child: Semantics(
@@ -82,24 +96,55 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
               onTap: widget.onClose,
               onVerticalDragEnd: (_) => widget.onClose(),
               child: Container(
-                padding: EdgeInsets.fromLTRB(16, 12, widget.action == null ? 16 : 6, 12),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  12,
+                  widget.action == null ? 16 : 6,
+                  12,
+                ),
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(GT.control),
-                  border: GT.dark ? Border.all(color: const Color(0x26FFFFFF)) : null,
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
+                  border: GT.dark
+                      ? Border.all(color: const Color(0x26FFFFFF))
+                      : null,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 18,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
                     if (widget.error) ...[
-                      const Icon(Icons.error_outline_rounded, color: Color(0xFFFCA5A5), size: 20),
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: Color(0xFFFCA5A5),
+                        size: 20,
+                      ),
                       const SizedBox(width: 10),
                     ],
-                    Expanded(child: Text(widget.message, style: T.body(color: Colors.white, weight: FontWeight.w500))),
+                    Expanded(
+                      child: Text(
+                        widget.message,
+                        style: T.body(
+                          color: Colors.white,
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                     if (widget.action != null)
                       TextButton(
                         onPressed: widget.onAction,
-                        child: Text(widget.action!, style: T.body(color: Colors.white, weight: FontWeight.w700)),
+                        child: Text(
+                          widget.action!,
+                          style: T.body(
+                            color: Colors.white,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                   ],
                 ),

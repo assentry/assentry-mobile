@@ -17,9 +17,17 @@ abstract final class Photo {
     if (picked == null) return false;
     final bytes = await picked.readAsBytes();
     final type = _typeOf(bytes);
-    final start = await Api.instance.post('/me/avatar', {'contentType': type, 'size': bytes.length});
-    await Api.instance.upload(Map<String, dynamic>.from(start['upload'] as Map), bytes);
-    final done = await Api.instance.post('/me/avatar/${start['fileId']}/complete');
+    final start = await Api.instance.post('/me/avatar', {
+      'contentType': type,
+      'size': bytes.length,
+    });
+    await Api.instance.upload(
+      Map<String, dynamic>.from(start['upload'] as Map),
+      bytes,
+    );
+    final done = await Api.instance.post(
+      '/me/avatar/${start['fileId']}/complete',
+    );
     Auth.instance.setAvatar(done['avatar'] as String?);
     return true;
   }
@@ -31,7 +39,9 @@ abstract final class Photo {
 
   static String _typeOf(List<int> b) {
     if (b.length > 3 && b[0] == 0x89 && b[1] == 0x50) return 'image/png';
-    if (b.length > 12 && String.fromCharCodes(b.sublist(8, 12)) == 'WEBP') return 'image/webp';
+    if (b.length > 12 && String.fromCharCodes(b.sublist(8, 12)) == 'WEBP') {
+      return 'image/webp';
+    }
     return 'image/jpeg';
   }
 }

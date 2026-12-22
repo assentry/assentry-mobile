@@ -18,7 +18,9 @@ class _AuthFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
       child: Scaffold(
         backgroundColor: GT.band,
         body: GestureDetector(
@@ -26,9 +28,18 @@ class _AuthFrame extends StatelessWidget {
           behavior: HitTestBehavior.translucent,
           child: Stack(
             children: [
-              const Positioned(left: 0, right: 0, top: 0, height: 420, child: GridTexture()),
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: 420,
+                child: GridTexture(),
+              ),
               SafeArea(child: child),
-              if (top != null) SafeArea(child: Align(alignment: Alignment.topLeft, child: top)),
+              if (top != null)
+                SafeArea(
+                  child: Align(alignment: Alignment.topLeft, child: top),
+                ),
             ],
           ),
         ),
@@ -65,12 +76,14 @@ class WelcomeScreen extends StatelessWidget {
                   _OnBandButton(
                     'Log in',
                     filled: true,
-                    onTap: () => Navigator.of(context).push(_route(const AuthScreen(mode: AuthMode.login))),
+                    onTap: () => Navigator.of(context)
+                        .push(_route(const AuthScreen(mode: AuthMode.login))),
                   ),
                   const SizedBox(height: 12),
                   _OnBandButton(
                     'Create an account',
-                    onTap: () => Navigator.of(context).push(_route(const AuthScreen(mode: AuthMode.signup))),
+                    onTap: () => Navigator.of(context)
+                        .push(_route(const AuthScreen(mode: AuthMode.signup))),
                   ),
                   const SizedBox(height: 28),
                   const LegalLinks(onBand: true),
@@ -94,20 +107,23 @@ class _OnBandButton extends StatelessWidget {
   final bool filled;
   @override
   Widget build(BuildContext context) => Pressable(
-        semantics: label,
-        onTap: onTap,
-        child: Container(
-          height: 52,
-          width: double.infinity,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: filled ? GT.bandInk : Colors.transparent,
-            borderRadius: BorderRadius.circular(GT.control),
-            border: Border.all(color: GT.bandInk.withValues(alpha: filled ? 1 : 0.5), width: 1.4),
-          ),
-          child: Text(label, style: T.button(color: filled ? GT.band : GT.bandInk)),
+    semantics: label,
+    onTap: onTap,
+    child: Container(
+      height: 52,
+      width: double.infinity,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: filled ? GT.bandInk : Colors.transparent,
+        borderRadius: BorderRadius.circular(GT.control),
+        border: Border.all(
+          color: GT.bandInk.withValues(alpha: filled ? 1 : 0.5),
+          width: 1.4,
         ),
-      );
+      ),
+      child: Text(label, style: T.button(color: filled ? GT.band : GT.bandInk)),
+    ),
+  );
 }
 
 enum AuthMode { login, signup }
@@ -155,7 +171,11 @@ class _AuthScreenState extends State<AuthScreen> {
       if (_mode == AuthMode.login) {
         await Auth.instance.logIn(email: email, password: password);
       } else {
-        await Auth.instance.signUp(name: _name.text, email: email, password: password);
+        await Auth.instance.signUp(
+          name: _name.text,
+          email: email,
+          password: password,
+        );
       }
       // The app switches to the signed-in screens by itself.
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
@@ -182,7 +202,12 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(16, 64, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          64,
+          16,
+          24 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: Column(
           children: [
             Wordmark(size: 30, color: GT.bandInk),
@@ -194,7 +219,10 @@ class _AuthScreenState extends State<AuthScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Segmented<AuthMode>(
-                      options: const [(AuthMode.login, 'Log in', null), (AuthMode.signup, 'Sign up', null)],
+                      options: const [
+                        (AuthMode.login, 'Log in', null),
+                        (AuthMode.signup, 'Sign up', null),
+                      ],
                       value: _mode,
                       onChanged: (m) => setState(() {
                         _mode = m;
@@ -202,7 +230,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       }),
                     ),
                     const SizedBox(height: 20),
-                    Text(login ? 'Welcome back' : 'Create your account', style: T.title()),
+                    Text(
+                      login ? 'Welcome back' : 'Create your account',
+                      style: T.title(),
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       login
@@ -236,13 +267,22 @@ class _AuthScreenState extends State<AuthScreen> {
                       controller: _password,
                       hint: 'At least 8 characters',
                       obscure: !_show,
-                      autofill: [login ? AutofillHints.password : AutofillHints.newPassword],
+                      autofill: [
+                        login
+                            ? AutofillHints.password
+                            : AutofillHints.newPassword,
+                      ],
                       action: TextInputAction.done,
                       onSubmitted: (_) => _submit(),
                       suffix: IconButton(
                         tooltip: _show ? 'Hide password' : 'Show password',
                         onPressed: () => setState(() => _show = !_show),
-                        icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: GT.ink3),
+                        icon: Icon(
+                          _show
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: GT.ink3,
+                        ),
                       ),
                     ),
                     if (_error != null) ...[
@@ -251,7 +291,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     ],
                     const SizedBox(height: 20),
                     Button(
-                      _busy ? 'Please wait…' : (login ? 'Log in' : 'Create account'),
+                      _busy
+                          ? 'Please wait…'
+                          : (login ? 'Log in' : 'Create account'),
                       onTap: _submit,
                       busy: _busy,
                       expand: true,

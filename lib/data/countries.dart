@@ -254,7 +254,9 @@ const countries = <(String, String)>[
   ("ZW", "Zimbabwe"),
 ];
 
-String countryName(String code) => countries.where((c) => c.$1 == code).firstOrNull?.$2 ?? code;
+String countryName(String code) =>
+    countries.where((c) => c.$1 == code).firstOrNull?.$2 ?? code;
 
 /// A country flag from its two-letter code.
-String flag(String code) => String.fromCharCodes(code.toUpperCase().codeUnits.map((c) => 0x1F1A5 + c));
+String flag(String code) =>
+    String.fromCharCodes(code.toUpperCase().codeUnits.map((c) => 0x1F1A5 + c));

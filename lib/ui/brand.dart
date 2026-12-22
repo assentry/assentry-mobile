@@ -10,25 +10,25 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(size * 0.28),
-        ),
-        child: Text(
-          'A',
-          style: TextStyle(
-            fontFamily: 'Helvetica',
-            fontFamilyFallback: const ['Arial'],
-            fontWeight: FontWeight.w700,
-            fontSize: size * 0.62,
-            height: 1,
-            color: const Color(0xFF15293D),
-          ),
-        ),
-      );
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(size * 0.28),
+    ),
+    child: Text(
+      'A',
+      style: TextStyle(
+        fontFamily: 'Helvetica',
+        fontFamilyFallback: const ['Arial'],
+        fontWeight: FontWeight.w700,
+        fontSize: size * 0.62,
+        height: 1,
+        color: const Color(0xFF15293D),
+      ),
+    ),
+  );
 }
 
 /// The wordmark, drawn as text like the website's logo so it stays sharp at any size.

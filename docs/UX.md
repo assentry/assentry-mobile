@@ -94,11 +94,9 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
 
 **Header band**
 - Padding: status bar height + 10 at the top, 16 at the sides, 20 at the bottom (or the lead's overlap, see below).
-- Left, 40 round:
-  - On a tab's main page: the Assentry mark (the white "A" tile, 32, corner 9).
-  - On any page opened on top of another: a back button (white at 12%, white arrow). Never both, and never a back button on a tab's main page.
+- Left: on a page opened on top of another, a 40 round back button (white at 12%, white arrow), then 12 to the title. A tab's main page has nothing here: the title starts at the edge.
 - Middle: the title (Title style, one line, ellipsis) and the subtitle 2 pt below (Subtitle style, one line, ellipsis). Both are required on every page.
-- Right, 40 round: **the menu button is the person's initials** in a white-at-14% circle (white text, 14 / 700). It opens the menu. Optional page actions (also 40 round) sit to its left, 8 apart.
+- Right, 40 round: **the menu button**, a menu icon in a white-at-12% circle. It opens the menu. Optional page actions (also 40 round) sit to its left, 8 apart.
 
 **Lead (optional):** a card or control that straddles the band's bottom edge, half on the band, half on the page, for the one thing that matters most on that page: Overview's "Needs you", Activity's two tabs. It stays put while the content scrolls beneath it.
 
@@ -118,7 +116,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
   - Dark: black at 80% with background blur and a top divider.
 - Each tab:
   - icon 24 above its label (Tab style), always both;
-  - active tab: the filled icon on a 56 by 30 indicator (corner 15) in brand at 10% (dark: white at 12%), with the label in Text colour;
+  - active tab: the filled icon in brand colour and the label in Text colour, with no background behind it;
   - other tabs: outline icons and labels in Secondary text.
 - **Badges:**
   - Activity: the number of sites waiting for the person (red, white number, 16 high).
@@ -132,13 +130,13 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
 
 ## 6. Menu
 
-- Opened from the initials button. A panel slides in from the right: 86% of the width, at most 360, full height, page colour.
+- Opened from the menu button. A panel slides in from the right: 86% of the width, at most 360, full height, page colour.
 - Behind it, a 40% scrim; tapping outside closes it, and so does swiping it right. It has no close button.
 - **Contents, top to bottom:**
-  1. **The person:** initials (56), name, email with "Verified" or "Not verified".
-  2. **A card of rows:** Settings, Using Assentry with Claude (opens the help page), Privacy, Terms, Contact us.
-  3. **Sign out:** text button in danger colour, which asks first.
-  4. **Appearance:** System, Light, Dark, as a three-part segmented control.
+  1. **The person:** photo or initials (56, tap to change the photo), name, email.
+  2. **A card of rows:** Settings, Privacy, Terms, Contact us.
+  3. **Sign out** and **Delete account**, in danger colour. Sign out asks first; Delete account asks for the password.
+  4. **Theme:** the theme swatches (see Settings).
   5. **Footer:** app version, and "Open source under the MIT licence".
 - Rows that open a website page open it in the in-app browser sheet, not by leaving the app.
 
@@ -164,7 +162,7 @@ Build these once in the shared folder; screens only compose them.
   - **Waiting:** warning.
   - **Revoked / Ended / Failed:** danger.
   - **Required:** brand tint.
-- **Segmented control:** two or three equal parts across the full width, height 40, corner 12. The selected part gets a card-coloured pill with a soft shadow. Used for Activity's two tabs and Appearance.
+- **Segmented control:** two or three equal parts across the full width, height 40, corner 12. The selected part gets a card-coloured pill with a soft shadow. Used for Activity's two tabs and the Not approved / Approved switch.
 - **Fields:**
   - height 52, corner 12, card colour, 1 pt border, a label above (Secondary, 600);
   - focus: 2 pt brand border;
@@ -280,13 +278,13 @@ Same sections and words as the website's profile:
 ### Settings (from the menu)
 
 - **Your photo:** take, choose or remove. Shown in the app only; initials until there is one.
-- **Theme:** preview tiles for Match phone, Navy, Midnight, Graphite, Dusk and Sand (also in the menu). Match phone is Navy by day and Midnight at night.
+- **Theme:** small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand (also in the menu). Match phone is Navy by day and Midnight at night.
 - **Haptics** and **Reduce motion:** switches.
 - **Notifications:** on or off, with Turn on or Open phone settings.
 - **Reaching you:** when to notify, when to notify again as urgent, Ring this phone (and after how long), Email me (and after how long).
 - **Quiet hours:** from and to. Nothing urgent and no rings in quiet hours.
 - **Each agent:** Notifies and may ring, Notifies only, or Muted.
-- **Account:** Sign out, Sign out everywhere.
+- **Account:** Sign out, and Delete account (asks for the password; deletes the account and everything in it).
 - Every setting applies immediately. There is no test ring: only the Assentry service rings, and only for something really waiting.
 
 ### Request screen (when the system reaches you)

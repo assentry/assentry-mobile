@@ -39,9 +39,13 @@ class Settings extends ChangeNotifier {
   }
 
   /// Rings already shown on this phone, so one is never shown twice.
-  Set<String> get shownRings => (_prefs.getStringList('shownRings') ?? const []).toSet();
+  Set<String> get shownRings =>
+      (_prefs.getStringList('shownRings') ?? const []).toSet();
   Future<void> markRingShown(String id) async {
     final list = [...shownRings, id];
-    await _prefs.setStringList('shownRings', list.length > 50 ? list.sublist(list.length - 50) : list);
+    await _prefs.setStringList(
+      'shownRings',
+      list.length > 50 ? list.sublist(list.length - 50) : list,
+    );
   }
 }

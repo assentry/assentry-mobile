@@ -37,9 +37,13 @@ String describeValue(FieldDescription f, Object? v) {
       return d == null ? '$v' : DateFormat.yMMMd().format(d);
     case 'address':
       final a = Map<String, dynamic>.from(v as Map);
-      final parts = [a['street_address'], a['locality'], a['region'], a['postal_code'], if (a['country'] != null) countryName('${a['country']}')]
-          .where((x) => x != null && '$x'.isNotEmpty)
-          .join(', ');
+      final parts = [
+        a['street_address'],
+        a['locality'],
+        a['region'],
+        a['postal_code'],
+        if (a['country'] != null) countryName('${a['country']}'),
+      ].where((x) => x != null && '$x'.isNotEmpty).join(', ');
       return parts.isNotEmpty ? parts : '${a['formatted'] ?? 'Not set'}';
     case 'file':
       return '${(v as Map)['filename'] ?? 'File'}';
@@ -50,7 +54,12 @@ String describeValue(FieldDescription f, Object? v) {
 
 /// The right input for a detail's type, as the website's ValueInput.
 class ValueInput extends StatelessWidget {
-  const ValueInput({super.key, required this.field, required this.value, required this.onChanged});
+  const ValueInput({
+    super.key,
+    required this.field,
+    required this.value,
+    required this.onChanged,
+  });
   final FieldDescription field;
   final Object? value;
   final ValueChanged<Object?> onChanged;
@@ -63,7 +72,11 @@ class ValueInput extends StatelessWidget {
         return PhoneInput(value: text, onChanged: onChanged);
       case 'boolean':
         return Segmented<String>(
-          options: const [('', 'Not set', null), ('yes', 'Yes', null), ('no', 'No', null)],
+          options: const [
+            ('', 'Not set', null),
+            ('yes', 'Yes', null),
+            ('no', 'No', null),
+          ],
           value: value == true ? 'yes' : (value == false ? 'no' : ''),
           onChanged: (v) => onChanged(v == '' ? null : v == 'yes'),
         );
@@ -72,15 +85,24 @@ class ValueInput extends StatelessWidget {
           text: text.isEmpty ? 'Choose…' : text,
           placeholder: text.isEmpty,
           onTap: () async {
-            final picked = await pickOne<String>(context,
-                title: field.label,
-                selected: text,
-                options: [const PickOption('', 'Not set'), for (final o in field.options) PickOption(o, o)]);
+            final picked = await pickOne<String>(
+              context,
+              title: field.label,
+              selected: text,
+              options: [
+                const PickOption('', 'Not set'),
+                for (final o in field.options) PickOption(o, o),
+              ],
+            );
             if (picked != null) onChanged(picked.isEmpty ? null : picked);
           },
         );
       case 'country':
-        return CountryBox(value: text, onChanged: onChanged, title: field.label);
+        return CountryBox(
+          value: text,
+          onChanged: onChanged,
+          title: field.label,
+        );
       case 'date':
         final d = DateTime.tryParse(text);
         return PickerBox(
@@ -94,12 +116,19 @@ class ValueInput extends StatelessWidget {
               firstDate: DateTime(1900),
               lastDate: DateTime(2100),
             );
-            if (picked != null) onChanged(DateFormat('yyyy-MM-dd').format(picked));
+            if (picked != null) {
+              onChanged(DateFormat('yyyy-MM-dd').format(picked));
+            }
           },
           onClear: d == null ? null : () => onChanged(null),
         );
       case 'address':
-        return AddressInput(value: value is Map ? Map<String, dynamic>.from(value as Map) : const {}, onChanged: onChanged);
+        return AddressInput(
+          value: value is Map
+              ? Map<String, dynamic>.from(value as Map)
+              : const {},
+          onChanged: onChanged,
+        );
       default:
         return _TextValue(field: field, value: text, onChanged: onChanged);
     }
@@ -107,7 +136,11 @@ class ValueInput extends StatelessWidget {
 }
 
 class _TextValue extends StatefulWidget {
-  const _TextValue({required this.field, required this.value, required this.onChanged});
+  const _TextValue({
+    required this.field,
+    required this.value,
+    required this.onChanged,
+  });
   final FieldDescription field;
   final String value;
   final ValueChanged<Object?> onChanged;
@@ -122,7 +155,9 @@ class _TextValueState extends State<_TextValue> {
   void didUpdateWidget(_TextValue old) {
     super.didUpdateWidget(old);
     // Reload when the value changes from outside (saved, discarded, deleted).
-    if (widget.value != _c.text && _parsed(_c.text) != _parsed(widget.value)) _c.text = widget.value;
+    if (widget.value != _c.text && _parsed(_c.text) != _parsed(widget.value)) {
+      _c.text = widget.value;
+    }
   }
 
   Object? _parsed(String v) {
@@ -145,12 +180,19 @@ class _TextValueState extends State<_TextValue> {
         'email' => TextInputType.emailAddress,
         'url' => TextInputType.url,
         'integer' => const TextInputType.numberWithOptions(signed: true),
-        'decimal' => const TextInputType.numberWithOptions(signed: true, decimal: true),
+        'decimal' => const TextInputType.numberWithOptions(
+          signed: true,
+          decimal: true,
+        ),
         'long_text' => TextInputType.multiline,
         _ => TextInputType.text,
       },
-      capitalization: t == 'text' || t == 'long_text' ? TextCapitalization.sentences : TextCapitalization.none,
-      formatters: t == 'integer' ? [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))] : null,
+      capitalization: t == 'text' || t == 'long_text'
+          ? TextCapitalization.sentences
+          : TextCapitalization.none,
+      formatters: t == 'integer'
+          ? [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))]
+          : null,
       onChanged: (v) => widget.onChanged(_parsed(v)),
     );
   }
@@ -158,7 +200,15 @@ class _TextValueState extends State<_TextValue> {
 
 /// A box that opens a picker.
 class PickerBox extends StatelessWidget {
-  const PickerBox({super.key, required this.text, required this.onTap, this.placeholder = false, this.leading, this.icon, this.onClear});
+  const PickerBox({
+    super.key,
+    required this.text,
+    required this.onTap,
+    this.placeholder = false,
+    this.leading,
+    this.icon,
+    this.onClear,
+  });
   final String text;
   final VoidCallback onTap;
   final bool placeholder;
@@ -168,49 +218,76 @@ class PickerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-        semantics: text,
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 50),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: GT.dark ? const Color(0x0DFFFFFF) : GT.card,
-            borderRadius: BorderRadius.circular(GT.control),
-            border: Border.all(color: GT.cardBorder),
+    semantics: text,
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 50),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: GT.dark ? const Color(0x0DFFFFFF) : GT.card,
+        borderRadius: BorderRadius.circular(GT.control),
+        border: Border.all(color: GT.cardBorder),
+      ),
+      child: Row(
+        children: [
+          if (leading != null) ...[
+            Text(leading!, style: const TextStyle(fontSize: 20)),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              text,
+              style: T.body(color: placeholder ? GT.ink3 : GT.ink),
+            ),
           ),
-          child: Row(children: [
-            if (leading != null) ...[Text(leading!, style: const TextStyle(fontSize: 20)), const SizedBox(width: 8)],
-            Expanded(child: Text(text, style: T.body(color: placeholder ? GT.ink3 : GT.ink))),
-            if (onClear != null)
-              IconButton(tooltip: 'Clear', onPressed: onClear, icon: Icon(Icons.close_rounded, size: 18, color: GT.ink3)),
-            Icon(icon ?? Icons.expand_more_rounded, size: icon == null ? 22 : 18, color: GT.ink3),
-          ]),
-        ),
-      );
+          if (onClear != null)
+            IconButton(
+              tooltip: 'Clear',
+              onPressed: onClear,
+              icon: Icon(Icons.close_rounded, size: 18, color: GT.ink3),
+            ),
+          Icon(
+            icon ?? Icons.expand_more_rounded,
+            size: icon == null ? 22 : 18,
+            color: GT.ink3,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class CountryBox extends StatelessWidget {
-  const CountryBox({super.key, required this.value, required this.onChanged, required this.title, this.hint = 'Choose a country…'});
+  const CountryBox({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.title,
+    this.hint = 'Choose a country…',
+  });
   final String value;
   final ValueChanged<String?> onChanged;
   final String title;
   final String hint;
   @override
   Widget build(BuildContext context) => PickerBox(
-        text: value.isEmpty ? hint : countryName(value),
-        leading: value.isEmpty ? null : flag(value),
-        placeholder: value.isEmpty,
-        onTap: () async {
-          final picked = await pickOne<String>(context,
-              title: title,
-              selected: value,
-              options: [
-                const PickOption('', 'Not set'),
-                for (final (code, name) in countries) PickOption(code, name, leading: flag(code)),
-              ]);
-          if (picked != null) onChanged(picked.isEmpty ? null : picked);
-        },
+    text: value.isEmpty ? hint : countryName(value),
+    leading: value.isEmpty ? null : flag(value),
+    placeholder: value.isEmpty,
+    onTap: () async {
+      final picked = await pickOne<String>(
+        context,
+        title: title,
+        selected: value,
+        options: [
+          const PickOption('', 'Not set'),
+          for (final (code, name) in countries)
+            PickOption(code, name, leading: flag(code)),
+        ],
       );
+      if (picked != null) onChanged(picked.isEmpty ? null : picked);
+    },
+  );
 }
 
 /// Street, town, region, postcode, country, as the website.
@@ -229,7 +306,10 @@ class _AddressInputState extends State<AddressInput> {
     ('region', 'County, state or region'),
     ('postal_code', 'Postcode'),
   ];
-  late final _c = {for (final (k, _) in _parts) k: TextEditingController(text: '${widget.value[k] ?? ''}')};
+  late final _c = {
+    for (final (k, _) in _parts)
+      k: TextEditingController(text: '${widget.value[k] ?? ''}'),
+  };
 
   @override
   void didUpdateWidget(AddressInput old) {
@@ -254,8 +334,13 @@ class _AddressInputState extends State<AddressInput> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (a['formatted'] != null && a['street_address'] == null && a['locality'] == null) ...[
-          Text('Previously saved as: ${a['formatted']}. Fill in the parts below to update it.', style: T.secondary()),
+        if (a['formatted'] != null &&
+            a['street_address'] == null &&
+            a['locality'] == null) ...[
+          Text(
+            'Previously saved as: ${a['formatted']}. Fill in the parts below to update it.',
+            style: T.secondary(),
+          ),
           const SizedBox(height: 10),
         ],
         for (final (k, label) in _parts) ...[
@@ -267,7 +352,12 @@ class _AddressInputState extends State<AddressInput> {
           ),
           const SizedBox(height: 10),
         ],
-        CountryBox(value: '${a['country'] ?? ''}', title: 'Country', hint: 'Country…', onChanged: (v) => _set('country', v)),
+        CountryBox(
+          value: '${a['country'] ?? ''}',
+          title: 'Country',
+          hint: 'Country…',
+          onChanged: (v) => _set('country', v),
+        ),
       ],
     );
   }
@@ -290,7 +380,8 @@ class _PhoneInputState extends State<PhoneInput> {
 
   static IsoCode _home() {
     final region = ui.PlatformDispatcher.instance.locale.countryCode;
-    return IsoCode.values.where((c) => c.name == region).firstOrNull ?? IsoCode.GB;
+    return IsoCode.values.where((c) => c.name == region).firstOrNull ??
+        IsoCode.GB;
   }
 
   static String dial(IsoCode c) => PhoneNumber(isoCode: c, nsn: '').countryCode;
@@ -302,7 +393,9 @@ class _PhoneInputState extends State<PhoneInput> {
       if (value.isNotEmpty) p = PhoneNumber.parse(value);
     } catch (_) {}
     _country = p?.isoCode ?? _home();
-    final national = p == null ? value.replaceFirst(RegExp(r'^\+\d+\s*'), '') : p.format(format: PhoneNumberFormat.national);
+    final national = p == null
+        ? value.replaceFirst(RegExp(r'^\+\d+\s*'), '')
+        : p.format(format: PhoneNumberFormat.national);
     _local.text = national;
   }
 
@@ -323,7 +416,10 @@ class _PhoneInputState extends State<PhoneInput> {
     String? full;
     if (digits.isNotEmpty) {
       try {
-        full = PhoneNumber.parse(_local.text, destinationCountry: _country).international;
+        full = PhoneNumber.parse(
+          _local.text,
+          destinationCountry: _country,
+        ).international;
       } catch (_) {
         full = '+${dial(_country)}$digits';
       }
@@ -334,16 +430,27 @@ class _PhoneInputState extends State<PhoneInput> {
 
   @override
   Widget build(BuildContext context) {
-    final countryCodes = countries.where((c) => IsoCode.values.any((i) => i.name == c.$1)).toList();
+    final countryCodes = countries
+        .where((c) => IsoCode.values.any((i) => i.name == c.$1))
+        .toList();
     return Row(
       children: [
         Pressable(
           semantics: 'Country code',
           onTap: () async {
-            final picked = await pickOne<String>(context, title: 'Country code', selected: _country.name, options: [
-              for (final (code, name) in countryCodes)
-                PickOption(code, '$name +${dial(IsoCode.values.byName(code))}', leading: flag(code)),
-            ]);
+            final picked = await pickOne<String>(
+              context,
+              title: 'Country code',
+              selected: _country.name,
+              options: [
+                for (final (code, name) in countryCodes)
+                  PickOption(
+                    code,
+                    '$name +${dial(IsoCode.values.byName(code))}',
+                    leading: flag(code),
+                  ),
+              ],
+            );
             if (picked == null) return;
             setState(() => _country = IsoCode.values.byName(picked));
             _send();
@@ -356,12 +463,14 @@ class _PhoneInputState extends State<PhoneInput> {
               borderRadius: BorderRadius.circular(GT.control),
               border: Border.all(color: GT.cardBorder),
             ),
-            child: Row(children: [
-              Text(flag(_country.name), style: const TextStyle(fontSize: 20)),
-              const SizedBox(width: 6),
-              Text('+${dial(_country)}', style: T.body()),
-              Icon(Icons.expand_more_rounded, size: 18, color: GT.ink3),
-            ]),
+            child: Row(
+              children: [
+                Text(flag(_country.name), style: const TextStyle(fontSize: 20)),
+                const SizedBox(width: 6),
+                Text('+${dial(_country)}', style: T.body()),
+                Icon(Icons.expand_more_rounded, size: 18, color: GT.ink3),
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 8),

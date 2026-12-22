@@ -13,13 +13,15 @@ import 'models.dart';
 /// token in the phone's secure storage and swaps it for a short access token
 /// whenever it needs one (the API replaces the refresh token each time). It
 /// only signs out when the person does, or when the session was ended
-/// elsewhere ("Sign out everywhere" on any device).
+/// elsewhere (the account was deleted, or the password changed).
 class Auth extends ChangeNotifier {
   Auth._();
   static final instance = Auth._();
 
   static const _store = FlutterSecureStorage(
-    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
   );
   static const _kRefresh = 'refresh';
   static const _kAccess = 'access';
@@ -42,9 +44,15 @@ class Auth extends ChangeNotifier {
     try {
       _refresh = await _store.read(key: _kRefresh);
       _access = await _store.read(key: _kAccess);
-      _accessUntil = DateTime.tryParse(await _store.read(key: _kAccessUntil) ?? '');
+      _accessUntil = DateTime.tryParse(
+        await _store.read(key: _kAccessUntil) ?? '',
+      );
       final saved = await _store.read(key: _kPerson);
-      if (saved != null) person = Person.fromJson(Map<String, dynamic>.from(jsonDecode(saved) as Map));
+      if (saved != null) {
+        person = Person.fromJson(
+          Map<String, dynamic>.from(jsonDecode(saved) as Map),
+        );
+      }
     } catch (_) {
       // A phone restored from a backup can't read the old keychain items: start signed out.
       await _clear();
@@ -70,21 +78,34 @@ class Auth extends ChangeNotifier {
   Future<Map<String, String?>> _device() async {
     try {
       final info = DeviceInfoPlugin();
-      if (Platform.isIOS) return {'deviceName': (await info.iosInfo).name, 'platform': 'ios'};
+      if (Platform.isIOS) {
+        return {'deviceName': (await info.iosInfo).name, 'platform': 'ios'};
+      }
       if (Platform.isAndroid) {
         final a = await info.androidInfo;
-        return {'deviceName': '${a.manufacturer} ${a.model}', 'platform': 'android'};
+        return {
+          'deviceName': '${a.manufacturer} ${a.model}',
+          'platform': 'android',
+        };
       }
     } catch (_) {}
     return {'platform': Platform.isIOS ? 'ios' : 'android'};
   }
 
   Future<void> logIn({required String email, required String password}) async {
-    final res = await Api.instance.postOpen('/auth/app/login', {'email': email, 'password': password, ...await _device()});
+    final res = await Api.instance.postOpen('/auth/app/login', {
+      'email': email,
+      'password': password,
+      ...await _device(),
+    });
     await _accept(res);
   }
 
-  Future<void> signUp({required String name, required String email, required String password}) async {
+  Future<void> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
     final res = await Api.instance.postOpen('/auth/app/signup', {
       'email': email,
       'password': password,
@@ -105,16 +126,25 @@ class Auth extends ChangeNotifier {
   Future<void> _saveTokens(Map<String, dynamic> res) async {
     _refresh = res['refreshToken'] as String;
     _access = res['token'] as String;
-    _accessUntil = DateTime.now().add(Duration(seconds: ((res['expiresIn'] as num?)?.toInt() ?? 3600) - 60));
+    _accessUntil = DateTime.now().add(
+      Duration(seconds: ((res['expiresIn'] as num?)?.toInt() ?? 3600) - 60),
+    );
     await _store.write(key: _kRefresh, value: _refresh);
     await _store.write(key: _kAccess, value: _access);
-    await _store.write(key: _kAccessUntil, value: _accessUntil!.toIso8601String());
+    await _store.write(
+      key: _kAccessUntil,
+      value: _accessUntil!.toIso8601String(),
+    );
   }
 
   /// A current access token, renewed first if it's about to lapse.
   Future<String?> accessToken() async {
     if (_refresh == null) return null;
-    if (_access == null || _accessUntil == null || DateTime.now().isAfter(_accessUntil!)) await renew();
+    if (_access == null ||
+        _accessUntil == null ||
+        DateTime.now().isAfter(_accessUntil!)) {
+      await renew();
+    }
     return _access;
   }
 
@@ -122,7 +152,10 @@ class Auth extends ChangeNotifier {
 
   /// Swaps the refresh token for new tokens. One at a time: callers share a renewal in flight.
   Future<bool> renew({bool force = false}) {
-    if (!force && _access != null && _accessUntil != null && DateTime.now().isBefore(_accessUntil!)) {
+    if (!force &&
+        _access != null &&
+        _accessUntil != null &&
+        DateTime.now().isBefore(_accessUntil!)) {
       return Future.value(true);
     }
     return _renewing ??= _doRenew().whenComplete(() => _renewing = null);
@@ -132,7 +165,9 @@ class Auth extends ChangeNotifier {
     final refresh = _refresh;
     if (refresh == null) return false;
     try {
-      final res = await Api.instance.postOpen('/auth/app/refresh', {'refreshToken': refresh});
+      final res = await Api.instance.postOpen('/auth/app/refresh', {
+        'refreshToken': refresh,
+      });
       await _saveTokens(res);
       return true;
     } on ApiError catch (e) {
@@ -157,9 +192,9 @@ class Auth extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// "Sign out everywhere": every browser and phone, this one included.
-  Future<void> signOutEverywhere() async {
-    await Api.instance.post('/auth/logout-everywhere');
+  /// Deletes the account (the API asks for the password), then signs this phone out.
+  Future<void> deleteAccount(String password) async {
+    await Api.instance.delWith('/me', {'password': password});
     await _clear();
     notifyListeners();
   }

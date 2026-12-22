@@ -31,69 +31,92 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
         final loading = s.agents == null || s.grants == null || s.logs == null;
         final logs = s.logs ?? const [];
         return AppPage(
-          title: (name?.isNotEmpty ?? false) ? 'Welcome back, ${name!.split(' ').first}' : 'Welcome back',
+          title: (name?.isNotEmpty ?? false)
+              ? 'Welcome back, ${name!.split(' ').first}'
+              : 'Welcome back',
           subtitle: "What your agents are authorised to do",
           controller: scroll,
           onRefresh: s.refreshAll,
           lead: const _NeedsYou(),
           slivers: [
-            Box(Padding(
-              padding: const EdgeInsets.fromLTRB(GT.margin, GT.gap, GT.margin, 0),
-              child: Row(
-                children: [
-                  _Stat(
-                    value: loading ? null : s.activeAgents.length,
-                    label: 'Connected agents',
-                    hint: '${(s.agents ?? const []).length} total',
-                    onTap: () => Nav.goTab(Nav.agents),
+            Box(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  GT.margin,
+                  GT.gap,
+                  GT.margin,
+                  0,
+                ),
+                child: CardBox(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        _Stat(
+                          icon: Icons.smart_toy_outlined,
+                          value: loading ? null : s.activeAgents.length,
+                          label: 'Connected agents',
+                          onTap: () => Nav.goTab(Nav.agents),
+                        ),
+                        VerticalDivider(width: 1, thickness: 1, color: GT.rule),
+                        _Stat(
+                          icon: Icons.verified_user_outlined,
+                          value: loading ? null : s.activeGrants.length,
+                          label: 'Active permissions',
+                          onTap: () => Nav.goTab(Nav.agents),
+                        ),
+                        VerticalDivider(width: 1, thickness: 1, color: GT.rule),
+                        _Stat(
+                          icon: Icons.timeline_rounded,
+                          value: loading ? null : logs.length,
+                          label: 'Actions logged',
+                          onTap: () {
+                            Nav.activityTab.value = 1;
+                            Nav.goTab(Nav.activity);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 10),
-                  _Stat(
-                    value: loading ? null : s.activeGrants.length,
-                    label: 'Active permissions',
-                    hint: '${(s.grants ?? const []).length} issued all-time',
-                    onTap: () => Nav.goTab(Nav.agents),
-                  ),
-                  const SizedBox(width: 10),
-                  _Stat(
-                    value: loading ? null : logs.length,
-                    label: 'Actions logged',
-                    hint: 'verify, disclose, revoke',
-                    onTap: () {
-                      Nav.activityTab.value = 1;
-                      Nav.goTab(Nav.activity);
-                    },
-                  ),
-                ],
+                ),
               ),
-            )),
+            ),
             if (loading)
               const Box(Skeleton(rows: 4))
             else
-              Box(CardGroup(
-                title: 'Recent activity',
-                children: [
-                  if (logs.isEmpty)
-                    const EmptyLine(
-                        "Nothing's happened yet. Connect an agent, then open it under Agents to grant it permission.")
-                  else ...[
-                    for (final log in logs.take(5))
+              Box(
+                CardGroup(
+                  title: 'Recent activity',
+                  children: [
+                    if (logs.isEmpty)
+                      const EmptyLine(
+                        "Nothing's happened yet. Connect an agent, then open it under Agents to grant it permission.",
+                      )
+                    else ...[
+                      for (final log in logs.take(5))
+                        RowTile(
+                          title: log.action,
+                          subtitle:
+                              '${when(log.createdAt)}${log.partnerName != null ? ' · ${log.partnerName}' : ''}',
+                          trailing: StatusChip(
+                            log.result,
+                            tone: log.result == 'allowed'
+                                ? Tone.success
+                                : Tone.danger,
+                          ),
+                        ),
                       RowTile(
-                        title: log.action,
-                        subtitle: '${when(log.createdAt)}${log.partnerName != null ? ' · ${log.partnerName}' : ''}',
-                        trailing: StatusChip(log.result, tone: log.result == 'allowed' ? Tone.success : Tone.danger),
+                        title: 'See all activity',
+                        titleColor: GT.brand,
+                        onTap: () {
+                          Nav.activityTab.value = 1;
+                          Nav.goTab(Nav.activity);
+                        },
                       ),
-                    RowTile(
-                      title: 'See all activity',
-                      titleColor: GT.brand,
-                      onTap: () {
-                        Nav.activityTab.value = 1;
-                        Nav.goTab(Nav.activity);
-                      },
-                    ),
+                    ],
                   ],
-                ],
-              )),
+                ),
+              ),
           ],
         );
       },
@@ -101,33 +124,54 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
   }
 }
 
+/// One number in the stats card: a small tinted icon, the number, and its label.
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, required this.hint, required this.onTap});
+  const _Stat({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
   final int? value;
   final String label;
-  final String hint;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Pressable(
-          semantics: '$label: ${value ?? ''}',
-          onTap: onTap,
-          child: CardBox(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(value == null ? '-' : '$value', style: T.display()),
-                const SizedBox(height: 6),
-                Text(label, maxLines: 2, style: T.secondary(weight: FontWeight.w600, color: GT.ink)),
-                const SizedBox(height: 2),
-                Text(hint, maxLines: 2, style: T.secondary(color: GT.ink3).copyWith(fontSize: 12)),
-              ],
+    child: Pressable(
+      semantics: '$label: ${value ?? ''}',
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Column(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: GT.brandTint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: GT.brand),
             ),
-          ),
+            const SizedBox(height: 10),
+            Text(
+              value == null ? '-' : '$value',
+              style: T.display().copyWith(fontSize: 26),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: T.secondary().copyWith(fontSize: 12.5, height: 1.25),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// What's waiting on the person, each line going straight there.
@@ -144,7 +188,9 @@ class _NeedsYou extends StatelessWidget {
           if (n.sites > 0)
             _NeedRow(
               icon: Icons.login_rounded,
-              text: n.sites == 1 ? '1 site is waiting for you' : '${n.sites} sites are waiting for you',
+              text: n.sites == 1
+                  ? '1 site is waiting for you'
+                  : '${n.sites} sites are waiting for you',
               onTap: () {
                 Nav.activityTab.value = 0;
                 Nav.goTab(Nav.activity);
@@ -153,7 +199,9 @@ class _NeedsYou extends StatelessWidget {
           if (n.count > 0)
             _NeedRow(
               icon: Icons.person_outline_rounded,
-              text: n.count == 1 ? '1 detail needs your attention' : '${n.count} details need your attention',
+              text: n.count == 1
+                  ? '1 detail needs your attention'
+                  : '${n.count} details need your attention',
               onTap: () => Nav.goTab(Nav.profile),
             ),
         ];
@@ -163,19 +211,28 @@ class _NeedsYou extends StatelessWidget {
           child: rows.isEmpty
               ? SizedBox(
                   height: 64,
-                  child: Row(children: [
-                    const SizedBox(width: 16),
-                    Icon(Icons.check_circle_rounded, color: GT.success),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text('All set. Nothing needs you right now.', style: T.body(weight: FontWeight.w500))),
-                  ]),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 16),
+                      Icon(Icons.check_circle_rounded, color: GT.success),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'All set. Nothing needs you right now.',
+                          style: T.body(weight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
                 )
-              : Column(children: [
-                  for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0) Divider(height: 1, indent: 16, color: GT.rule),
-                    rows[i],
+              : Column(
+                  children: [
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0) Divider(height: 1, indent: 16, color: GT.rule),
+                      rows[i],
+                    ],
                   ],
-                ]),
+                ),
         );
       },
     );
@@ -189,18 +246,22 @@ class _NeedRow extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Pressable(
-        semantics: text,
-        onTap: onTap,
-        child: SizedBox(
-          height: 62,
-          child: Row(children: [
-            const SizedBox(width: 16),
-            Icon(icon, color: GT.warn),
-            const SizedBox(width: 10),
-            Expanded(child: Text(text, style: T.body(weight: FontWeight.w600))),
-            Icon(Icons.chevron_right_rounded, color: GT.ink3),
-            const SizedBox(width: 10),
-          ]),
-        ),
-      );
+    semantics: text,
+    onTap: onTap,
+    child: SizedBox(
+      height: 62,
+      child: Row(
+        children: [
+          const SizedBox(width: 16),
+          Icon(icon, color: GT.warn),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: T.body(weight: FontWeight.w600)),
+          ),
+          Icon(Icons.chevron_right_rounded, color: GT.ink3),
+          const SizedBox(width: 10),
+        ],
+      ),
+    ),
+  );
 }

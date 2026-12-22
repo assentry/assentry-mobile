@@ -27,7 +27,9 @@ Future<void> main() async {
   await Settings.instance.load();
   try {
     final info = DeviceInfoPlugin();
-    Config.onEmulator = Platform.isIOS ? !(await info.iosInfo).isPhysicalDevice : !(await info.androidInfo).isPhysicalDevice;
+    Config.onEmulator = Platform.isIOS
+        ? !(await info.iosInfo).isPhysicalDevice
+        : !(await info.androidInfo).isPhysicalDevice;
   } catch (_) {}
   // Open straight into the account from the saved copy: people stay signed in.
   await Auth.instance.restore();
@@ -67,17 +69,22 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
   void didChangePlatformBrightness() => _applyTheme();
 
   void _applyTheme({bool force = false}) {
-    final brightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    final brightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
     final next = Palette.resolve(Settings.instance.theme, brightness);
     if (!force && next.id == GT.current.id) {
       setState(() {}); // Reduce motion and the like.
       return;
     }
     GT.current = next;
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      systemNavigationBarColor: next.dark ? Colors.black : next.card,
-      systemNavigationBarIconBrightness: next.dark ? Brightness.light : Brightness.dark,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        systemNavigationBarColor: next.dark ? Colors.black : next.card,
+        systemNavigationBarIconBrightness: next.dark
+            ? Brightness.light
+            : Brightness.dark,
+      ),
+    );
     if (!mounted || force) return;
     setState(() {});
     // Every colour reads from the palette, so redraw every screen, keeping where people are.
@@ -123,7 +130,12 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
           ? const WelcomeScreen()
           : AppShell(
               key: ValueKey(_personId),
-              tabs: const [OverviewScreen(), ProfileScreen(), AgentsScreen(), ActivityScreen()],
+              tabs: const [
+                OverviewScreen(),
+                ProfileScreen(),
+                AgentsScreen(),
+                ActivityScreen(),
+              ],
             ),
     );
   }

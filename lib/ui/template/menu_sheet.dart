@@ -13,6 +13,7 @@ import '../nav.dart';
 import '../sheets.dart';
 import '../theme_tiles.dart';
 import '../toast.dart';
+import '../delete_account.dart';
 import '../widgets.dart';
 
 /// The menu behind the person's photo or initials (docs/UX.md, section 6). Slides in from the
@@ -27,8 +28,10 @@ abstract final class MenuSheet {
       transitionDuration: const Duration(milliseconds: 240),
       pageBuilder: (ctx, _, _) => const _Menu(),
       transitionBuilder: (ctx, anim, _, child) => SlideTransition(
-        position: Tween(begin: const Offset(1, 0), end: Offset.zero)
-            .animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+        position: Tween(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
         child: child,
       ),
     );
@@ -36,8 +39,10 @@ abstract final class MenuSheet {
 }
 
 /// Opens a page on the website in the in-app browser, not by leaving the app.
-Future<void> openWeb(String url) =>
-    launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView).catchError((_) => false);
+Future<void> openWeb(String url) => launchUrl(
+  Uri.parse(url),
+  mode: LaunchMode.inAppBrowserView,
+).catchError((_) => false);
 
 class _Menu extends StatelessWidget {
   const _Menu();
@@ -88,8 +93,15 @@ class _Menu extends StatelessWidget {
                                     bottom: 0,
                                     child: Container(
                                       padding: const EdgeInsets.all(3),
-                                      decoration: BoxDecoration(color: GT.brand, shape: BoxShape.circle),
-                                      child: Icon(Icons.photo_camera_rounded, size: 13, color: GT.onBrand),
+                                      decoration: BoxDecoration(
+                                        color: GT.brand,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.photo_camera_rounded,
+                                        size: 13,
+                                        color: GT.onBrand,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -101,84 +113,97 @@ class _Menu extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    (person?.name?.isNotEmpty ?? false) ? person!.name! : 'Your account',
+                                    (person?.name?.isNotEmpty ?? false)
+                                        ? person!.name!
+                                        : 'Your account',
                                     style: T.heading(),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(person?.email ?? '', style: T.secondary(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  Text(
+                                    person?.email ?? '',
+                                    style: T.secondary(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                      CardGroup(children: [
-                        RowTile(
-                          title: 'Settings',
-                          leading: Icon(Icons.tune_rounded, color: GT.brand),
-                          onTap: () => go(const SettingsScreen()),
-                        ),
-                        RowTile(
-                          title: 'Using Assentry with Claude',
-                          leading: Icon(Icons.help_outline_rounded, color: GT.brand),
-                          onTap: () => openWeb(Config.web('/claude')),
-                        ),
-                        RowTile(
-                          title: 'Privacy',
-                          leading: Icon(Icons.lock_outline_rounded, color: GT.brand),
-                          onTap: () => openWeb(Config.web('/privacy')),
-                        ),
-                        RowTile(
-                          title: 'Terms',
-                          leading: Icon(Icons.description_outlined, color: GT.brand),
-                          onTap: () => openWeb(Config.web('/terms')),
-                        ),
-                        RowTile(
-                          title: 'Contact us',
-                          subtitle: Config.contactEmail,
-                          leading: Icon(Icons.mail_outline_rounded, color: GT.brand),
-                          onTap: () => launchUrl(Uri.parse('mailto:${Config.contactEmail}')),
-                        ),
-                      ]),
-                      CardGroup(children: [
-                        RowTile(
-                          title: 'Sign out',
-                          titleColor: GT.danger,
-                          chevron: false,
-                          leading: Icon(Icons.logout_rounded, color: GT.danger),
-                          onTap: () async {
-                            final ok = await confirmAction(context,
+                      CardGroup(
+                        children: [
+                          RowTile(
+                            title: 'Settings',
+                            leading: Icon(Icons.tune_rounded, color: GT.brand),
+                            onTap: () => go(const SettingsScreen()),
+                          ),
+                          RowTile(
+                            title: 'Privacy',
+                            leading: Icon(
+                              Icons.lock_outline_rounded,
+                              color: GT.brand,
+                            ),
+                            onTap: () => openWeb(Config.web('/privacy')),
+                          ),
+                          RowTile(
+                            title: 'Terms',
+                            leading: Icon(
+                              Icons.description_outlined,
+                              color: GT.brand,
+                            ),
+                            onTap: () => openWeb(Config.web('/terms')),
+                          ),
+                          RowTile(
+                            title: 'Contact us',
+                            subtitle: Config.contactEmail,
+                            leading: Icon(
+                              Icons.mail_outline_rounded,
+                              color: GT.brand,
+                            ),
+                            onTap: () => launchUrl(
+                              Uri.parse('mailto:${Config.contactEmail}'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      CardGroup(
+                        children: [
+                          RowTile(
+                            title: 'Sign out',
+                            titleColor: GT.danger,
+                            chevron: false,
+                            leading: Icon(
+                              Icons.power_settings_new_rounded,
+                              color: GT.danger,
+                            ),
+                            onTap: () async {
+                              final ok = await confirmAction(
+                                context,
                                 title: 'Sign out?',
                                 body: 'This phone stops showing your account and stops being reached when an agent needs you.',
-                                action: 'Sign out');
-                            if (!ok) return;
-                            if (context.mounted) close();
-                            await Auth.instance.signOut();
-                          },
-                        ),
-                        RowTile(
-                          title: 'Sign out everywhere',
-                          subtitle: 'Every browser and phone, this one included',
-                          titleColor: GT.danger,
-                          chevron: false,
-                          leading: Icon(Icons.devices_other_rounded, color: GT.danger),
-                          onTap: () async {
-                            final ok = await confirmAction(context,
-                                title: 'Sign out everywhere?',
-                                body: 'You will be signed out on every browser and phone, including this one.',
-                                action: 'Sign out everywhere');
-                            if (!ok) return;
-                            if (context.mounted) close();
-                            try {
-                              await Auth.instance.signOutEverywhere();
-                            } on ApiError catch (e) {
-                              Toast.show(e.message, error: true);
-                            }
-                          },
-                        ),
-                      ]),
+                                action: 'Sign out',
+                              );
+                              if (!ok) return;
+                              if (context.mounted) close();
+                              await Auth.instance.signOut();
+                            },
+                          ),
+                          RowTile(
+                            title: 'Delete account',
+                            subtitle: 'Your account and everything in it',
+                            titleColor: GT.danger,
+                            chevron: false,
+                            leading: Icon(
+                              Icons.person_remove_outlined,
+                              color: GT.danger,
+                            ),
+                            onTap: () => deleteAccount(context),
+                          ),
+                        ],
+                      ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(22, GT.gap, 22, 10),
                         child: Text('THEME', style: T.label()),
@@ -210,11 +235,15 @@ class _Menu extends StatelessWidget {
 /// Take, choose or remove the photo.
 Future<void> _photoOptions(BuildContext context) async {
   final has = Auth.instance.person?.avatar != null;
-  final choice = await pickOne<String>(context, title: 'Your photo', options: [
-    const PickOption('camera', 'Take a photo'),
-    const PickOption('library', 'Choose a photo'),
-    if (has) const PickOption('remove', 'Remove photo'),
-  ]);
+  final choice = await pickOne<String>(
+    context,
+    title: 'Your photo',
+    options: [
+      const PickOption('camera', 'Take a photo'),
+      const PickOption('library', 'Choose a photo'),
+      if (has) const PickOption('remove', 'Remove photo'),
+    ],
+  );
   if (choice == null) return;
   try {
     if (choice == 'remove') {

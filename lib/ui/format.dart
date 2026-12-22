@@ -19,8 +19,9 @@ String ago(DateTime d) {
 
 String plural(int n, String one, String many) => n == 1 ? '1 $one' : '$n $many';
 
-String formatSize(int bytes) =>
-    bytes < 1024 * 1024 ? '${(bytes / 1024).round().clamp(1, 1 << 30)} KB' : '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+String formatSize(int bytes) => bytes < 1024 * 1024
+    ? '${(bytes / 1024).round().clamp(1, 1 << 30)} KB'
+    : '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
 
 String shortType(String t) =>
     const {
@@ -29,7 +30,8 @@ String shortType(String t) =>
       'image/webp': 'WebP',
       'application/pdf': 'PDF',
       'application/msword': 'Word',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+          'Word',
       'text/plain': 'text',
     }[t] ??
     t;

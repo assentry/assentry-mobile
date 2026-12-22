@@ -39,7 +39,11 @@ class _AddDetailScreenState extends State<AddDetailScreen> {
         'label': _label.text.trim(),
         'type': _type,
         if (_type == 'choice')
-          'options': _options.text.split(',').map((o) => o.trim()).where((o) => o.isNotEmpty).toList(),
+          'options': _options.text
+              .split(',')
+              .map((o) => o.trim())
+              .where((o) => o.isNotEmpty)
+              .toList(),
       });
       await Store.instance.refreshProfile();
       if (mounted) Navigator.of(context).pop();
@@ -57,39 +61,61 @@ class _AddDetailScreenState extends State<AddDetailScreen> {
       title: 'Add a detail',
       subtitle: "For you; sites don't receive it",
       showMenu: false,
-      bottomBar: Button(_busy ? 'Adding…' : 'Add', icon: Icons.add_rounded, expand: true, busy: _busy, onTap: _add),
+      bottomBar: Button(
+        _busy ? 'Adding…' : 'Add',
+        icon: Icons.add_rounded,
+        expand: true,
+        busy: _busy,
+        onTap: _add,
+      ),
       slivers: [
-        Box(Padding(
-          padding: const EdgeInsets.fromLTRB(GT.margin, GT.gap, GT.margin, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Field(
-              label: 'Name',
-              controller: _label,
-              hint: 'e.g. Driving licence category',
-              capitalization: TextCapitalization.sentences,
-              autofocus: true,
+        Box(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(GT.margin, GT.gap, GT.margin, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Field(
+                  label: 'Name',
+                  controller: _label,
+                  hint: 'e.g. Driving licence category',
+                  capitalization: TextCapitalization.sentences,
+                  autofocus: true,
+                ),
+                const SizedBox(height: 18),
+                Text('Type', style: T.secondary(weight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                PickerBox(
+                  text: typeLabels[_type]!,
+                  onTap: () async {
+                    final t = await pickOne<String>(
+                      context,
+                      title: 'Type',
+                      selected: _type,
+                      options: [
+                        for (final t in fieldTypes)
+                          PickOption(t, typeLabels[t]!),
+                      ],
+                    );
+                    if (t != null) setState(() => _type = t);
+                  },
+                ),
+                if (_type == 'choice') ...[
+                  const SizedBox(height: 18),
+                  Field(
+                    label: 'Options (comma-separated)',
+                    controller: _options,
+                    hint: 'A, B, C1',
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!, style: T.secondary(color: GT.danger)),
+                ],
+              ],
             ),
-            const SizedBox(height: 18),
-            Text('Type', style: T.secondary(weight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            PickerBox(
-              text: typeLabels[_type]!,
-              onTap: () async {
-                final t = await pickOne<String>(context,
-                    title: 'Type', selected: _type, options: [for (final t in fieldTypes) PickOption(t, typeLabels[t]!)]);
-                if (t != null) setState(() => _type = t);
-              },
-            ),
-            if (_type == 'choice') ...[
-              const SizedBox(height: 18),
-              Field(label: 'Options (comma-separated)', controller: _options, hint: 'A, B, C1'),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: T.secondary(color: GT.danger)),
-            ],
-          ]),
-        )),
+          ),
+        ),
       ],
     );
   }

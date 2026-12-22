@@ -17,7 +17,9 @@ Future<bool> confirmAction(
     builder: (c) => AlertDialog(
       backgroundColor: GT.dark ? const Color(0xFF141414) : GT.card,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(GT.radius)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(GT.radius),
+      ),
       title: Text(title, style: T.title()),
       content: Text(body, style: T.body(color: GT.ink2)),
       actions: [
@@ -30,7 +32,13 @@ Future<bool> confirmAction(
             Haptics.press();
             Navigator.of(c).pop(true);
           },
-          child: Text(action, style: T.body(weight: FontWeight.w700, color: danger ? GT.danger : GT.brand)),
+          child: Text(
+            action,
+            style: T.body(
+              weight: FontWeight.w700,
+              color: danger ? GT.danger : GT.brand,
+            ),
+          ),
         ),
       ],
     ),
@@ -40,7 +48,13 @@ Future<bool> confirmAction(
 
 /// One choice in a picker.
 class PickOption<V> {
-  const PickOption(this.value, this.label, {this.leading, this.disabledReason, this.subtitle});
+  const PickOption(
+    this.value,
+    this.label, {
+    this.leading,
+    this.disabledReason,
+    this.subtitle,
+  });
   final V value;
   final String label;
   final String? subtitle;
@@ -52,30 +66,66 @@ class PickOption<V> {
 
 /// Every dropdown on the website is one of these on the phone: a sheet that grows to fit,
 /// with search when there are many choices.
-Future<V?> pickOne<V>(BuildContext context,
-    {required String title, required List<PickOption<V>> options, V? selected}) async {
-  final result = await _showPicker<V>(context, title: title, options: options, selected: {?selected}, multiple: false);
+Future<V?> pickOne<V>(
+  BuildContext context, {
+  required String title,
+  required List<PickOption<V>> options,
+  V? selected,
+}) async {
+  final result = await _showPicker<V>(
+    context,
+    title: title,
+    options: options,
+    selected: {?selected},
+    multiple: false,
+  );
   return result?.firstOrNull;
 }
 
-Future<Set<V>?> pickMany<V>(BuildContext context,
-        {required String title, required List<PickOption<V>> options, required Set<V> selected}) =>
-    _showPicker<V>(context, title: title, options: options, selected: selected, multiple: true);
+Future<Set<V>?> pickMany<V>(
+  BuildContext context, {
+  required String title,
+  required List<PickOption<V>> options,
+  required Set<V> selected,
+}) => _showPicker<V>(
+  context,
+  title: title,
+  options: options,
+  selected: selected,
+  multiple: true,
+);
 
-Future<Set<V>?> _showPicker<V>(BuildContext context,
-    {required String title, required List<PickOption<V>> options, required Set<V> selected, required bool multiple}) {
+Future<Set<V>?> _showPicker<V>(
+  BuildContext context, {
+  required String title,
+  required List<PickOption<V>> options,
+  required Set<V> selected,
+  required bool multiple,
+}) {
   return showModalBottomSheet<Set<V>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: GT.dark ? const Color(0xFF111111) : GT.page,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(GT.sheet))),
-    builder: (_) => _Picker<V>(title: title, options: options, selected: selected, multiple: multiple),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(GT.sheet)),
+    ),
+    builder: (_) => _Picker<V>(
+      title: title,
+      options: options,
+      selected: selected,
+      multiple: multiple,
+    ),
   );
 }
 
 class _Picker<V> extends StatefulWidget {
-  const _Picker({required this.title, required this.options, required this.selected, required this.multiple});
+  const _Picker({
+    required this.title,
+    required this.options,
+    required this.selected,
+    required this.multiple,
+  });
   final String title;
   final List<PickOption<V>> options;
   final Set<V> selected;
@@ -92,7 +142,9 @@ class _PickerState<V> extends State<_Picker<V>> {
   @override
   Widget build(BuildContext context) {
     final shown = widget.options
-        .where((o) => _q.isEmpty || o.label.toLowerCase().contains(_q.toLowerCase()))
+        .where(
+          (o) => _q.isEmpty || o.label.toLowerCase().contains(_q.toLowerCase()),
+        )
         .toList();
     final maxHeight = MediaQuery.sizeOf(context).height * 0.75;
     return Padding(
@@ -103,7 +155,14 @@ class _PickerState<V> extends State<_Picker<V>> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 10),
-            Container(width: 36, height: 4, decoration: BoxDecoration(color: GT.rule, borderRadius: BorderRadius.circular(2))),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: GT.rule,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
               child: Row(
@@ -112,7 +171,10 @@ class _PickerState<V> extends State<_Picker<V>> {
                   if (widget.multiple)
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(_chosen),
-                      child: Text('Done', style: T.body(weight: FontWeight.w700, color: GT.brand)),
+                      child: Text(
+                        'Done',
+                        style: T.body(weight: FontWeight.w700, color: GT.brand),
+                      ),
                     ),
                 ],
               ),
@@ -138,11 +200,20 @@ class _PickerState<V> extends State<_Picker<V>> {
                   return Opacity(
                     opacity: disabled ? 0.45 : 1,
                     child: RowTile(
-                      title: disabled ? '${o.label} (${o.disabledReason})' : o.label,
+                      title: disabled
+                          ? '${o.label} (${o.disabledReason})'
+                          : o.label,
                       subtitle: o.subtitle,
                       chevron: false,
-                      leading: o.leading == null ? null : Text(o.leading!, style: const TextStyle(fontSize: 22)),
-                      trailing: on ? Icon(Icons.check_rounded, color: GT.brand) : const SizedBox(width: 24),
+                      leading: o.leading == null
+                          ? null
+                          : Text(
+                              o.leading!,
+                              style: const TextStyle(fontSize: 22),
+                            ),
+                      trailing: on
+                          ? Icon(Icons.check_rounded, color: GT.brand)
+                          : const SizedBox(width: 24),
                       onTap: disabled
                           ? null
                           : () {
@@ -151,7 +222,11 @@ class _PickerState<V> extends State<_Picker<V>> {
                                 Navigator.of(context).pop({o.value});
                                 return;
                               }
-                              setState(() => on ? _chosen.remove(o.value) : _chosen.add(o.value));
+                              setState(
+                                () => on
+                                    ? _chosen.remove(o.value)
+                                    : _chosen.add(o.value),
+                              );
                             },
                     ),
                   );

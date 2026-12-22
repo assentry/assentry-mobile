@@ -13,7 +13,11 @@ mixin ScrollToTop<W extends StatefulWidget> on State<W> {
     if (Settings.instance.reduceMotion) {
       scroll.jumpTo(0);
     } else {
-      scroll.animateTo(0, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+      scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 

@@ -36,10 +36,14 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
           title: 'Activity',
           subtitle: 'What your agents did',
           controller: scroll,
-          onRefresh: () => Future.wait([s.refreshActivity(), s.refreshDashboard()]),
+          onRefresh: () =>
+              Future.wait([s.refreshActivity(), s.refreshDashboard()]),
           lead: Segmented<int>(
             onBand: true,
-            options: [(0, 'Sign-ins', s.notices.sites), (1, 'Other activity', null)],
+            options: [
+              (0, 'Sign-ins', s.notices.sites),
+              (1, 'Other activity', null),
+            ],
             value: view,
             onChanged: (v) => Nav.activityTab.value = v,
           ),
@@ -56,18 +60,15 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
     final sites = s.sites;
     final signIns = s.signIns;
     return [
-      const Box(Hint(
-        "The sites your agents use for you, and every time they signed in. End a sign-in you don't recognise and the site signs the agent out on its next page. Remove a site to sign your agents out of it and stop it getting your details; you're asked again if an agent goes back.",
-        padding: EdgeInsets.fromLTRB(22, 16, 22, 0),
-      )),
       if (sites != null && sites.pending.isNotEmpty)
-        Box(CardGroup(
-          title: 'Waiting for you',
-          intro:
-              'The first time your agent signs in to a site, you decide whether that site is allowed. Only allow sites you meant your agent to use.',
-          border: GT.warn,
-          children: [for (final p in sites.pending) WaitingSite(row: p)],
-        )),
+        Box(
+          CardGroup(
+            title: 'Waiting for you',
+            intro: 'The first time your agent signs in to a site, you decide whether that site is allowed. Only allow sites you meant your agent to use.',
+            border: GT.warn,
+            children: [for (final p in sites.pending) WaitingSite(row: p)],
+          ),
+        ),
       if (sites == null || signIns == null)
         const Box(Skeleton(rows: 3))
       else
@@ -75,28 +76,45 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
     ];
   }
 
-  List<Widget> _allowed(BuildContext context, Sites sites, List<SignIn> signIns) {
+  List<Widget> _allowed(
+    BuildContext context,
+    Sites sites,
+    List<SignIn> signIns,
+  ) {
     // One entry per site: the site you allowed, with the sign-ins made to it.
     final groups = <String, _Group>{};
     for (final a in sites.allowed) {
       groups[a.site.key] = _Group(a.site, a);
     }
     for (final si in signIns) {
-      groups.putIfAbsent(si.site.key, () => _Group(si.site, null)).signIns.add(si);
+      groups
+          .putIfAbsent(si.site.key, () => _Group(si.site, null))
+          .signIns
+          .add(si);
     }
-    final list = groups.values.toList()..sort((a, b) => b.latest.compareTo(a.latest));
+    final list = groups.values.toList()
+      ..sort((a, b) => b.latest.compareTo(a.latest));
     if (list.isEmpty) {
       return [
-        const Box(CardGroup(title: "Sites you've allowed", children: [
-          EmptyLine('No sites yet. When you allow a site your agent wants to sign in to, it shows up here.'),
-        ])),
+        const Box(
+          CardGroup(
+            title: "Sites you've allowed",
+            children: [
+              EmptyLine(
+                'No sites yet. When you allow a site your agent wants to sign in to, it shows up here.',
+              ),
+            ],
+          ),
+        ),
       ];
     }
     return [
-      Box(Padding(
-        padding: const EdgeInsets.fromLTRB(22, GT.gap, 22, 0),
-        child: Text("SITES YOU'VE ALLOWED", style: T.label()),
-      )),
+      Box(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, GT.gap, 22, 0),
+          child: Text("SITES YOU'VE ALLOWED", style: T.label()),
+        ),
+      ),
       for (final g in list) Box(_SiteCard(group: g)),
     ];
   }
@@ -106,11 +124,20 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
   List<Widget> _other() {
     final logs = Store.instance.logs;
     if (logs == null) return const [Box(Skeleton(rows: 5))];
-    final intro = const Box(Hint(
-      'Everything else your agents and you did: permissions, sharing and more.',
-      padding: EdgeInsets.fromLTRB(22, 16, 22, 0),
-    ));
-    if (logs.isEmpty) return [intro, const Box(CardGroup(children: [EmptyLine('No activity recorded yet.')]))];
+    final intro = const Box(
+      Hint(
+        'Everything else your agents and you did: permissions, sharing and more.',
+        padding: EdgeInsets.fromLTRB(22, 16, 22, 0),
+      ),
+    );
+    if (logs.isEmpty) {
+      return [
+        intro,
+        const Box(
+          CardGroup(children: [EmptyLine('No activity recorded yet.')]),
+        ),
+      ];
+    }
     final byDay = <String, List<AuditLog>>{};
     for (final l in logs) {
       byDay.putIfAbsent(_dayHeading(l.createdAt), () => []).add(l);
@@ -118,18 +145,26 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
     return [
       intro,
       for (final e in byDay.entries)
-        Box(CardGroup(
-          title: e.key,
-          children: [
-            for (final l in e.value)
-              RowTile(
-                title: l.action,
-                subtitle: [DateFormat.jm().format(l.createdAt), if (l.partnerName != null) l.partnerName!].join(' · '),
-                detail: l.reason,
-                trailing: StatusChip(l.result, tone: l.result == 'allowed' ? Tone.success : Tone.danger),
-              ),
-          ],
-        )),
+        Box(
+          CardGroup(
+            title: e.key,
+            children: [
+              for (final l in e.value)
+                RowTile(
+                  title: l.action,
+                  subtitle: [
+                    DateFormat.jm().format(l.createdAt),
+                    if (l.partnerName != null) l.partnerName!,
+                  ].join(' · '),
+                  detail: l.reason,
+                  trailing: StatusChip(
+                    l.result,
+                    tone: l.result == 'allowed' ? Tone.success : Tone.danger,
+                  ),
+                ),
+            ],
+          ),
+        ),
     ];
   }
 
@@ -150,9 +185,9 @@ class _Group {
   final SiteRow? allowed;
   final List<SignIn> signIns = [];
   DateTime get latest => [
-        allowed?.allowedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
-        ...signIns.map((s) => s.signedInAt),
-      ].reduce((a, b) => a.isAfter(b) ? a : b);
+    allowed?.allowedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
+    ...signIns.map((s) => s.signedInAt),
+  ].reduce((a, b) => a.isAfter(b) ? a : b);
 }
 
 /// "{agent} wants to sign in to {site}", with Decline and Allow. Also used by Overview's call screen.
@@ -171,8 +206,15 @@ class _WaitingSiteState extends State<WaitingSite> {
     try {
       await Api.instance.post('/me/sites/${widget.row.id}/$action');
       if (action == 'allow') Haptics.press();
-      await Future.wait([Store.instance.refreshActivity(), Store.instance.refreshDashboard()]);
-      Toast.show(action == 'allow' ? '${widget.row.site.name} allowed' : '${widget.row.site.name} declined');
+      await Future.wait([
+        Store.instance.refreshActivity(),
+        Store.instance.refreshDashboard(),
+      ]);
+      Toast.show(
+        action == 'allow'
+            ? '${widget.row.site.name} allowed'
+            : '${widget.row.site.name} declined',
+      );
     } on ApiError catch (e) {
       Toast.show(e.message, error: true);
     } finally {
@@ -188,19 +230,45 @@ class _WaitingSiteState extends State<WaitingSite> {
         : 'It asks for: ${p.asksFor.map((f) => f.label + (f.required ? ' (required)' : '')).join(', ')}. It only gets what you allow.';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${p.agent?.name ?? 'Your agent'} wants to sign in to ${p.site.name}', style: T.rowTitle()),
-        const SizedBox(height: 2),
-        Text('${p.site.domain ?? ''} · ${ago(p.requestedAt)}', style: T.secondary()),
-        const SizedBox(height: 4),
-        Text(asks, style: T.secondary()),
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: Button('Decline', kind: ButtonKind.secondary, expand: true, onTap: _busy ? null : () => _decide('decline'))),
-          const SizedBox(width: 10),
-          Expanded(child: Button('Allow', kind: ButtonKind.success, expand: true, busy: _busy, onTap: () => _decide('allow'))),
-        ]),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${p.agent?.name ?? 'Your agent'} wants to sign in to ${p.site.name}',
+            style: T.rowTitle(),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${p.site.domain ?? ''} · ${ago(p.requestedAt)}',
+            style: T.secondary(),
+          ),
+          const SizedBox(height: 4),
+          Text(asks, style: T.secondary()),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Button(
+                  'Decline',
+                  kind: ButtonKind.secondary,
+                  expand: true,
+                  onTap: _busy ? null : () => _decide('decline'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Button(
+                  'Allow',
+                  kind: ButtonKind.success,
+                  expand: true,
+                  busy: _busy,
+                  onTap: () => _decide('allow'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -218,10 +286,12 @@ class _SiteCardState extends State<_SiteCard> {
 
   Future<void> _remove() async {
     final g = widget.group;
-    final ok = await confirmAction(context,
-        title: 'Remove ${g.site.name}?',
-        body: "Your agents are signed out of it and it stops getting your details. You're asked again if an agent goes back.",
-        action: 'Remove site');
+    final ok = await confirmAction(
+      context,
+      title: 'Remove ${g.site.name}?',
+      body: "Your agents are signed out of it and it stops getting your details. You're asked again if an agent goes back.",
+      action: 'Remove site',
+    );
     if (!ok) return;
     setState(() => _removing = true);
     try {
@@ -254,50 +324,84 @@ class _SiteCardState extends State<_SiteCard> {
     final status = g.allowed?.allowedAt != null
         ? 'allowed on ${when(g.allowed!.allowedAt!)}'
         : (g.allowed != null ? '' : "removed, you'll be asked again");
-    final second = [if (g.site.domain != null) g.site.domain!, if (status.isNotEmpty) status].join(' · ');
+    final second = [
+      if (g.site.domain != null) g.site.domain!,
+      if (status.isNotEmpty) status,
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(GT.margin, 10, GT.margin, 0),
       child: CardBox(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(g.site.name, style: T.heading()),
-          if (second.isNotEmpty) ...[const SizedBox(height: 2), Text(second, style: T.secondary())],
-          const SizedBox(height: 10),
-          if (g.signIns.isEmpty)
-            Text('No sign-ins yet.', style: T.secondary(color: GT.ink3))
-          else
-            for (final si in g.signIns)
-              Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                decoration: BoxDecoration(
-                  color: GT.dark ? const Color(0x08FFFFFF) : GT.page,
-                  borderRadius: BorderRadius.circular(GT.control),
-                ),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Signed in on ${when(si.signedInAt)}', style: T.body(weight: FontWeight.w500)),
-                      Text(
-                        [si.agent.name, if (si.endedAt != null) 'ended ${when(si.endedAt!)}'].join(' · '),
-                        style: T.secondary(),
-                      ),
-                    ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(g.site.name, style: T.heading()),
+            if (second.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(second, style: T.secondary()),
+            ],
+            const SizedBox(height: 10),
+            if (g.signIns.isEmpty)
+              Text('No sign-ins yet.', style: T.secondary(color: GT.ink3))
+            else
+              for (final si in g.signIns)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                  decoration: BoxDecoration(
+                    color: GT.dark ? const Color(0x08FFFFFF) : GT.page,
+                    borderRadius: BorderRadius.circular(GT.control),
                   ),
-                  StatusChip(si.active ? 'Active' : 'Ended', tone: si.active ? Tone.success : Tone.neutral),
-                  if (si.active)
-                    TextButton(
-                      onPressed: _ending == si.id ? null : () => _end(si),
-                      child: Text(_ending == si.id ? 'Ending…' : 'End',
-                          style: T.body(color: GT.danger, weight: FontWeight.w600)),
-                    ),
-                ]),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Signed in on ${when(si.signedInAt)}',
+                              style: T.body(weight: FontWeight.w500),
+                            ),
+                            Text(
+                              [
+                                si.agent.name,
+                                if (si.endedAt != null)
+                                  'ended ${when(si.endedAt!)}',
+                              ].join(' · '),
+                              style: T.secondary(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      StatusChip(
+                        si.active ? 'Active' : 'Ended',
+                        tone: si.active ? Tone.success : Tone.neutral,
+                      ),
+                      if (si.active)
+                        TextButton(
+                          onPressed: _ending == si.id ? null : () => _end(si),
+                          child: Text(
+                            _ending == si.id ? 'Ending…' : 'End',
+                            style: T.body(
+                              color: GT.danger,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            if (g.allowed != null) ...[
+              const SizedBox(height: 4),
+              Button(
+                _removing ? 'Removing…' : 'Remove site',
+                small: true,
+                kind: ButtonKind.danger,
+                busy: _removing,
+                onTap: _remove,
               ),
-          if (g.allowed != null) ...[
-            const SizedBox(height: 4),
-            Button(_removing ? 'Removing…' : 'Remove site',
-                small: true, kind: ButtonKind.danger, busy: _removing, onTap: _remove),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }

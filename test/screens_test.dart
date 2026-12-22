@@ -22,12 +22,38 @@ void fill() {
   String ago(int m) => now.subtract(Duration(minutes: m)).toIso8601String();
   final s = Store.instance;
   s.agents = [
-    Agent.fromJson({'id': 'a1', 'platform': 'claude', 'label': null, 'createdAt': ago(3000), 'revokedAt': null}),
-    Agent.fromJson({'id': 'a2', 'platform': 'chatgpt', 'label': 'Work assistant with a long name', 'createdAt': ago(9000), 'revokedAt': ago(100)}),
+    Agent.fromJson({
+      'id': 'a1',
+      'platform': 'claude',
+      'label': null,
+      'createdAt': ago(3000),
+      'revokedAt': null,
+    }),
+    Agent.fromJson({
+      'id': 'a2',
+      'platform': 'chatgpt',
+      'label': 'Work assistant with a long name',
+      'createdAt': ago(9000),
+      'revokedAt': ago(100),
+    }),
   ];
   s.grants = [
-    Grant.fromJson({'id': 'g1', 'agentId': 'a1', 'consentedFields': ['name', 'email'], 'expiresAt': now.add(const Duration(minutes: 30)).toIso8601String(), 'revokedAt': null, 'createdAt': ago(30)}),
-    Grant.fromJson({'id': 'g2', 'agentId': 'a1', 'consentedFields': ['phone_number'], 'expiresAt': ago(10), 'revokedAt': null, 'createdAt': ago(80)}),
+    Grant.fromJson({
+      'id': 'g1',
+      'agentId': 'a1',
+      'consentedFields': ['name', 'email'],
+      'expiresAt': now.add(const Duration(minutes: 30)).toIso8601String(),
+      'revokedAt': null,
+      'createdAt': ago(30),
+    }),
+    Grant.fromJson({
+      'id': 'g2',
+      'agentId': 'a1',
+      'consentedFields': ['phone_number'],
+      'expiresAt': ago(10),
+      'revokedAt': null,
+      'createdAt': ago(80),
+    }),
   ];
   s.logs = [
     for (var i = 0; i < 8; i++)
@@ -58,7 +84,10 @@ void fill() {
     'allowed': [
       {
         'id': 's2',
-        'site': {'name': 'Bookings Unlimited International', 'domain': 'bookings.example.com'},
+        'site': {
+          'name': 'Bookings Unlimited International',
+          'domain': 'bookings.example.com',
+        },
         'agent': null,
         'asksFor': [],
         'requestedAt': ago(5000),
@@ -69,7 +98,10 @@ void fill() {
   s.signIns = [
     SignIn.fromJson({
       'id': 'si1',
-      'site': {'name': 'Bookings Unlimited International', 'domain': 'bookings.example.com'},
+      'site': {
+        'name': 'Bookings Unlimited International',
+        'domain': 'bookings.example.com',
+      },
       'agent': {'id': 'a1', 'label': null, 'platform': 'claude'},
       'signedInAt': ago(60),
       'endedAt': null,
@@ -88,39 +120,110 @@ void fill() {
   s.profile = ProfileData.fromJson({
     'standard': standard,
     'custom': [
-      {'key': 'my:licence', 'label': 'Driving licence category', 'type': 'choice', 'options': ['A', 'B', 'C1']},
-      {'key': 'my:cv', 'label': 'CV', 'type': 'file', 'file': {'contentTypes': ['application/pdf'], 'maxBytes': 5242880}},
+      {
+        'key': 'my:licence',
+        'label': 'Driving licence category',
+        'type': 'choice',
+        'options': ['A', 'B', 'C1'],
+      },
+      {
+        'key': 'my:cv',
+        'label': 'CV',
+        'type': 'file',
+        'file': {
+          'contentTypes': ['application/pdf'],
+          'maxBytes': 5242880,
+        },
+      },
     ],
     'siteDetails': [
-      {'key': 'site:s2:member_no', 'label': 'Membership number', 'type': 'text', 'site': {'id': 'p1', 'name': 'Bookings Unlimited International', 'domain': 'bookings.example.com'}, 'required': true},
+      {
+        'key': 'site:s2:member_no',
+        'label': 'Membership number',
+        'type': 'text',
+        'site': {
+          'id': 'p1',
+          'name': 'Bookings Unlimited International',
+          'domain': 'bookings.example.com',
+        },
+        'required': true,
+      },
     ],
     'requests': [
-      {'id': 'r1', 'key': 'phone_number', 'label': 'Phone number', 'type': 'phone', 'required': true, 'site': {'id': 'p2', 'name': 'Demo Shop', 'domain': 'demo-shop.localhost'}, 'action': 'fill'},
+      {
+        'id': 'r1',
+        'key': 'phone_number',
+        'label': 'Phone number',
+        'type': 'phone',
+        'required': true,
+        'site': {
+          'id': 'p2',
+          'name': 'Demo Shop',
+          'domain': 'demo-shop.localhost',
+        },
+        'action': 'fill',
+      },
     ],
     'values': {
-      'name': {'value': 'Ada Lovelace', 'source': 'person', 'status': 'confirmed', 'updatedAt': ago(5)},
-      'email': {'value': 'ada@example.com', 'source': 'person', 'status': 'confirmed', 'updatedAt': ago(5)},
-      'country': {'value': 'GB', 'source': 'agent', 'status': 'suggested', 'updatedAt': ago(5)},
-      'address': {'value': {'street_address': '1 High Street', 'locality': 'London', 'postal_code': 'N1 1AA', 'country': 'GB'}, 'source': 'person', 'status': 'held', 'updatedAt': ago(5)},
-      'my:cv': {'value': {'fileId': 'f1', 'filename': 'cv.pdf', 'contentType': 'application/pdf', 'size': 120000}, 'source': 'person', 'status': 'held', 'updatedAt': ago(5)},
+      'name': {
+        'value': 'Ada Lovelace',
+        'source': 'person',
+        'status': 'confirmed',
+        'updatedAt': ago(5),
+      },
+      'email': {
+        'value': 'ada@example.com',
+        'source': 'person',
+        'status': 'confirmed',
+        'updatedAt': ago(5),
+      },
+      'country': {
+        'value': 'GB',
+        'source': 'agent',
+        'status': 'suggested',
+        'updatedAt': ago(5),
+      },
+      'address': {
+        'value': {
+          'street_address': '1 High Street',
+          'locality': 'London',
+          'postal_code': 'N1 1AA',
+          'country': 'GB',
+        },
+        'source': 'person',
+        'status': 'held',
+        'updatedAt': ago(5),
+      },
+      'my:cv': {
+        'value': {
+          'fileId': 'f1',
+          'filename': 'cv.pdf',
+          'contentType': 'application/pdf',
+          'size': 120000,
+        },
+        'source': 'person',
+        'status': 'held',
+        'updatedAt': ago(5),
+      },
     },
     'settings': {'agentAutoFill': false},
     'emailVerification': {'email': 'ada@example.com', 'verified': false},
   });
 }
 
-Widget app(Widget home) => MaterialApp(
-      navigatorKey: Nav.root,
-      theme: buildTheme(),
-      home: home,
-    );
+Widget app(Widget home) =>
+    MaterialApp(navigatorKey: Nav.root, theme: buildTheme(), home: home);
 
 void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     await Settings.instance.load();
-    Auth.instance.person = const Person(id: 'u1', email: 'ada@example.com', name: 'Ada Lovelace');
+    Auth.instance.person = const Person(
+      id: 'u1',
+      email: 'ada@example.com',
+      name: 'Ada Lovelace',
+    );
     fill();
   });
 
@@ -134,16 +237,33 @@ void main() {
   }
 
   for (final palette in Palette.all) {
-    testWidgets('every tab draws without overflowing in ${palette.name}', (t) async {
+    testWidgets('every tab draws without overflowing in ${palette.name}', (
+      t,
+    ) async {
       await small(t);
       GT.current = palette;
       Nav.reset();
-      await t.pumpWidget(app(const AppShell(tabs: [OverviewScreen(), ProfileScreen(), AgentsScreen(), ActivityScreen()])));
+      await t.pumpWidget(
+        app(
+          const AppShell(
+            tabs: [
+              OverviewScreen(),
+              ProfileScreen(),
+              AgentsScreen(),
+              ActivityScreen(),
+            ],
+          ),
+        ),
+      );
       await t.pump(const Duration(milliseconds: 300));
       for (final tab in [Nav.overview, Nav.profile, Nav.agents, Nav.activity]) {
         Nav.goTab(tab);
         await t.pump(const Duration(milliseconds: 300));
-        expect(t.takeException(), isNull, reason: 'tab $tab in ${palette.name}');
+        expect(
+          t.takeException(),
+          isNull,
+          reason: 'tab $tab in ${palette.name}',
+        );
       }
       Nav.activityTab.value = 1;
       await t.pump(const Duration(milliseconds: 300));
@@ -152,7 +272,9 @@ void main() {
     });
   }
 
-  testWidgets('a detail page and an agent page draw without overflowing', (t) async {
+  testWidgets('a detail page and an agent page draw without overflowing', (
+    t,
+  ) async {
     await small(t);
     GT.current = Palette.midnight;
     for (final page in <Widget>[
@@ -169,10 +291,23 @@ void main() {
     }
   });
 
-  testWidgets('the Needs you card shows what is waiting and goes there', (t) async {
+  testWidgets('the Needs you card shows what is waiting and goes there', (
+    t,
+  ) async {
     GT.current = Palette.navy;
     Nav.reset();
-    await t.pumpWidget(app(const AppShell(tabs: [OverviewScreen(), ProfileScreen(), AgentsScreen(), ActivityScreen()])));
+    await t.pumpWidget(
+      app(
+        const AppShell(
+          tabs: [
+            OverviewScreen(),
+            ProfileScreen(),
+            AgentsScreen(),
+            ActivityScreen(),
+          ],
+        ),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('1 site is waiting for you'), findsOneWidget);
     expect(find.text('2 details need your attention'), findsOneWidget);
@@ -184,7 +319,18 @@ void main() {
 
   testWidgets('a page never opens twice', (t) async {
     Nav.reset();
-    await t.pumpWidget(app(const AppShell(tabs: [OverviewScreen(), ProfileScreen(), AgentsScreen(), ActivityScreen()])));
+    await t.pumpWidget(
+      app(
+        const AppShell(
+          tabs: [
+            OverviewScreen(),
+            ProfileScreen(),
+            AgentsScreen(),
+            ActivityScreen(),
+          ],
+        ),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 300));
     Nav.goTab(Nav.agents);
     await t.pump(const Duration(milliseconds: 300));
@@ -192,9 +338,34 @@ void main() {
     Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
     Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
     await t.pump(const Duration(milliseconds: 600));
-    expect(Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length, 1);
+    expect(
+      Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length,
+      1,
+    );
     Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
     await t.pump(const Duration(milliseconds: 600));
-    expect(Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length, 1);
+    expect(
+      Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length,
+      1,
+    );
+  });
+
+  testWidgets('the Connect an agent sheet keeps its height when another AI is chosen', (t) async {
+    GT.current = Palette.navy;
+    // Claude free, so the sheet starts on Claude.
+    final saved = Store.instance.agents;
+    Store.instance.agents = [];
+    await t.pumpWidget(app(Builder(builder: (c) => Scaffold(body: Center(child: TextButton(onPressed: () => ConnectSheet.show(c), child: const Text('open')))))));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    final sheet = find.text('Connect an agent');
+    final top = t.getTopLeft(sheet).dy;
+    for (final ai in ['ChatGPT', 'Grok', 'Another AI', 'Claude']) {
+      await t.tap(find.text(ai));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.getTopLeft(sheet).dy, top, reason: 'after choosing $ai');
+    }
+    expect(t.takeException(), isNull);
+    Store.instance.agents = saved;
   });
 }

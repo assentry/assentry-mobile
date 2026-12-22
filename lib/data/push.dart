@@ -45,12 +45,16 @@ class Push extends ChangeNotifier {
       FlutterCallkitIncoming.onEvent.listen(_onCallEvent);
     }
     await refreshStatus();
-    if (allowed) await _channel.invokeMethod('register').catchError((_) => null);
+    if (allowed) {
+      await _channel.invokeMethod('register').catchError((_) => null);
+    }
     await _readVoip();
     await register();
     // A notification or call that opened the app.
     if (Platform.isIOS) {
-      final tap = await _channel.invokeMethod<Map>('initialTap').catchError((_) => null);
+      final tap = await _channel
+          .invokeMethod<Map>('initialTap')
+          .catchError((_) => null);
       if (tap != null) _openFromPayload(Map<String, dynamic>.from(tap));
       await _answeredWhileStarting();
     }
@@ -63,23 +67,34 @@ class Push extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    status = await _channel.invokeMethod<String>('status').catchError((_) => 'notDetermined') ?? 'notDetermined';
+    status =
+        await _channel
+            .invokeMethod<String>('status')
+            .catchError((_) => 'notDetermined') ??
+        'notDetermined';
     notifyListeners();
   }
 
   /// Asks the phone for permission to notify. Returns whether it was given.
   Future<bool> requestPermission() async {
     if (!Platform.isIOS) return false;
-    final ok = await _channel.invokeMethod<bool>('permission').catchError((_) => false) ?? false;
+    final ok =
+        await _channel
+            .invokeMethod<bool>('permission')
+            .catchError((_) => false) ??
+        false;
     await refreshStatus();
     return ok;
   }
 
-  Future<void> openSettings() => _channel.invokeMethod('openSettings').catchError((_) => null);
+  Future<void> openSettings() =>
+      _channel.invokeMethod('openSettings').catchError((_) => null);
 
   Future<void> _readVoip() async {
     if (!Platform.isIOS) return;
-    final t = await FlutterCallkitIncoming.getDevicePushTokenVoIP().catchError((_) => null);
+    final t = await FlutterCallkitIncoming.getDevicePushTokenVoIP().catchError(
+      (_) => null,
+    );
     if (t != null && t.isNotEmpty) _voipToken = t;
   }
 
@@ -99,7 +114,8 @@ class Push extends ChangeNotifier {
         'platform': Platform.isIOS ? 'ios' : 'android',
         'pushToken': allowed ? _pushToken : null,
         'voipToken': _voipToken,
-        if (Platform.isIOS) 'apnsEnv': _apnsProduction ? 'production' : 'sandbox',
+        if (Platform.isIOS)
+          'apnsEnv': _apnsProduction ? 'production' : 'sandbox',
         'timeZone': ?await _timeZone(),
       });
     } on ApiError catch (e) {
@@ -119,12 +135,17 @@ class Push extends ChangeNotifier {
 
   /// A notification was opened: show what it's about.
   void _openFromPayload(Map<String, dynamic> p) {
-    final a = p['assentry'] is Map ? Map<String, dynamic>.from(p['assentry'] as Map) : p;
+    final a = p['assentry'] is Map
+        ? Map<String, dynamic>.from(p['assentry'] as Map)
+        : p;
     final kind = a['kind'] as String?;
     final itemId = a['itemId'] as String?;
     if (kind == null || itemId == null || !Auth.instance.signedIn) return;
     // Let the first frame settle when the tap launched the app.
-    Future.delayed(const Duration(milliseconds: 400), () => RequestScreen.show(kind: kind, itemId: itemId));
+    Future.delayed(
+      const Duration(milliseconds: 400),
+      () => RequestScreen.show(kind: kind, itemId: itemId),
+    );
   }
 
   // ---- Rings (iPhone: CallKit) ----
@@ -141,14 +162,20 @@ class Push extends ChangeNotifier {
       case CallEventActionCallDecline(:final callKitParams):
         // Declining the call only stops the ringing; the request still waits in the app.
         final id = callKitParams.extra?['id'];
-        if (id is String) await Api.instance.post('/me/rings/$id/answered').catchError((_) => <String, dynamic>{});
+        if (id is String) {
+          await Api.instance
+              .post('/me/rings/$id/answered')
+              .catchError((_) => <String, dynamic>{});
+        }
       default:
         break;
     }
   }
 
   Future<void> _answeredWhileStarting() async {
-    final calls = await FlutterCallkitIncoming.activeCalls().catchError((_) => <CallKitParams>[]);
+    final calls = await FlutterCallkitIncoming.activeCalls().catchError(
+      (_) => <CallKitParams>[],
+    );
     final accepted = calls.where((c) => c.isAccepted).firstOrNull;
     if (accepted == null) return;
     await FlutterCallkitIncoming.endAllCalls();
