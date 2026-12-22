@@ -234,8 +234,9 @@ List<Grant> agentPermissions(String agentId) {
   return [own.first];
 }
 
-/// The agent's permission. Tapping it drops down to Update (Renew once it has ended)
-/// and Revoke, then everything logged against it, newest first.
+/// The agent's permission. Tapping it drops down to Edit permission (a menu: Update or
+/// Revoke permission; Renew once it has ended), then everything logged against it,
+/// newest first.
 class PermissionRow extends StatefulWidget {
   const PermissionRow({
     super.key,
@@ -322,8 +323,6 @@ class _PermissionRowState extends State<PermissionRow> {
                           weight: FontWeight.w600,
                         ),
                       ),
-                      if (fields.isNotEmpty)
-                        Text(fields, style: T.secondary(color: GT.ink)),
                       Text(line, style: T.secondary(color: GT.ink3)),
                     ],
                   ),
@@ -350,37 +349,8 @@ class _PermissionRowState extends State<PermissionRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (a.active)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Button(
-                                g.active ? 'Update' : 'Renew',
-                                icon: g.active
-                                    ? Icons.edit_outlined
-                                    : Icons.refresh_rounded,
-                                kind: ButtonKind.secondary,
-                                expand: true,
-                                onTap: () => PermissionSheet.show(
-                                  context,
-                                  a,
-                                  existing: g,
-                                ),
-                              ),
-                            ),
-                            if (g.active) ...[
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Button(
-                                  'Revoke',
-                                  kind: ButtonKind.danger,
-                                  expand: true,
-                                  onTap: () => revokePermission(context, g),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                      // One button; its menu holds what can be done to it.
+                      if (a.active) _EditPermission(grant: g, agent: a),
                       const SizedBox(height: 12),
                       Text('HISTORY', style: T.label()),
                       const SizedBox(height: 6),
@@ -442,6 +412,77 @@ class _PermissionRowState extends State<PermissionRow> {
   }
 }
 
+/// "Edit permission": a menu dropping down under it with Update permission and Revoke
+/// permission (Renew permission once it has ended; there's nothing left to revoke).
+class _EditPermission extends StatelessWidget {
+  const _EditPermission({required this.grant, required this.agent});
+  final Grant grant;
+  final Agent agent;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = grant;
+    Widget item(
+      String label,
+      IconData icon,
+      VoidCallback onTap, {
+      bool danger = false,
+    }) => MenuItemButton(
+      leadingIcon: Icon(icon, size: 20, color: danger ? GT.danger : GT.ink),
+      onPressed: onTap,
+      child: Text(
+        label,
+        style: T.body(
+          color: danger ? GT.danger : GT.ink,
+          weight: FontWeight.w600,
+        ),
+      ),
+    );
+    return MenuAnchor(
+      alignmentOffset: const Offset(0, 6),
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          GT.dark ? const Color(0xFF1A1A1A) : GT.card,
+        ),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(GT.control),
+            side: BorderSide(color: GT.rule),
+          ),
+        ),
+      ),
+      menuChildren: [
+        if (g.active) ...[
+          item(
+            'Update permission',
+            Icons.edit_outlined,
+            () => PermissionSheet.show(context, agent, existing: g),
+          ),
+          item(
+            'Revoke permission',
+            Icons.remove_moderator_outlined,
+            () => revokePermission(context, g),
+            danger: true,
+          ),
+        ] else
+          item(
+            'Renew permission',
+            Icons.refresh_rounded,
+            () => PermissionSheet.show(context, agent, existing: g),
+          ),
+      ],
+      builder: (context, menu, _) => Button(
+        'Edit permission',
+        icon: Icons.tune_rounded,
+        kind: ButtonKind.secondary,
+        expand: true,
+        onTap: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
+}
+
 /// What a history entry says: renewing reads as renewed, not just updated.
 String historyTitle(AuditLog l) =>
     l.action == 'grant_updated' && l.metadata['renewed'] == true
@@ -453,13 +494,8 @@ String historyDetail(AuditLog l) {
   final parts = <String>[when(l.createdAt)];
   if (l.action == 'grant_updated' || l.action == 'grant_created') {
     final f = l.metadata['consentedFields'];
-    if (f is List) {
-      parts.add(
-        f.isEmpty
-            ? 'no details'
-            : f.map((k) => Store.instance.labelOf('$k')).join(', '),
-      );
-    }
+    // The count, not the names: a long list would swamp the history.
+    if (f is List) parts.add(detailCount(f.length));
     final until = DateTime.tryParse('${l.metadata['expiresAt'] ?? ''}');
     if (until != null) parts.add('until ${when(until.toLocal())}');
   } else if (l.partnerName != null) {

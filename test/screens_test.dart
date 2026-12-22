@@ -416,6 +416,8 @@ void main() {
       expect(find.textContaining('Until '), findsOneWidget);
       // The count of details it holds, on the permission and on the agent's line.
       expect(find.text('2 details'), findsOneWidget);
+      // Only the count: the names would swamp the screen as a permission grows.
+      expect(find.textContaining(', Email'), findsNothing);
       expect(find.text('Claude · 2 details'), findsOneWidget);
       expect(find.text('Helper 0'), findsOneWidget);
       expect(find.text('Other · no permission'), findsWidgets);
@@ -426,14 +428,30 @@ void main() {
       await t.tap(find.byType(PermissionRow));
       await t.pumpAndSettle();
       expect(asked.single, contains('/audit?grantId=g1'));
-      expect(find.widgetWithText(Button, 'Update'), findsOneWidget);
-      expect(find.widgetWithText(Button, 'Revoke'), findsOneWidget);
+      // One button, not two side by side.
+      expect(find.widgetWithText(Button, 'Edit permission'), findsOneWidget);
+      expect(find.widgetWithText(Button, 'Update'), findsNothing);
+      expect(find.widgetWithText(Button, 'Revoke'), findsNothing);
       expect(find.text('HISTORY'), findsOneWidget);
       expect(find.text('Permission updated'), findsOneWidget);
       expect(find.text('Permission granted'), findsOneWidget);
 
-      // Update opens the sheet with its details already chosen, and saves in place.
-      await t.tap(find.widgetWithText(Button, 'Update'));
+      // Its menu: Update permission and Revoke permission.
+      await t.tap(find.widgetWithText(Button, 'Edit permission'));
+      await t.pumpAndSettle();
+      expect(find.text('Update permission'), findsOneWidget);
+      expect(find.text('Revoke permission'), findsOneWidget);
+      // Revoke permission asks first.
+      await t.tap(find.text('Revoke permission'));
+      await t.pumpAndSettle();
+      expect(find.text('Revoke this permission?'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+
+      // Update permission opens the sheet with its details already chosen.
+      await t.tap(find.widgetWithText(Button, 'Edit permission'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Update permission'));
       await t.pumpAndSettle();
       expect(find.text('Update permission'), findsWidgets);
       expect(find.text('For Claude'), findsOneWidget);
@@ -505,7 +523,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byType(PermissionRow));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(Button, 'Update'), findsOneWidget);
+    expect(find.widgetWithText(Button, 'Edit permission'), findsOneWidget);
+    await t.tap(find.widgetWithText(Button, 'Edit permission'));
+    await t.pumpAndSettle();
+    expect(find.text('Revoke permission'), findsOneWidget);
     expect(find.text('Nothing logged yet.'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
