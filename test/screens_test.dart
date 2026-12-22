@@ -1122,6 +1122,23 @@ void main() {
     expect(find.textContaining('Rang your phone'), findsOneWidget);
     expect(find.text('Claude wants to sign in to Demo Shop'), findsOneWidget);
     expect(find.textContaining('Notification ·'), findsOneWidget);
+
+    // A server that ignores the filter and sends the whole history: only what
+    // reached the person shows.
+    logs = [
+      ...logs,
+      {
+        'id': 'x1',
+        'action': 'sign_in_collected',
+        'result': 'allowed',
+        'createdAt': now,
+        'metadata': {},
+      },
+    ];
+    await t.pumpWidget(app(const SizedBox()));
+    await t.pumpWidget(app(const NotificationsScreen()));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(NotificationRow), findsNWidgets(2));
   });
 
   testWidgets('the menu opens with a header band at the top', (t) async {

@@ -137,9 +137,12 @@ class Api {
           .toList();
 
   /// What Assentry sent the person (notifications, urgent alerts, rings, emails), newest first.
+  /// Filtered here too, so a server that doesn't narrow it never shows the rest of
+  /// the history as notifications.
   Future<List<AuditLog>> notifications() async =>
       ((await get('/audit?action=reached_you'))['logs'] as List)
           .map((e) => AuditLog.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((l) => l.action == 'reached_you')
           .toList();
   Future<Notices> notices() async => Notices.fromJson(await get('/me/notices'));
   Future<List<SignIn>> signIns() async =>
