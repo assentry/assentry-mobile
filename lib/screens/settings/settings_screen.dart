@@ -8,7 +8,6 @@ import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/auth.dart';
 import '../../data/models.dart';
-import '../../data/photo.dart';
 import '../../data/push.dart';
 import '../../data/settings.dart';
 import '../../ui/avatar.dart';
@@ -16,6 +15,7 @@ import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
 import '../../ui/theme_tiles.dart';
 import '../../ui/toast.dart';
+import '../../ui/change_photo.dart';
 import '../../ui/delete_account.dart';
 import '../../ui/widgets.dart';
 
@@ -164,75 +164,44 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  Widget _photo(BuildContext context) {
-    final has = Auth.instance.person?.avatar != null;
-    Future<void> run(Future<void> Function() f, String done) async {
-      try {
-        await f();
-        Toast.show(done);
-      } on _Cancelled {
-        return;
-      } on ApiError catch (e) {
-        Toast.show(e.message, error: true);
-      } catch (_) {
-        Toast.show("Couldn't use that photo. Try another.", error: true);
-      }
-    }
-
-    return CardGroup(
-      title: 'Your photo',
-      note: 'Shown in this app only. Sites never receive it.',
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Row(
-            children: [
-              const PersonAvatar(size: 64, onBand: false),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  has
-                      ? 'Your photo'
-                      : 'Your initials show until you add a photo.',
-                  style: T.secondary(),
+  Widget _photo(BuildContext context) => CardGroup(
+    title: 'Your photo',
+    note: 'Shown in this app only. Sites never receive it.',
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Center(
+          child: Pressable(
+            semantics: 'Change your photo',
+            onTap: () => changePhoto(context),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const PersonAvatar(size: 72, onBand: false),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: GT.brand,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: GT.card, width: 2),
+                    ),
+                    child: Icon(
+                      Icons.edit_rounded,
+                      size: 14,
+                      color: GT.onBrand,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-        RowTile(
-          title: 'Take a photo',
-          leading: Icon(Icons.photo_camera_outlined, color: GT.brand),
-          onTap: () => run(() async {
-            if (!await Photo.change(camera: true)) throw const _Cancelled();
-          }, 'Photo updated'),
-        ),
-        RowTile(
-          title: 'Choose a photo',
-          leading: Icon(Icons.photo_library_outlined, color: GT.brand),
-          onTap: () => run(() async {
-            if (!await Photo.change(camera: false)) throw const _Cancelled();
-          }, 'Photo updated'),
-        ),
-        if (has)
-          RowTile(
-            title: 'Remove photo',
-            titleColor: GT.danger,
-            chevron: false,
-            leading: Icon(Icons.delete_outline_rounded, color: GT.danger),
-            onTap: () async {
-              final ok = await confirmAction(
-                context,
-                title: 'Remove your photo?',
-                body: 'Your initials show instead.',
-                action: 'Remove',
-              );
-              if (ok) await run(Photo.remove, 'Photo removed');
-            },
-          ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 
   Widget _notifications() {
     final p = Push.instance;
@@ -515,8 +484,4 @@ class _SettingsScreenState extends State<SettingsScreen>
         ),
     ];
   }
-}
-
-class _Cancelled implements Exception {
-  const _Cancelled();
 }

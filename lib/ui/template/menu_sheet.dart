@@ -4,15 +4,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/theme.dart';
-import '../../data/api.dart';
 import '../../data/auth.dart';
-import '../../data/photo.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../avatar.dart';
 import '../nav.dart';
 import '../sheets.dart';
 import '../theme_tiles.dart';
-import '../toast.dart';
+import '../change_photo.dart';
 import '../delete_account.dart';
 import '../widgets.dart';
 
@@ -84,7 +82,7 @@ class _Menu extends StatelessWidget {
                           children: [
                             Pressable(
                               semantics: 'Change your photo',
-                              onTap: () => _photoOptions(context),
+                              onTap: () => changePhoto(context),
                               child: Stack(
                                 children: [
                                   const PersonAvatar(size: 56, onBand: false),
@@ -233,28 +231,3 @@ class _Menu extends StatelessWidget {
 }
 
 /// Take, choose or remove the photo.
-Future<void> _photoOptions(BuildContext context) async {
-  final has = Auth.instance.person?.avatar != null;
-  final choice = await pickOne<String>(
-    context,
-    title: 'Your photo',
-    options: [
-      const PickOption('camera', 'Take a photo'),
-      const PickOption('library', 'Choose a photo'),
-      if (has) const PickOption('remove', 'Remove photo'),
-    ],
-  );
-  if (choice == null) return;
-  try {
-    if (choice == 'remove') {
-      await Photo.remove();
-      Toast.show('Photo removed');
-    } else if (await Photo.change(camera: choice == 'camera')) {
-      Toast.show('Photo updated');
-    }
-  } on ApiError catch (e) {
-    Toast.show(e.message, error: true);
-  } catch (_) {
-    Toast.show("Couldn't use that photo. Try another.", error: true);
-  }
-}

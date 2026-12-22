@@ -277,7 +277,7 @@ Same sections and words as the website's profile:
 
 ### Settings (from the menu)
 
-- **Your photo:** take, choose or remove. Shown in the app only; initials until there is one.
+- **Your photo:** the photo or initials (72) with a pencil badge; tapping it offers take, choose or remove. Shown in the app only; initials until there is one.
 - **Theme:** small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand (also in the menu). Match phone is Navy by day and Midnight at night.
 - **Haptics** and **Reduce motion:** switches.
 - **Notifications:** on or off, with Turn on or Open phone settings.
