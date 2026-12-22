@@ -9,6 +9,7 @@ import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/store.dart';
 import '../../data/settings.dart';
+import '../../ui/activity_label.dart';
 import '../../ui/format.dart';
 import '../../ui/nav.dart';
 import '../../ui/scroll_to_top.dart';
@@ -84,8 +85,9 @@ class _AgentsScreenState extends State<AgentsScreen> with ScrollToTop {
   }
 }
 
-/// One agent. Tapping it drops down in place to show the permissions it holds now, each
-/// with Revoke, then Add permission and Revoke agent (Delete agent once it's revoked).
+/// One agent. Tapping it drops down in place to its one permission (tap that to update
+/// it and see its history), or "Set up a permission", then Revoke agent (Delete agent
+/// once it's revoked). No second permission is ever made from here.
 class _AgentRow extends StatefulWidget {
   const _AgentRow({super.key, required this.agent, required this.summary});
   final Agent agent;
@@ -101,11 +103,7 @@ class _AgentRowState extends State<_AgentRow> {
   Widget build(BuildContext context) {
     final a = widget.agent;
     final reduce = Settings.instance.reduceMotion;
-    final held =
-        (Store.instance.grants ?? const <Grant>[])
-            .where((g) => g.agentId == a.id && g.active)
-            .toList()
-          ..sort((x, y) => x.expiresAt.compareTo(y.expiresAt));
+    final held = agentPermissions(a.id);
     return Column(
       children: [
         Pressable(
@@ -166,45 +164,37 @@ class _AgentRowState extends State<_AgentRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (held.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 52, bottom: 6),
-                          child: Text(
-                            a.active
-                                ? 'No permissions right now.'
-                                : 'Revoked: it holds no permissions.',
-                            style: T.secondary(color: GT.ink3),
-                          ),
-                        ),
+                        a.active
+                            ? RowTile(
+                                leading: Icon(
+                                  Icons.add_moderator_outlined,
+                                  color: GT.brand,
+                                ),
+                                title: 'Set up a permission',
+                                subtitle: 'Choose what it may share, and for how long',
+                                titleColor: GT.brand,
+                                onTap: () => PermissionSheet.show(context, a),
+                              )
+                            : Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 52,
+                                  bottom: 6,
+                                ),
+                                child: Text(
+                                  'Revoked: it holds no permission.',
+                                  style: T.secondary(color: GT.ink3),
+                                ),
+                              ),
                       for (final g in held)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 52),
-                          child: _HeldPermission(grant: g),
-                        ),
+                        PermissionRow(key: ValueKey(g.id), grant: g, agent: a),
                       const SizedBox(height: 8),
-                      // The agent's actions, right where its permissions are.
+                      // The agent's own action, right where its permission is.
                       if (a.active)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Button(
-                                'Add permission',
-                                icon: Icons.add_rounded,
-                                kind: ButtonKind.secondary,
-                                expand: true,
-                                onTap: () =>
-                                    AddPermissionSheet.show(context, a),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Button(
-                                'Revoke agent',
-                                kind: ButtonKind.danger,
-                                expand: true,
-                                onTap: () => revokeAgent(context, a),
-                              ),
-                            ),
-                          ],
+                        Button(
+                          'Revoke agent',
+                          kind: ButtonKind.danger,
+                          expand: true,
+                          onTap: () => revokeAgent(context, a),
                         )
                       else
                         Button(
@@ -223,45 +213,283 @@ class _AgentRowState extends State<_AgentRow> {
   }
 }
 
-/// One permission an agent holds: the details it covers, until when, and Revoke.
-class _HeldPermission extends StatelessWidget {
-  const _HeldPermission({required this.grant});
+/// The permission an agent has, one per agent: the active one (more than one only for
+/// permissions made before this rule), or else the one that ended last. None at all
+/// means it never had one.
+List<Grant> agentPermissions(String agentId) {
+  final own = (Store.instance.grants ?? const <Grant>[])
+      .where((g) => g.agentId == agentId)
+      .toList();
+  final active = own.where((g) => g.active).toList()
+    ..sort((x, y) => x.expiresAt.compareTo(y.expiresAt));
+  if (active.isNotEmpty) return active;
+  if (own.isEmpty) return const [];
+  DateTime ended(Grant g) => g.revokedAt ?? g.expiresAt;
+  own.sort((x, y) => ended(y).compareTo(ended(x)));
+  return [own.first];
+}
+
+/// The agent's permission. Tapping it drops down to Update (Renew once it has ended)
+/// and Revoke, then everything logged against it, newest first.
+class PermissionRow extends StatefulWidget {
+  const PermissionRow({
+    super.key,
+    required this.grant,
+    required this.agent,
+    this.indent = 52,
+  });
   final Grant grant;
+  final Agent agent;
+
+  /// Lines it up with the agent's name in the agents list; 0 on the agent page.
+  final double indent;
+  @override
+  State<PermissionRow> createState() => _PermissionRowState();
+}
+
+class _PermissionRowState extends State<PermissionRow> {
+  bool _open = false;
+  Future<List<AuditLog>>? _history;
+
+  void _load() {
+    // A failed load shows as a line in the history, so it never goes unhandled.
+    _history = Api.instance.permissionHistory(widget.grant.id)..ignore();
+  }
+
+  @override
+  void didUpdateWidget(PermissionRow old) {
+    super.didUpdateWidget(old);
+    // Updated, renewed or revoked: read its history again.
+    final g = widget.grant, o = old.grant;
+    if (_open &&
+        (g.expiresAt != o.expiresAt ||
+            g.revokedAt != o.revokedAt ||
+            g.consentedFields.join() != o.consentedFields.join())) {
+      _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final fields = grant.consentedFields.map(Store.instance.labelOf).join(', ');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Icon(Icons.verified_user_outlined, size: 18, color: GT.success),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final g = widget.grant;
+    final a = widget.agent;
+    final status = g.status;
+    final tone = status == 'Active'
+        ? Tone.success
+        : (status == 'Revoked' ? Tone.danger : Tone.warn);
+    final fields = g.consentedFields.map(Store.instance.labelOf).join(', ');
+    final reduce = Settings.instance.reduceMotion;
+    final line = switch (status) {
+      'Active' => 'Until ${when(g.expiresAt)}',
+      'Revoked' => 'Revoked ${when(g.revokedAt!)}',
+      _ => 'Expired ${when(g.expiresAt)}',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Pressable(
+          semantics:
+              'Permission, $status, ${fields.isEmpty ? 'no details' : fields}',
+          onTap: () => setState(() {
+            _open = !_open;
+            if (_open) _load();
+          }),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(widget.indent, 6, 0, 6),
+            child: Row(
               children: [
-                Text(
-                  fields.isEmpty ? 'No details' : fields,
-                  style: T.secondary(color: GT.ink),
+                Icon(
+                  status == 'Active'
+                      ? Icons.verified_user_outlined
+                      : Icons.gpp_maybe_outlined,
+                  size: 18,
+                  color: status == 'Active' ? GT.success : GT.ink3,
                 ),
-                Text(
-                  'Until ${when(grant.expiresAt)}',
-                  style: T.secondary(color: GT.ink3),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fields.isEmpty ? 'No details' : fields,
+                        style: T.secondary(color: GT.ink),
+                      ),
+                      Text(line, style: T.secondary(color: GT.ink3)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                StatusChip(status.toLowerCase(), tone: tone),
+                AnimatedRotation(
+                  turns: _open ? 0.5 : 0,
+                  duration: Duration(milliseconds: reduce ? 0 : 200),
+                  child: Icon(Icons.expand_more_rounded, color: GT.ink3),
                 ),
               ],
             ),
           ),
-          TextButton(
-            onPressed: () => revokePermission(context, grant),
-            child: Text(
-              'Revoke',
-              style: T.body(color: GT.danger, weight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
+        ),
+        AnimatedSize(
+          duration: Duration(milliseconds: reduce ? 0 : 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: EdgeInsets.fromLTRB(widget.indent, 4, 0, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (a.active)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Button(
+                                g.active ? 'Update' : 'Renew',
+                                icon: g.active
+                                    ? Icons.edit_outlined
+                                    : Icons.refresh_rounded,
+                                kind: ButtonKind.secondary,
+                                expand: true,
+                                onTap: () => PermissionSheet.show(
+                                  context,
+                                  a,
+                                  existing: g,
+                                ),
+                              ),
+                            ),
+                            if (g.active) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Button(
+                                  'Revoke',
+                                  kind: ButtonKind.danger,
+                                  expand: true,
+                                  onTap: () => revokePermission(context, g),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      const SizedBox(height: 12),
+                      Text('HISTORY', style: T.label()),
+                      const SizedBox(height: 6),
+                      FutureBuilder<List<AuditLog>>(
+                        future: _history,
+                        builder: (context, snap) {
+                          if (snap.hasError) {
+                            return Text(
+                              "Couldn't load its history. Pull to refresh.",
+                              style: T.secondary(color: GT.ink3),
+                            );
+                          }
+                          final logs = snap.data;
+                          if (logs == null) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Expiring isn't an action anyone takes, so it isn't
+                              // logged; it still belongs in the history.
+                              if (status == 'Expired')
+                                _HistoryLine(
+                                  icon: Icons.timer_off_outlined,
+                                  title: 'Permission expired',
+                                  detail: when(g.expiresAt),
+                                ),
+                              for (final l in logs)
+                                _HistoryLine(
+                                  icon: activityIcon(l.action),
+                                  title: historyTitle(l),
+                                  detail: historyDetail(l),
+                                  denied: l.result != 'allowed',
+                                ),
+                              if (logs.isEmpty && status != 'Expired')
+                                Text(
+                                  'Nothing logged yet.',
+                                  style: T.secondary(color: GT.ink3),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
+}
+
+/// What a history entry says: renewing reads as renewed, not just updated.
+String historyTitle(AuditLog l) =>
+    l.action == 'grant_updated' && l.metadata['renewed'] == true
+    ? 'Permission renewed'
+    : activityLabel(l.action);
+
+/// When, plus what changed (for updates) or where (for sign-ins and checks).
+String historyDetail(AuditLog l) {
+  final parts = <String>[when(l.createdAt)];
+  if (l.action == 'grant_updated' || l.action == 'grant_created') {
+    final f = l.metadata['consentedFields'];
+    if (f is List) {
+      parts.add(
+        f.isEmpty
+            ? 'no details'
+            : f.map((k) => Store.instance.labelOf('$k')).join(', '),
+      );
+    }
+    final until = DateTime.tryParse('${l.metadata['expiresAt'] ?? ''}');
+    if (until != null) parts.add('until ${when(until.toLocal())}');
+  } else if (l.partnerName != null) {
+    parts.add(l.partnerName!);
+  }
+  if (l.result != 'allowed') parts.add('denied');
+  return parts.join(' · ');
+}
+
+class _HistoryLine extends StatelessWidget {
+  const _HistoryLine({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    this.denied = false,
+  });
+  final IconData icon;
+  final String title;
+  final String detail;
+  final bool denied;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 16, color: denied ? GT.danger : GT.ink3),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: T.secondary(color: GT.ink)),
+              Text(detail, style: T.secondary(color: GT.ink3)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 const _providers = ['claude', 'chatgpt', 'grok', 'other'];

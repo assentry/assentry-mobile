@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 const _labels = {
   'grant_created': ('Permission granted', Icons.verified_user_outlined),
   'grant_revoked': ('Permission revoked', Icons.remove_moderator_outlined),
+  'grant_updated': ('Permission updated', Icons.edit_outlined),
   'verify': ('Permission checked', Icons.fact_check_outlined),
   'profile_access': ('Details shared', Icons.badge_outlined),
   'credential_issued': ('Sign-in pass issued', Icons.key_outlined),

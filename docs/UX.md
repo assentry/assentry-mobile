@@ -242,14 +242,16 @@ Same sections and words as the website's profile:
 
 - **Header:** "Your agents", subtitle "The AIs that act for you".
 - **Agents list:** the agents in one plain card, with no card title or explanation (the page title already says it), right under the header.
-  - Each row shows the AI tile, the agent's name, "Claude · 1 permission", a chip (Active or Revoked) and a down chevron. Tapping drops it down in place (no new page): the permissions it holds now, soonest to expire first, each with a green shield, the details it covers, "Until {date and time}" and Revoke (asks first); "No permissions right now." when it has none; then the agent's actions across the card's full width: Add permission (secondary, with a plus; opens the grant form in a bottom sheet titled "Add permission", "For {agent}", which closes with "Permission added") beside Revoke agent (red, asks first). A revoked agent shows Delete agent (red, asks first) instead. Tapping again closes it.
+  - Each row shows the AI tile, the agent's name, "Claude · 1 permission", a chip (Active or Revoked) and a down chevron. Tapping drops it down in place (no new page) to its one permission. An agent has one permission, updated in place, never a second one: the active one, or else the one that ended last (permissions made before this rule may still show more than one active). It shows a shield, the details it covers, "Until", "Expired" or "Revoked" with the date and time, and a label (active, expired, revoked). An agent that never had one shows "Set up a permission" (opens the grant form as a sheet). Then Revoke agent (red, asks first), or Delete agent once the agent is revoked. Tapping the agent again closes it.
+  - **The permission** drops down when tapped: Update (Renew once it has ended) opens the grant form as a sheet with its details already chosen and saves to the same permission ("Permission updated" or "Permission renewed"); Revoke (red, asks first) while it's active. Then HISTORY: everything logged against it, newest first (granted, updated, renewed, revoked, sign-ins, details shared, checks), each with when and what changed or where, plus "Permission expired" when it ran out. Renewing an ended permission starts it fresh: its old sign-ins stay ended and passes issued before stay dead.
   - Revoked agents also show Delete.
   - Empty state: "No agents connected yet."
 - **Connect an agent:** a full-width primary button fixed at the bottom of the page, above the tabs (it stays put while the list scrolls), that opens a sheet.
   - The sheet's first step is "Your AI": Claude, ChatGPT, Grok, Other. Connected ones are greyed out as "(Already connected)".
   - Then the steps for that AI, with the Assentry address and a Copy button.
   - Back on the list, the new agent appears by itself once the AI connects.
-- **Agent page** (opened on top):
+- **Agent page** (opened on top, from Active activities): the same permission row; the grant form shows only while the agent has no permission.
+- **Agent page details** (opened on top):
   - **Header:** the agent's name, with its status as the subtitle.
   - **Permissions:** current permissions as rows (the details covered and when they expire).
   - **Grant permission:**

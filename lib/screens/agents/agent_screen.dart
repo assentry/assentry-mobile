@@ -12,7 +12,7 @@ import '../../ui/template/app_page.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
 import '../profile/value_input.dart' show PickerBox;
-import 'agents_screen.dart' show revokeAgent;
+import 'agents_screen.dart' show PermissionRow, agentPermissions, revokeAgent;
 
 /// One agent, as the website's AgentDetail: grant it permission, see and revoke what it holds,
 /// revoke it, or delete it once revoked.
@@ -87,18 +87,29 @@ class AgentScreen extends StatelessWidget {
                 ),
               ),
             ),
-            if (active) Box(_GrantForm(agent: agent, grants: own)),
+            // One permission per agent: set it up once, then update it in place.
+            if (active && own.isEmpty)
+              Box(_GrantForm(agent: agent, grants: own)),
             Box(
               CardGroup(
-                title: 'Permissions',
+                title: 'Permission',
                 children: [
                   if (own.isEmpty)
                     EmptyLine(
                       active
-                          ? 'No permissions granted yet.'
-                          : 'It never had any permissions.',
+                          ? 'No permission yet.'
+                          : 'It never had a permission.',
                     ),
-                  for (final g in own) _GrantRow(grant: g),
+                  for (final g in agentPermissions(agent.id))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                      child: PermissionRow(
+                        key: ValueKey(g.id),
+                        grant: g,
+                        agent: agent,
+                        indent: 0,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -150,43 +161,6 @@ Future<void> revokePermission(BuildContext context, Grant g) async {
   }
 }
 
-class _GrantRow extends StatelessWidget {
-  const _GrantRow({required this.grant});
-  final Grant grant;
-  @override
-  Widget build(BuildContext context) {
-    final g = grant;
-    final status = g.status;
-    final labels = g.consentedFields.map(Store.instance.labelOf).join(', ');
-    return RowTile(
-      title: labels.isEmpty ? 'No details' : labels,
-      subtitle:
-          '${status == 'Active' ? 'Expires' : 'Ended'} ${when(g.revokedAt ?? g.expiresAt)}',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          StatusChip(
-            status,
-            tone: status == 'Active'
-                ? Tone.success
-                : (status == 'Revoked' ? Tone.danger : Tone.warn),
-          ),
-          if (status == 'Active') ...[
-            const SizedBox(width: 6),
-            TextButton(
-              onPressed: () => revokePermission(context, g),
-              child: Text(
-                'Revoke',
-                style: T.body(color: GT.danger, weight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Delete a revoked agent, after asking; true once it's gone. Used on the agent page and
 /// the agents list.
 Future<bool> deleteAgent(BuildContext context, Agent agent) async {
@@ -209,47 +183,57 @@ Future<bool> deleteAgent(BuildContext context, Agent agent) async {
   }
 }
 
-/// "Add permission" from the agents list: the agent page's grant form in a bottom sheet.
-/// Granting closes it.
-abstract final class AddPermissionSheet {
-  static Future<void> show(BuildContext context, Agent agent) =>
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: GT.dark ? const Color(0xFF111111) : GT.page,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(GT.sheet)),
-        ),
-        builder: (c) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(0, 20, 0, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: GT.margin),
-                  child: Text('Add permission', style: T.title()),
-                ),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: GT.margin),
-                  child: Text('For ${agent.name}', style: T.secondary()),
-                ),
-                _GrantForm(
-                  agent: agent,
-                  grants: (Store.instance.grants ?? const <Grant>[])
-                      .where((g) => g.agentId == agent.id)
-                      .toList(),
-                  inSheet: true,
-                ),
-              ],
+/// The agent's one permission, from the agents list: set it up, or update it (the
+/// details it may share and how long, from now). Updating an expired or revoked one
+/// brings it back. Saving closes the sheet.
+abstract final class PermissionSheet {
+  static Future<void> show(
+    BuildContext context,
+    Agent agent, {
+    Grant? existing,
+  }) => showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: GT.dark ? const Color(0xFF111111) : GT.page,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(GT.sheet)),
+    ),
+    builder: (c) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, 20, 0, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: GT.margin),
+              child: Text(
+                existing == null
+                    ? 'Set up permission'
+                    : (existing.active
+                          ? 'Update permission'
+                          : 'Renew permission'),
+                style: T.title(),
+              ),
             ),
-          ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: GT.margin),
+              child: Text('For ${agent.name}', style: T.secondary()),
+            ),
+            _GrantForm(
+              agent: agent,
+              grants: const [],
+              inSheet: true,
+              existing: existing,
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _GrantForm extends StatefulWidget {
@@ -257,9 +241,13 @@ class _GrantForm extends StatefulWidget {
     required this.agent,
     required this.grants,
     this.inSheet = false,
+    this.existing,
   });
   final Agent agent;
   final List<Grant> grants;
+
+  /// The permission being updated in place, if any (no new one is made).
+  final Grant? existing;
 
   /// In the Add permission sheet: no section label, and granting closes the sheet.
   final bool inSheet;
@@ -268,7 +256,8 @@ class _GrantForm extends StatefulWidget {
 }
 
 class _GrantFormState extends State<_GrantForm> {
-  List<String> _fields = ['name', 'email'];
+  late List<String> _fields =
+      widget.existing?.consentedFields.toList() ?? ['name', 'email'];
   final _minutes = TextEditingController(text: '60');
   bool _busy = false;
   bool _done = false;
@@ -289,17 +278,32 @@ class _GrantFormState extends State<_GrantForm> {
       _error = null;
     });
     try {
-      await Api.instance.post('/grants', {
-        'agentId': widget.agent.id,
-        'consentedFields': _fields,
-        'expiresInMinutes': int.tryParse(_minutes.text) ?? 60,
-      });
+      final minutes = int.tryParse(_minutes.text) ?? 60;
+      final existing = widget.existing;
+      if (existing != null) {
+        await Api.instance.patch('/grants/${existing.id}', {
+          'consentedFields': _fields,
+          'expiresInMinutes': minutes,
+        });
+      } else {
+        await Api.instance.post('/grants', {
+          'agentId': widget.agent.id,
+          'consentedFields': _fields,
+          'expiresInMinutes': minutes,
+        });
+      }
       Haptics.press();
       _done = true;
       await Store.instance.refreshDashboard();
       if (widget.inSheet && mounted) {
         Navigator.of(context).pop();
-        Toast.show('Permission added');
+        Toast.show(
+          widget.existing == null
+              ? 'Permission set up'
+              : (widget.existing!.active
+                    ? 'Permission updated'
+                    : 'Permission renewed'),
+        );
         return;
       }
     } on ApiError catch (e) {
@@ -372,14 +376,22 @@ class _GrantFormState extends State<_GrantForm> {
                 ),
                 const SizedBox(height: 16),
                 Button(
-                  already
+                  widget.existing != null
+                      ? (_busy
+                            ? 'Saving…'
+                            : (widget.existing!.active
+                                  ? 'Update permission'
+                                  : 'Renew permission'))
+                      : already
                       ? '✓ Granted'
                       : (_busy ? 'Granting…' : 'Grant permission'),
                   expand: true,
                   busy: _busy,
-                  onTap: already || _fields.isEmpty ? null : _grant,
+                  onTap: (already && widget.existing == null) || _fields.isEmpty
+                      ? null
+                      : _grant,
                 ),
-                if (already && !_done) ...[
+                if (already && !_done && widget.existing == null) ...[
                   const SizedBox(height: 10),
                   Text(
                     'It already has an active permission for these details. Choose different details to grant another, or revoke it below.',

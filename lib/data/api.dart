@@ -56,6 +56,7 @@ class Api {
           'GET' => c.get(uri, headers: headers),
           'POST' => c.post(uri, headers: headers, body: encoded),
           'PUT' => c.put(uri, headers: headers, body: encoded),
+          'PATCH' => c.patch(uri, headers: headers, body: encoded),
           'DELETE' => c.delete(uri, headers: headers, body: encoded),
           _ => throw ArgumentError(method),
         };
@@ -100,6 +101,8 @@ class Api {
       );
   Future<Map<String, dynamic>> put(String path, Object body) async =>
       Map<String, dynamic>.from(await _send('PUT', path, body: body) as Map);
+  Future<Map<String, dynamic>> patch(String path, Object body) async =>
+      Map<String, dynamic>.from(await _send('PATCH', path, body: body) as Map);
   Future<Map<String, dynamic>> del(String path) async =>
       Map<String, dynamic>.from(await _send('DELETE', path) as Map);
   Future<Map<String, dynamic>> delWith(String path, Object body) async =>
@@ -126,6 +129,12 @@ class Api {
   Future<List<AuditLog>> logs() async => ((await get('/audit'))['logs'] as List)
       .map((e) => AuditLog.fromJson(Map<String, dynamic>.from(e as Map)))
       .toList();
+
+  /// Everything logged against one permission, newest first.
+  Future<List<AuditLog>> permissionHistory(String grantId) async =>
+      ((await get('/audit?grantId=${enc(grantId)}'))['logs'] as List)
+          .map((e) => AuditLog.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
   Future<Notices> notices() async => Notices.fromJson(await get('/me/notices'));
   Future<List<SignIn>> signIns() async =>
       ((await get('/me/sign-ins'))['signIns'] as List)

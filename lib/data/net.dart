@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 /// Every request goes through here.
@@ -10,6 +11,10 @@ import 'package:http/http.dart' as http;
 /// internet is fine. So when a request fails like that, we open a fresh connection and try once more.
 abstract final class Net {
   static http.Client _client = http.Client();
+
+  /// Tests answer requests themselves (a MockClient), with no network.
+  @visibleForTesting
+  static set client(http.Client c) => _client = c;
 
   static Future<http.Response> send(
     Future<http.Response> Function(http.Client client) request, {

@@ -1,3 +1,9 @@
+import 'package:assentry/data/net.dart';
+import 'package:http/testing.dart';
+import 'package:http/http.dart' as http;
+
+import 'dart:convert';
+
 import 'package:assentry/core/theme.dart';
 import 'package:assentry/data/auth.dart';
 import 'package:assentry/data/models.dart';
@@ -321,7 +327,7 @@ void main() {
   });
 
   testWidgets(
-    'Agents: tapping an agent drops down to its permissions and actions; Connect an agent stays put',
+    'Agents: one permission per agent, tapped to update it and see its history; Connect an agent stays put',
     (t) async {
       Nav.reset();
       fill();
@@ -357,26 +363,78 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('Open an agent to grant'), findsNothing);
 
-      // Tapping drops down in place: its active permission with Revoke, not a new page.
+      // A fake server answers the permission's history.
+      final asked = <String>[];
+      Net.client = MockClient((req) async {
+        asked.add(req.url.toString());
+        if (req.url.path == '/audit') {
+          final now = DateTime.now().toUtc();
+          return http.Response(
+            jsonEncode({
+              'logs': [
+                {
+                  'id': 'h1',
+                  'action': 'grant_updated',
+                  'result': 'allowed',
+                  'reason': 'ok',
+                  'createdAt': now.toIso8601String(),
+                  'grantId': 'g1',
+                  'metadata': {
+                    'consentedFields': ['name', 'email'],
+                    'expiresAt': now
+                        .add(const Duration(minutes: 30))
+                        .toIso8601String(),
+                    'renewed': false,
+                  },
+                },
+                {
+                  'id': 'h2',
+                  'action': 'grant_created',
+                  'result': 'allowed',
+                  'reason': 'ok',
+                  'createdAt': now
+                      .subtract(const Duration(minutes: 30))
+                      .toIso8601String(),
+                  'grantId': 'g1',
+                  'metadata': {},
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      });
+      addTearDown(() => Net.client = http.Client());
+
+      // Tapping drops down in place, not a new page: its one permission (the active
+      // one; the expired one isn't listed beside it) and no Add permission.
       await t.tap(find.text('Claude'));
       await t.pumpAndSettle();
       expect(find.byType(AgentScreen), findsNothing);
+      expect(find.byType(PermissionRow), findsOneWidget);
       expect(find.textContaining('Until '), findsOneWidget);
-      expect(find.text('Revoke'), findsOneWidget);
-      expect(find.text('Manage agent'), findsNothing);
-      // The agent's actions are in the dropdown.
-      expect(find.widgetWithText(Button, 'Add permission'), findsOneWidget);
+      expect(find.text('Add permission'), findsNothing);
       expect(find.widgetWithText(Button, 'Revoke agent'), findsOneWidget);
 
-      // Add permission opens the grant form in a sheet.
-      await t.tap(find.widgetWithText(Button, 'Add permission'));
+      // Tapping the permission: Update and Revoke, then its history.
+      await t.tap(find.byType(PermissionRow));
       await t.pumpAndSettle();
+      expect(asked.single, contains('/audit?grantId=g1'));
+      expect(find.widgetWithText(Button, 'Update'), findsOneWidget);
+      expect(find.widgetWithText(Button, 'Revoke'), findsOneWidget);
+      expect(find.text('HISTORY'), findsOneWidget);
+      expect(find.text('Permission updated'), findsOneWidget);
+      expect(find.text('Permission granted'), findsOneWidget);
+
+      // Update opens the sheet with its details already chosen, and saves in place.
+      await t.tap(find.widgetWithText(Button, 'Update'));
+      await t.pumpAndSettle();
+      expect(find.text('Update permission'), findsWidgets);
       expect(find.text('For Claude'), findsOneWidget);
-      expect(find.text('Details it may share'), findsOneWidget);
       expect(find.text('GRANT PERMISSION'), findsNothing);
       await t.tapAt(const Offset(200, 60));
       await t.pumpAndSettle();
-      expect(find.text('For Claude'), findsNothing);
 
       // Revoke agent asks first.
       await t.tap(find.widgetWithText(Button, 'Revoke agent'));
@@ -385,17 +443,25 @@ void main() {
       await t.tap(find.text('Cancel'));
       await t.pumpAndSettle();
 
-      // A revoked agent offers Delete agent instead.
+      // A revoked agent offers Delete agent instead, and no setting up.
       await t.tap(find.text('Work assistant with a long name'));
       await t.pumpAndSettle();
       expect(find.widgetWithText(Button, 'Delete agent'), findsOneWidget);
+      expect(find.text('Set up a permission'), findsNothing);
       await t.tap(find.text('Work assistant with a long name'));
+      await t.pumpAndSettle();
+
+      // An agent that never had a permission offers to set one up.
+      await t.tap(find.text('Helper 0'));
+      await t.pumpAndSettle();
+      expect(find.text('Set up a permission'), findsOneWidget);
+      await t.tap(find.text('Helper 0'));
       await t.pumpAndSettle();
 
       // Tapping again closes it.
       await t.tap(find.text('Claude'));
       await t.pumpAndSettle();
-      expect(find.widgetWithText(Button, 'Add permission'), findsNothing);
+      expect(find.byType(PermissionRow), findsNothing);
 
       // Connect an agent stays on screen while the list scrolls.
       final button = find.widgetWithText(Button, 'Connect an agent');
@@ -428,9 +494,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     Nav.goTab(Nav.agents);
     await t.pumpAndSettle();
+    Net.client = MockClient((_) async => http.Response('{"logs": []}', 200));
+    addTearDown(() => Net.client = http.Client());
     await t.tap(find.text('Claude'));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(Button, 'Add permission'), findsOneWidget);
+    await t.tap(find.byType(PermissionRow));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(Button, 'Update'), findsOneWidget);
+    expect(find.text('Nothing logged yet.'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
