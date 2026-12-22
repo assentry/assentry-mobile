@@ -377,4 +377,23 @@ void main() {
       Store.instance.agents = saved;
     },
   );
+
+  testWidgets('tapping a detail edits it in place, keyboard up, and Cancel closes it', (t) async {
+    GT.current = Palette.navy;
+    Nav.reset();
+    await t.pumpWidget(app(const ProfileScreen()));
+    await t.pump(const Duration(milliseconds: 300));
+    final row = find.text('Full name');
+    await t.ensureVisible(row);
+    await t.tap(row);
+    await t.pump(const Duration(milliseconds: 300));
+    final field = find.byType(EditableText);
+    expect(field, findsOneWidget);
+    expect(t.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+    expect(find.text('Save'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(EditableText), findsNothing);
+    expect(t.takeException(), isNull);
+  });
 }

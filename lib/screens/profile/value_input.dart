@@ -59,10 +59,14 @@ class ValueInput extends StatelessWidget {
     required this.field,
     required this.value,
     required this.onChanged,
+    this.autofocus = false,
   });
   final FieldDescription field;
   final Object? value;
   final ValueChanged<Object?> onChanged;
+
+  /// Puts the cursor in the field (keyboard up) as soon as it shows.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +134,12 @@ class ValueInput extends StatelessWidget {
           onChanged: onChanged,
         );
       default:
-        return _TextValue(field: field, value: text, onChanged: onChanged);
+        return _TextValue(
+          field: field,
+          value: text,
+          onChanged: onChanged,
+          autofocus: autofocus,
+        );
     }
   }
 }
@@ -140,7 +149,9 @@ class _TextValue extends StatefulWidget {
     required this.field,
     required this.value,
     required this.onChanged,
+    this.autofocus = false,
   });
+  final bool autofocus;
   final FieldDescription field;
   final String value;
   final ValueChanged<Object?> onChanged;
@@ -173,7 +184,7 @@ class _TextValueState extends State<_TextValue> {
     final t = widget.field.type;
     return Field(
       controller: _c,
-      autofocus: false,
+      autofocus: widget.autofocus,
       maxLines: t == 'long_text' ? 6 : 1,
       hint: const {'url': 'https://', 'email': 'you@example.com'}[t],
       keyboard: switch (t) {

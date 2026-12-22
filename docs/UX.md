@@ -224,11 +224,11 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 Same sections and words as the website's profile:
 
 - **Needs your attention** (only when there is something): suggestions from your agent, and requests from sites with Approve, Share with {site}, Fill it in and Dismiss.
-- **Your data:** the standard details, each edited right here: its name, the input for its type, and an Approved switch at the end of the row (with "Approved" or "Not approved" under it; off until there is a value).
+- **Your data:** the standard details. Each row shows the name, the value or "Not set", and an Approved switch at the end, which saves at once (off and greyed until there is a value).
 - **Requested by sites:** details a site asked for, with the site and "required".
 - **Your own data:** the person's own details, then Add a detail (name, type, options for a choice).
 - **Setting row:** "Let my agent fill in missing details without asking".
-- The page is one form. Once anything changes, a bottom bar shows Discard and Save; Save does exactly what the website's "Save your data" does, and a detail that fails keeps its change and shows why under it. Emptying a value deletes it. Files upload at once; Download opens the share sheet. An unverified email shows its code step under it. Your own details have a remove button by their name. "Fill it in" and a suggestion scroll to the detail.
+- Tapping a row opens it right there (one at a time): the input for its type with the keyboard up, then Cancel and Save. Save does what the website's "Save your data" does for that row; emptying a value deletes it. Files upload at once (Done closes them); Download opens the share sheet. An unverified email shows its code step. Your own details have a remove button by their name. "Fill it in" and a suggestion open the detail and scroll to it.
 
 ### Agents (tab 3)
 

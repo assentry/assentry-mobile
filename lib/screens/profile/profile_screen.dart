@@ -15,9 +15,9 @@ import 'add_detail_screen.dart';
 import 'detail_parts.dart';
 import 'value_input.dart';
 
-/// The website's profile as one form: every detail is edited in place, with an Approved switch
-/// at the end of its row. Changes wait for Save, like the website's "Save your data";
-/// files upload straight away.
+/// The website's profile. Each detail is a row with its value and an Approved switch at the end
+/// (the switch saves at once). Tapping a row opens it for editing right there, keyboard up,
+/// with Cancel and Save; files upload straight away.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
   @override
@@ -28,15 +28,10 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
   @override
   int get tabIndex => Nav.profile;
 
-  /// Typed values not saved yet, by detail key (a key present means edited, even to empty).
-  final Map<String, Object?> _values = {};
-  final Map<String, bool> _approvals = {};
-  final Map<String, String> _errors = {};
   final Map<String, GlobalKey> _keys = {};
-  bool _busy = false;
 
-  /// Bumped on Save and Discard so the inputs start again from what is saved.
-  int _round = 0;
+  /// The detail being edited, if any: only one at a time.
+  String? _editing;
 
   @override
   void initState() {
@@ -50,9 +45,11 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
     super.dispose();
   }
 
+  /// "Fill it in" and suggestions open the detail and bring it into view.
   void _reveal() {
     final key = Nav.profileField.value;
     if (key == null) return;
+    setState(() => _editing = key);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final c = _keys[key]?.currentContext;
       if (c != null && c.mounted) {
@@ -66,59 +63,6 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
     });
   }
 
-  List<(FieldDescription, Future<void> Function())> _pending(
-    ProfileData data,
-  ) => [
-    for (final f in data.allFields)
-      if (saveOp(
-            f,
-            data.values[f.key],
-            edited: _values.containsKey(f.key),
-            value: _values[f.key],
-            approved: _approvals[f.key],
-          )
-          case final op?)
-        (f, op),
-  ];
-
-  void _discard() => setState(() {
-    _values.clear();
-    _approvals.clear();
-    _errors.clear();
-    _round++;
-  });
-
-  Future<void> _save(ProfileData data) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _busy = true;
-      _errors.clear();
-    });
-    final failed = <String, String>{};
-    for (final (f, op) in _pending(data)) {
-      try {
-        await op();
-      } on ApiError catch (e) {
-        failed[f.key] = e.message;
-      }
-    }
-    await Store.instance.refreshProfile();
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _values.removeWhere((k, _) => !failed.containsKey(k));
-      _approvals.removeWhere((k, _) => !failed.containsKey(k));
-      _errors.addAll(failed);
-      if (failed.isEmpty) _round++;
-    });
-    if (failed.isEmpty) {
-      Haptics.press();
-      Toast.show('Saved');
-    } else {
-      Toast.show("Some details weren't saved.", error: true);
-    }
-  }
-
   Future<void> _remove(FieldDescription f) async {
     final ok = await confirmAction(
       context,
@@ -129,9 +73,8 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
     if (!ok) return;
     try {
       await Api.instance.del('/me/fields/${Api.enc(f.key)}');
-      _values.remove(f.key);
-      _approvals.remove(f.key);
       await Store.instance.refreshProfile();
+      if (mounted) setState(() => _editing = null);
       Toast.show('${f.label} removed');
     } on ApiError catch (e) {
       Toast.show(e.message, error: true);
@@ -144,33 +87,11 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
       listenable: Store.instance,
       builder: (context, _) {
         final data = Store.instance.profile;
-        final dirty = data != null && _pending(data).isNotEmpty;
         return AppPage(
           title: 'Your profile',
           subtitle: 'What your agents may share',
           controller: scroll,
           onRefresh: Store.instance.refreshProfile,
-          bottomBar: !dirty
-              ? null
-              : Row(
-                  children: [
-                    Button(
-                      'Discard',
-                      kind: ButtonKind.ghost,
-                      onTap: _busy ? null : _discard,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Button(
-                        _busy ? 'Saving…' : 'Save',
-                        kind: ButtonKind.success,
-                        expand: true,
-                        busy: _busy,
-                        onTap: () => _save(data),
-                      ),
-                    ),
-                  ],
-                ),
           slivers: data == null
               ? [
                   Box(
@@ -192,29 +113,20 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
     );
   }
 
-  Widget _field(
+  Widget _row(
     ProfileData data,
     FieldDescription f, {
     String? note,
     bool removable = false,
   }) {
-    return _DetailField(
+    return _DetailRow(
       key: _keys.putIfAbsent(f.key, GlobalKey.new),
-      round: _round,
       field: f,
       entry: data.values[f.key],
       note: note,
       email: f.key == 'email' ? data.emailVerification : null,
-      value: _values.containsKey(f.key)
-          ? _values[f.key]
-          : data.values[f.key]?.value,
-      approved: _approvals[f.key] ?? data.values[f.key]?.approved ?? false,
-      error: _errors[f.key],
-      onChanged: (v) => setState(() {
-        _values[f.key] = v;
-        _errors.remove(f.key);
-      }),
-      onApproved: (v) => setState(() => _approvals[f.key] = v),
+      editing: _editing == f.key,
+      onEdit: (on) => setState(() => _editing = on ? f.key : null),
       onRemove: removable ? () => _remove(f) : null,
     );
   }
@@ -233,7 +145,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
                   leading: Icon(Icons.smart_toy_outlined, color: GT.brand),
                   title:
                       'Your agent suggested a value for ${data.labelFor(s.key)}',
-                  subtitle: 'Check it, switch on Approved and save.',
+                  subtitle: 'Check it, then switch on Approved.',
                   onTap: () => Nav.profileField.value = s.key,
                 ),
               for (final r in data.requests) _RequestRow(request: r),
@@ -243,7 +155,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
       Box(
         CardGroup(
           title: 'Your data',
-          children: [for (final f in data.standard) _field(data, f)],
+          children: [for (final f in data.standard) _row(data, f)],
         ),
       ),
       if (data.siteDetails.isNotEmpty)
@@ -252,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
             title: 'Requested by sites',
             children: [
               for (final f in data.siteDetails)
-                _field(
+                _row(
                   data,
                   f,
                   note:
@@ -266,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
           title: 'Your own data',
           note: "For you; sites don't receive these.",
           children: [
-            for (final f in data.custom) _field(data, f, removable: true),
+            for (final f in data.custom) _row(data, f, removable: true),
             RowTile(
               leading: Icon(Icons.add_circle_outline_rounded, color: GT.brand),
               title: 'Add a detail',
@@ -299,92 +211,164 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
   }
 }
 
-/// One detail in the form: its name, the input for its type, and the Approved switch at the end.
-class _DetailField extends StatelessWidget {
-  const _DetailField({
+/// One detail. Closed: its name, its value (or "Not set"), and the Approved switch.
+/// Open: the input for its type, keyboard up, with Cancel and Save.
+class _DetailRow extends StatefulWidget {
+  const _DetailRow({
     super.key,
-    required this.round,
     required this.field,
     required this.entry,
-    required this.value,
-    required this.approved,
-    required this.onChanged,
-    required this.onApproved,
+    required this.editing,
+    required this.onEdit,
     this.note,
     this.email,
-    this.error,
     this.onRemove,
   });
-  final int round;
   final FieldDescription field;
   final Entry? entry;
-  final Object? value;
-  final bool approved;
-  final ValueChanged<Object?> onChanged;
-  final ValueChanged<bool> onApproved;
+  final bool editing;
+  final ValueChanged<bool> onEdit;
   final String? note;
   final EmailVerification? email;
-  final String? error;
   final VoidCallback? onRemove;
+  @override
+  State<_DetailRow> createState() => _DetailRowState();
+}
+
+class _DetailRowState extends State<_DetailRow> {
+  Object? _draft;
+  bool _edited = false;
+  bool _busy = false;
+  bool _switching = false;
+  String? _error;
+
+  @override
+  void didUpdateWidget(_DetailRow old) {
+    super.didUpdateWidget(old);
+    if (old.editing && !widget.editing) _clear();
+  }
+
+  void _clear() {
+    _draft = null;
+    _edited = false;
+    _error = null;
+  }
+
+  Future<void> _save() async {
+    final op = saveOp(
+      widget.field,
+      widget.entry,
+      edited: _edited,
+      value: _draft,
+    );
+    if (op == null) {
+      widget.onEdit(false);
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await op();
+      await Store.instance.refreshProfile();
+      Haptics.press();
+      widget.onEdit(false);
+      Toast.show('Saved');
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The switch saves on its own: approving or un-approving what is already saved.
+  Future<void> _approve(bool on) async {
+    setState(() => _switching = true);
+    try {
+      await Api.instance.post(
+        '/me/profile/values/${Api.enc(widget.field.key)}/approval',
+        {'approved': on},
+      );
+      await Store.instance.refreshProfile();
+      Haptics.select();
+    } on ApiError catch (e) {
+      Toast.show(e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _switching = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final f = field;
-    final e = entry;
+    final f = widget.field;
+    final e = widget.entry;
     final isFile = f.type == 'file';
-    // Nothing to approve until there is something saved or typed.
-    final canApprove = isFile ? e != null : !isEmptyValue(value);
+    final declared = e != null && (isFile || !isEmptyValue(e.value));
+    final email = widget.email;
     final notes = [
-      if (note != null && note!.isNotEmpty) note!,
+      if (widget.note != null && widget.note!.isNotEmpty) widget.note!,
       if (e?.suggested ?? false) 'Suggested by your agent',
       if (e != null && e.source == 'agent' && !e.suggested) 'from your agent',
+      if (email != null && declared)
+        email.verified ? 'Verified' : 'Not verified',
     ];
-    final toggle = Semantics(
-      label: '${f.label} approved for sharing',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Switch.adaptive(
-            value: approved && canApprove,
-            activeTrackColor: GT.success,
-            onChanged: canApprove ? onApproved : null,
-          ),
-          SizedBox(
-            width: 64,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                approved && canApprove ? 'Approved' : 'Not approved',
-                style: T
-                    .secondary(
-                      color: approved && canApprove ? GT.success : GT.ink3,
-                    )
-                    .copyWith(fontSize: 11),
-              ),
-            ),
-          ),
-        ],
-      ),
+    final toggle = Switch.adaptive(
+      value: declared && e.approved,
+      activeTrackColor: GT.success,
+      onChanged: declared && !_switching ? _approve : null,
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+
+    if (!widget.editing) {
+      return Pressable(
+        semantics:
+            '${f.label}, ${declared ? describeValue(f, e.value) : 'Not set'}, ${declared && e.approved ? 'approved' : 'not approved'}',
+        onTap: () => widget.onEdit(true),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(f.label, style: T.rowTitle()),
+                    const SizedBox(height: 2),
+                    Text(
+                      declared ? describeValue(f, e.value) : 'Not set',
+                      style: T.secondary(color: declared ? GT.ink2 : GT.ink3),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (notes.isNotEmpty)
+                      Text(
+                        notes.join(' · '),
+                        style: T
+                            .secondary(color: GT.ink3)
+                            .copyWith(fontSize: 12.5),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              toggle,
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      color: GT.brandTint.withValues(alpha: 0.35),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  f.label,
-                  style: T.secondary(weight: FontWeight.w600, color: GT.ink),
-                ),
-              ),
-              if (email != null && e != null)
-                StatusChip(
-                  email!.verified ? 'Verified' : 'Not verified',
-                  tone: email!.verified ? Tone.success : Tone.warn,
-                ),
-              if (onRemove != null)
+              Expanded(child: Text(f.label, style: T.rowTitle())),
+              if (widget.onRemove != null)
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Remove ${f.label}',
@@ -393,46 +377,59 @@ class _DetailField extends StatelessWidget {
                     size: 20,
                     color: GT.danger,
                   ),
-                  onPressed: onRemove,
+                  onPressed: widget.onRemove,
                 ),
             ],
           ),
-          if (notes.isNotEmpty)
-            Text(
-              notes.join(' · '),
-              style: T.secondary(color: GT.ink3).copyWith(fontSize: 12.5),
-            ),
           const SizedBox(height: 8),
+          if (isFile)
+            FileCell(
+              field: f,
+              value: e?.value is Map
+                  ? Map<String, dynamic>.from(e!.value as Map)
+                  : null,
+            )
+          else
+            ValueInput(
+              field: f,
+              value: _edited ? _draft : e?.value,
+              autofocus: true,
+              onChanged: (v) => setState(() {
+                _draft = v;
+                _edited = true;
+                _error = null;
+              }),
+            ),
+          if (_error != null) ...[
+            const SizedBox(height: 6),
+            Text(_error!, style: T.secondary(color: GT.danger)),
+          ],
+          if (email != null && declared && !email.verified) ...[
+            const SizedBox(height: 10),
+            EmailVerifier(status: email),
+          ],
+          const SizedBox(height: 12),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Expanded(
-                child: isFile
-                    ? FileCell(
-                        field: f,
-                        value: e?.value is Map
-                            ? Map<String, dynamic>.from(e!.value as Map)
-                            : null,
-                      )
-                    : ValueInput(
-                        key: ValueKey('${f.key}:$round'),
-                        field: f,
-                        value: value,
-                        onChanged: onChanged,
-                      ),
+              Button(
+                isFile ? 'Done' : 'Cancel',
+                small: true,
+                kind: ButtonKind.ghost,
+                onTap: _busy ? null : () => widget.onEdit(false),
               ),
-              const SizedBox(width: 8),
-              toggle,
+              if (!isFile) ...[
+                const SizedBox(width: 8),
+                Button(
+                  _busy ? 'Saving…' : 'Save',
+                  small: true,
+                  kind: ButtonKind.success,
+                  busy: _busy,
+                  onTap: _save,
+                ),
+              ],
             ],
           ),
-          if (error != null) ...[
-            const SizedBox(height: 6),
-            Text(error!, style: T.secondary(color: GT.danger)),
-          ],
-          if (email != null && e != null && !email!.verified) ...[
-            const SizedBox(height: 10),
-            EmailVerifier(status: email!),
-          ],
         ],
       ),
     );
