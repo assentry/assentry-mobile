@@ -6,6 +6,7 @@ import 'package:assentry/data/store.dart';
 import 'package:assentry/screens/activity/activity_screen.dart';
 import 'package:assentry/screens/agents/agent_screen.dart';
 import 'package:assentry/screens/agents/agents_screen.dart';
+import 'package:assentry/screens/overview/active_activities.dart';
 import 'package:assentry/screens/overview/overview_screen.dart';
 import 'package:assentry/screens/profile/add_detail_sheet.dart';
 import 'package:assentry/screens/profile/profile_screen.dart';
@@ -705,6 +706,8 @@ void main() {
     'Recent activity on Overview shows the latest six, each with its label, and opens in place',
     (t) async {
       Nav.reset();
+      // Nothing active, so Recent activity is the panel that leads.
+      Store.instance.signIns = const [];
       Store.instance.logs = [
         for (var i = 0; i < 10; i++)
           AuditLog(
@@ -741,6 +744,87 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('By'), findsOneWidget);
       expect(find.text('Demo Shop · demo-shop.localhost'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Overview swipes between Active activities and Recent activity; whichever has something leads',
+    (t) async {
+      Nav.reset();
+      Store.instance.logs = const [];
+      SignIn si(String id, String site, int minute, {bool active = true}) =>
+          SignIn(
+            id: id,
+            site: SiteRef(name: site, domain: '${site.toLowerCase()}.test'),
+            agent: const AgentRef(
+              id: 'a1',
+              label: 'Claude',
+              platform: 'claude',
+            ),
+            signedInAt: DateTime(2026, 12, 22, 12, minute),
+            active: active,
+          );
+      Store.instance.signIns = [
+        si('s1', 'Alpha', 1),
+        si('s2', 'Bravo', 2),
+        si('s3', 'Charlie', 3),
+        si('s4', 'Delta', 4),
+        si('s5', 'Ended', 5, active: false),
+      ];
+      t.view.physicalSize = const Size(430 * 3, 2000 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      Widget shell() => app(
+        const AppShell(
+          tabs: [
+            OverviewScreen(),
+            ProfileScreen(),
+            AgentsScreen(),
+            ActivityScreen(),
+          ],
+        ),
+      );
+      await t.pumpWidget(shell());
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('ACTIVE ACTIVITIES'), findsOneWidget);
+      expect(find.byType(ActiveSignInRow), findsNWidgets(3));
+      // Newest first; the oldest active one and the ended one are left out.
+      expect(find.text('Delta'), findsOneWidget);
+      expect(find.text('Alpha'), findsNothing);
+      expect(find.text('Ended'), findsNothing);
+      expect(find.text('See all 4 sign-ins'), findsOneWidget);
+
+      await t.tap(find.text('Delta'));
+      await t.pumpAndSettle();
+      expect(find.text('End sign-in'), findsOneWidget);
+      expect(find.textContaining('delta.test'), findsOneWidget);
+
+      // Active leads, so Recent activity is the second panel: swipe left to it, right back.
+      expect(find.text('RECENT ACTIVITY'), findsNothing);
+      await t.fling(
+        find.text('ACTIVE ACTIVITIES'),
+        const Offset(-300, 0),
+        1000,
+      );
+      await t.pumpAndSettle();
+      expect(find.text('RECENT ACTIVITY'), findsOneWidget);
+      expect(find.text('ACTIVE ACTIVITIES'), findsNothing);
+      await t.fling(find.text('RECENT ACTIVITY'), const Offset(300, 0), 1000);
+      await t.pumpAndSettle();
+      expect(find.text('ACTIVE ACTIVITIES'), findsOneWidget);
+
+      // Nothing active: Recent activity leads, and Active activities is one swipe away.
+      Store.instance.signIns = [si('s5', 'Ended', 5, active: false)];
+      Store.instance.notifyListeners();
+      await t.pumpAndSettle();
+      expect(find.text('RECENT ACTIVITY'), findsOneWidget);
+      expect(find.text('ACTIVE ACTIVITIES'), findsNothing);
+      await t.fling(find.text('RECENT ACTIVITY'), const Offset(-300, 0), 1000);
+      await t.pumpAndSettle();
+      expect(find.text('ACTIVE ACTIVITIES'), findsOneWidget);
+      expect(find.textContaining('Nothing active right now'), findsOneWidget);
+      expect(find.byType(ActiveSignInRow), findsNothing);
       expect(t.takeException(), isNull);
     },
   );

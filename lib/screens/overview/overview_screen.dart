@@ -9,8 +9,11 @@ import '../../ui/nav.dart';
 import '../../ui/template/app_page.dart';
 import '../../ui/widgets.dart';
 import '../../ui/scroll_to_top.dart';
+import '../../ui/swipe_panels.dart';
+import 'active_activities.dart';
 
-/// The website's Overview: welcome, the three numbers, and the latest six actions.
+/// The website's Overview: the three numbers, then Active activities and Recent activity
+/// swiped between sideways (whichever has something leads).
 /// On the phone the "Needs you" card leads, since that is what people open the app for.
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({super.key});
@@ -33,6 +36,28 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
         final s = Store.instance;
         final loading = s.agents == null || s.grants == null || s.logs == null;
         final logs = s.logs ?? const [];
+        final hasActive = activeSignIns().isNotEmpty;
+        final recent = CardGroup(
+          title: 'Recent activity',
+          children: [
+            if (logs.isEmpty)
+              const EmptyLine(
+                "Nothing's happened yet. Connect an agent, then open it under Agents to grant it permission.",
+              )
+            else ...[
+              for (final log in logs.take(_recent))
+                LogRow(key: ValueKey(log.id), log: log, showResult: true),
+              RowTile(
+                title: 'See all activity',
+                titleColor: GT.brand,
+                onTap: () {
+                  Nav.activityTab.value = 1;
+                  Nav.goTab(Nav.activity);
+                },
+              ),
+            ],
+          ],
+        );
         return AppPage(
           title: 'Overview',
           subtitle: "What your agents are authorised to do",
@@ -86,30 +111,17 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
               const Box(Skeleton(rows: 4))
             else
               Box(
-                CardGroup(
-                  title: 'Recent activity',
-                  children: [
-                    if (logs.isEmpty)
-                      const EmptyLine(
-                        "Nothing's happened yet. Connect an agent, then open it under Agents to grant it permission.",
-                      )
-                    else ...[
-                      for (final log in logs.take(_recent))
-                        LogRow(
-                          key: ValueKey(log.id),
-                          log: log,
-                          showResult: true,
-                        ),
-                      RowTile(
-                        title: 'See all activity',
-                        titleColor: GT.brand,
-                        onTap: () {
-                          Nav.activityTab.value = 1;
-                          Nav.goTab(Nav.activity);
-                        },
-                      ),
-                    ],
-                  ],
+                // Active activities and Recent activity, swiped between sideways. Whichever
+                // has something leads: Active when an agent is signed in somewhere, else
+                // Recent. The key starts it over on the first panel when that changes.
+                SwipePanels(
+                  key: ValueKey(hasActive),
+                  labels: hasActive
+                      ? const ['Active activities', 'Recent activity']
+                      : const ['Recent activity', 'Active activities'],
+                  pages: hasActive
+                      ? [const ActiveActivities(), recent]
+                      : [recent, const ActiveActivities()],
                 ),
               ),
           ],
