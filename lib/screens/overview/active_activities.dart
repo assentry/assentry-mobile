@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../data/settings.dart';
 import '../../data/store.dart';
 import '../../ui/format.dart';
+import '../agents/agent_screen.dart';
 import '../../ui/log_row.dart';
 import '../../ui/nav.dart';
 import '../../ui/sheets.dart';
@@ -17,10 +18,16 @@ List<SignIn> activeSignIns() =>
     (Store.instance.signIns ?? const <SignIn>[]).where((s) => s.active).toList()
       ..sort((a, b) => b.signedInAt.compareTo(a.signedInAt));
 
-/// The Active activities panel: the latest three active sign-ins, each with the site, how
-/// long ago and the agent. Tapping one opens it in place, with End sign-in. "Signed in"
-/// means the agent may still use the site, not that it is using it right now: Assentry
-/// doesn't see what happens on the site.
+/// The permissions still in force, soonest to expire first.
+List<Grant> activePermissions() =>
+    [...Store.instance.activeGrants]
+      ..sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
+
+/// The Active activities panel: what is live right now. First the latest three active
+/// sign-ins (site, how long ago, agent; tapping one opens it in place, with End sign-in),
+/// then the active permissions (agent, the details it may use, when it expires; tapping
+/// one opens that agent, where it can be revoked). "Signed in" means the agent may still
+/// use the site, not that it is using it right now: Assentry doesn't see what happens there.
 class ActiveActivities extends StatelessWidget {
   const ActiveActivities({super.key});
 
@@ -37,26 +44,33 @@ class ActiveActivities extends StatelessWidget {
 
   Widget _build() {
     final active = activeSignIns();
+    final permissions = activePermissions();
     return CardGroup(
       title: 'Active activities',
       children: [
-        if (active.isEmpty)
+        if (active.isEmpty && permissions.isEmpty)
           const EmptyLine(
-            'Nothing active right now. Sign-ins your agents make show here.',
-          )
-        else ...[
-          for (final si in active.take(shown))
-            ActiveSignInRow(key: ValueKey(si.id), signIn: si),
-          if (active.length > shown)
-            RowTile(
-              title: 'See all ${active.length} sign-ins',
-              titleColor: GT.brand,
-              onTap: () {
-                Nav.activityTab.value = 0;
-                Nav.goTab(Nav.activity);
-              },
-            ),
-        ],
+            'Nothing active right now. Sign-ins and permissions your agents hold show here.',
+          ),
+        for (final si in active.take(shown))
+          ActiveSignInRow(key: ValueKey(si.id), signIn: si),
+        if (active.length > shown)
+          RowTile(
+            title: 'See all ${active.length} sign-ins',
+            titleColor: GT.brand,
+            onTap: () {
+              Nav.activityTab.value = 0;
+              Nav.goTab(Nav.activity);
+            },
+          ),
+        for (final g in permissions.take(shown))
+          ActivePermissionRow(key: ValueKey(g.id), grant: g),
+        if (permissions.length > shown)
+          RowTile(
+            title: 'See all ${permissions.length} permissions',
+            titleColor: GT.brand,
+            onTap: () => Nav.goTab(Nav.agents),
+          ),
       ],
     );
   }
@@ -222,6 +236,41 @@ class _ActiveSignInRowState extends State<ActiveSignInRow> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// One active permission: the agent, the details it may use and when it expires.
+/// Tapping it opens the agent, where the permission can be revoked.
+class ActivePermissionRow extends StatelessWidget {
+  const ActivePermissionRow({super.key, required this.grant});
+  final Grant grant;
+  @override
+  Widget build(BuildContext context) {
+    final g = grant;
+    final agent = (Store.instance.agents ?? const <Agent>[])
+        .where((a) => a.id == g.agentId)
+        .firstOrNull;
+    final fields = g.consentedFields.map(Store.instance.labelOf).join(', ');
+    return RowTile(
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: GT.success.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(Icons.verified_user_outlined, size: 20, color: GT.success),
+      ),
+      title: agent?.name ?? 'An agent',
+      subtitle:
+          '${fields.isEmpty ? 'No details' : fields} · until ${when(g.expiresAt)}',
+      trailing: const StatusChip('permitted', tone: Tone.success),
+      onTap: () => Nav.open(
+        context,
+        AgentScreen(agentId: g.agentId),
+        id: 'agent:${g.agentId}',
+      ),
     );
   }
 }

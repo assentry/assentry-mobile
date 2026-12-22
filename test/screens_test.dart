@@ -816,7 +816,7 @@ void main() {
   );
 
   testWidgets(
-    'Overview: Recent activity first, Active activities one swipe away, listing active sign-ins only',
+    'Overview: Recent activity first, Active activities one swipe away, listing active sign-ins and permissions',
     (t) async {
       Nav.reset();
       Store.instance.logs = const [];
@@ -904,14 +904,34 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('RECENT ACTIVITY'), findsOneWidget);
 
-      // With nothing active, the second panel says so.
+      // With no sign-ins active, the active permission still shows: not "nothing active".
       Store.instance.signIns = [si('s5', 'Ended', 5, active: false)];
       Store.instance.notifyListeners();
       await t.pumpAndSettle();
       await t.fling(find.text('RECENT ACTIVITY'), const Offset(-300, 0), 1000);
       await t.pumpAndSettle();
-      expect(find.textContaining('Nothing active right now'), findsOneWidget);
       expect(find.byType(ActiveSignInRow), findsNothing);
+      expect(find.byType(ActivePermissionRow), findsOneWidget);
+      expect(find.textContaining('Nothing active right now'), findsNothing);
+      expect(find.textContaining(' · until '), findsOneWidget);
+      // Only the active permission: the expired one is left out.
+      expect(find.text('permitted'), findsOneWidget);
+
+      // With nothing active at all, the panel says so.
+      final grants = Store.instance.grants;
+      Store.instance.grants = const [];
+      Store.instance.notifyListeners();
+      await t.pumpAndSettle();
+      expect(find.textContaining('Nothing active right now'), findsOneWidget);
+      expect(find.byType(ActivePermissionRow), findsNothing);
+      Store.instance.grants = grants;
+
+      // Tapping a permission opens its agent.
+      Store.instance.notifyListeners();
+      await t.pumpAndSettle();
+      await t.tap(find.byType(ActivePermissionRow));
+      await t.pumpAndSettle();
+      expect(find.byType(AgentScreen), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
