@@ -749,6 +749,51 @@ void main() {
   );
 
   testWidgets(
+    'An ended sign-in reads "ended" in red with the power icon, not "allowed"',
+    (t) async {
+      Nav.reset();
+      Store.instance.signIns = const [];
+      Store.instance.logs = [
+        AuditLog(
+          id: 'e1',
+          action: 'sign_in_ended',
+          result: 'allowed',
+          reason: 'user_requested',
+          createdAt: DateTime(2026, 12, 22, 17, 20),
+          partnerName: 'Demo Shop',
+        ),
+      ];
+      t.view.physicalSize = const Size(430 * 3, 2000 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        app(
+          const AppShell(
+            tabs: [
+              OverviewScreen(),
+              ProfileScreen(),
+              AgentsScreen(),
+              ActivityScreen(),
+            ],
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Sign-in ended'), findsOneWidget);
+      expect(find.text('ended'), findsOneWidget);
+      expect(find.text('allowed'), findsNothing);
+      final icon = t.widget<Icon>(
+        find.byIcon(Icons.power_settings_new_rounded).first,
+      );
+      expect(icon.color, GT.danger);
+      await t.tap(find.text('Sign-in ended'));
+      await t.pumpAndSettle();
+      expect(find.text('Ended'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'Overview: Recent activity first, Active activities one swipe away, listing active sign-ins only',
     (t) async {
       Nav.reset();

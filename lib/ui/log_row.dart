@@ -28,7 +28,9 @@ class _LogRowState extends State<LogRow> {
   Widget build(BuildContext context) {
     final l = widget.log;
     final ok = l.result == 'allowed';
-    final tint = ok ? GT.success : GT.danger;
+    // An ended sign-in went through, but it's an ending: red, labelled "ended".
+    final ended = isEnded(l);
+    final tint = ok && !ended ? GT.success : GT.danger;
     final reduce = Settings.instance.reduceMotion;
     final summary = widget.showResult
         // The label says allowed or denied; the line says when, and where.
@@ -70,7 +72,10 @@ class _LogRowState extends State<LogRow> {
                 ),
                 const SizedBox(width: 8),
                 if (widget.showResult)
-                  StatusChip(l.result, tone: ok ? Tone.success : Tone.danger)
+                  StatusChip(
+                    ended ? 'ended' : l.result,
+                    tone: ok && !ended ? Tone.success : Tone.danger,
+                  )
                 else
                   Text(
                     DateFormat.jm().format(l.createdAt),
@@ -135,6 +140,10 @@ class DetailLine extends StatelessWidget {
   );
 }
 
+/// An ended sign-in: recorded as allowed (the ending went through), shown as ended.
+bool isEnded(AuditLog l) =>
+    l.action == 'sign_in_ended' && l.result == 'allowed';
+
 /// The rest of what was recorded for one entry, as (name, value) lines; only the ones it has.
 List<(String, String)> logDetails(
   AuditLog l,
@@ -152,7 +161,14 @@ List<(String, String)> logDetails(
   final reason = l.reason;
   return [
     ('When', when(l.createdAt)),
-    ('Result', l.result == 'allowed' ? 'Allowed' : 'Denied'),
+    (
+      'Result',
+      isEnded(l)
+          ? 'Ended'
+          : l.result == 'allowed'
+          ? 'Allowed'
+          : 'Denied',
+    ),
     if (reason != null && reason != 'ok' && reason != 'user_requested')
       ('Why', reason.replaceAll('_', ' ')),
     if (reason == 'user_requested') ('By', 'You'),
