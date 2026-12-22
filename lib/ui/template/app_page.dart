@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../brand.dart';
 import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../nav.dart';
@@ -27,7 +28,11 @@ class AppPage extends StatelessWidget {
     this.bottomBar,
     this.controller,
     this.onRefresh,
+    this.brand = false,
   });
+
+  /// The Assentry logo top left, above the title: the home page (Overview) only.
+  final bool brand;
 
   /// Every page has a title and a subtitle. Both are required so no screen ships without them.
   final String title;
@@ -86,7 +91,12 @@ class AppPage extends StatelessWidget {
           behavior: HitTestBehavior.translucent,
           child: Column(
             children: [
-              _Header(title: title, subtitle: subtitle, actions: actions),
+              _Header(
+                title: title,
+                subtitle: subtitle,
+                actions: actions,
+                brand: brand,
+              ),
               if (lead != null)
                 // The lead straddles the band's lower edge: its top half sits on band colour.
                 Stack(
@@ -129,10 +139,36 @@ class _Header extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.actions,
+    this.brand = false,
   });
   final String title;
   final String subtitle;
   final List<Widget> actions;
+  final bool brand;
+
+  /// The page's title and the line under it, on the band.
+  Widget _titles() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: T.title(color: GT.bandInk),
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: T.subtitle(color: GT.bandInk.withValues(alpha: 0.7)),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -146,53 +182,82 @@ class _Header extends StatelessWidget {
           const Positioned.fill(child: GridTexture()),
           Padding(
             padding: EdgeInsets.fromLTRB(16, top + 10, 16, 20),
-            child: Row(
-              children: [
-                // A back button only on pages opened on top of something; tab pages start with the title.
-                if (canPop) ...[
-                  RoundIcon(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'Back',
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
+            child: brand
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: T.title(color: GT.bandInk),
+                      // The logo top left; the menu on the same line, on the right.
+                      Row(
+                        children: [
+                          Semantics(
+                            label: 'Assentry',
+                            child: const ExcludeSemantics(
+                              child: Wordmark(size: 22),
+                            ),
+                          ),
+                          const Spacer(),
+                          for (final a in actions) ...[
+                            a,
+                            const SizedBox(width: 8),
+                          ],
+                          RoundIcon(
+                            icon: Icons.menu_rounded,
+                            label: 'Menu',
+                            onTap: () => MenuSheet.show(context),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _titles(),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      // A back button only on pages opened on top of something; tab pages start with the title.
+                      if (canPop) ...[
+                        RoundIcon(
+                          icon: Icons.arrow_back_rounded,
+                          label: 'Back',
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: T.title(color: GT.bandInk),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.subtitle(
+                                color: GT.bandInk.withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: T.subtitle(
-                          color: GT.bandInk.withValues(alpha: 0.7),
-                        ),
+                      for (final a in actions) ...[const SizedBox(width: 8), a],
+                      // The one menu button, on every page: pages can't remove or add their own.
+                      const SizedBox(width: 8),
+                      RoundIcon(
+                        icon: Icons.menu_rounded,
+                        label: 'Menu',
+                        onTap: () => MenuSheet.show(context),
                       ),
                     ],
                   ),
-                ),
-                for (final a in actions) ...[const SizedBox(width: 8), a],
-                // The one menu button, on every page: pages can't remove or add their own.
-                const SizedBox(width: 8),
-                RoundIcon(
-                  icon: Icons.menu_rounded,
-                  label: 'Menu',
-                  onTap: () => MenuSheet.show(context),
-                ),
-              ],
-            ),
           ),
         ],
       ),

@@ -31,14 +31,12 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
       listenable: Listenable.merge([Store.instance, Auth.instance]),
       builder: (context, _) {
         final s = Store.instance;
-        final name = Auth.instance.person?.name;
         final loading = s.agents == null || s.grants == null || s.logs == null;
         final logs = s.logs ?? const [];
         return AppPage(
-          title: (name?.isNotEmpty ?? false)
-              ? 'Welcome back, ${name!.split(' ').first}'
-              : 'Welcome back',
+          title: 'Overview',
           subtitle: "What your agents are authorised to do",
+          brand: true,
           controller: scroll,
           onRefresh: s.refreshAll,
           lead: const _NeedsYou(),

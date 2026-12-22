@@ -220,7 +220,7 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 
 ### Overview (tab 1)
 
-- **Header:** "Overview", subtitle "Your agents at a glance".
+- **Header:** the Assentry logo (the double A mark with "ssentry", white) top left, with the menu button on the same line on the right; under them the title "Overview" (no "Welcome back" and no name) and the subtitle "What your agents are authorised to do". Only the home page has the logo.
 - **Lead, "Needs you":** a card showing how many sites are waiting and how many details need attention, each row going straight there. With nothing to do it reads "All set. Nothing needs you right now." with a success tick.
 - **Stats card:** one card split in three (a small tinted icon, the number, the label): Connected agents, Active permissions, Actions logged. Tapping a part opens its tab.
 - **Recent activity:** the latest six entries of every kind (sign-ins included), then "See all activity", which opens Activity on Other activity. Each row shows its icon, the action, the date and time with the site, and its label (allowed or denied, green or red) with a chevron. Tapping a row opens it in place to show what was recorded, as on Other activity.
