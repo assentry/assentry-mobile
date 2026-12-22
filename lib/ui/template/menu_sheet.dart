@@ -198,18 +198,6 @@ class _Menu extends StatelessWidget {
                                 },
                               ),
                               RowTile(
-                                title: 'Sign-ins',
-                                leading: Icon(
-                                  Icons.login_rounded,
-                                  color: GT.brand,
-                                ),
-                                onTap: () {
-                                  close();
-                                  Nav.activityTab.value = 0;
-                                  Nav.goTab(Nav.activity);
-                                },
-                              ),
-                              RowTile(
                                 title: 'Settings',
                                 leading: Icon(
                                   Icons.tune_rounded,
