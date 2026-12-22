@@ -8,6 +8,8 @@ import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/store.dart';
+import '../../data/settings.dart';
+import '../../ui/format.dart';
 import '../../ui/nav.dart';
 import '../../ui/scroll_to_top.dart';
 import '../../ui/sheets.dart';
@@ -16,7 +18,8 @@ import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
 import 'agent_screen.dart';
 
-/// The website's Agents: connect an agent, and the agents list.
+/// The website's Agents: the agents list (each drops down to its permissions), with
+/// Connect an agent fixed at the bottom.
 class AgentsScreen extends StatefulWidget {
   const AgentsScreen({super.key});
   @override
@@ -47,52 +50,29 @@ class _AgentsScreenState extends State<AgentsScreen> with ScrollToTop {
           subtitle: 'The AIs that act for you',
           controller: scroll,
           onRefresh: Store.instance.refreshDashboard,
+          // The one action stays in reach at the bottom, above the tabs, however long the list.
+          bottomBar: Button(
+            'Connect an agent',
+            icon: Icons.add_link_rounded,
+            expand: true,
+            onTap: () => ConnectSheet.show(context),
+          ),
           slivers: [
-            Box(
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  GT.margin,
-                  GT.gap,
-                  GT.margin,
-                  0,
-                ),
-                child: Button(
-                  'Connect an agent',
-                  icon: Icons.add_link_rounded,
-                  expand: true,
-                  onTap: () => ConnectSheet.show(context),
-                ),
-              ),
-            ),
             if (agents == null)
               const Box(Skeleton(rows: 3))
             else
               Box(
+                // Just the agents: the page title already says what they are, and each
+                // opens to what it can do.
                 CardGroup(
-                  title: 'Your agents',
-                  intro: 'Open an agent to grant it permissions, see what it holds, or revoke it. Revoked agents can be deleted.',
                   children: [
                     if (agents.isEmpty)
                       const EmptyLine('No agents connected yet.'),
                     for (final a in agents)
-                      RowTile(
-                        leading: AgentTile(
-                          platform: a.platform,
-                          faded: !a.active,
-                        ),
-                        title: a.name,
-                        titleColor: a.active ? null : GT.ink2,
-                        subtitle:
-                            '${a.platformLabel}${a.active ? ' · ${_permissionCount(a.id)}' : ' · revoked'}',
-                        trailing: StatusChip(
-                          a.active ? 'Active' : 'Revoked',
-                          tone: a.active ? Tone.success : Tone.neutral,
-                        ),
-                        onTap: () => Nav.open(
-                          context,
-                          AgentScreen(agentId: a.id),
-                          id: 'agent:${a.id}',
-                        ),
+                      _AgentRow(
+                        key: ValueKey(a.id),
+                        agent: a,
+                        summary: _permissionCount(a.id),
                       ),
                   ],
                 ),
@@ -100,6 +80,165 @@ class _AgentsScreenState extends State<AgentsScreen> with ScrollToTop {
           ],
         );
       },
+    );
+  }
+}
+
+/// One agent. Tapping it drops down in place to show the permissions it holds now,
+/// each with Revoke, and "Manage agent" for the rest (granting, revoking the agent).
+class _AgentRow extends StatefulWidget {
+  const _AgentRow({super.key, required this.agent, required this.summary});
+  final Agent agent;
+  final String summary;
+  @override
+  State<_AgentRow> createState() => _AgentRowState();
+}
+
+class _AgentRowState extends State<_AgentRow> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.agent;
+    final reduce = Settings.instance.reduceMotion;
+    final held =
+        (Store.instance.grants ?? const <Grant>[])
+            .where((g) => g.agentId == a.id && g.active)
+            .toList()
+          ..sort((x, y) => x.expiresAt.compareTo(y.expiresAt));
+    return Column(
+      children: [
+        Pressable(
+          semantics: '${a.name}, ${a.active ? widget.summary : 'revoked'}',
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                AgentTile(platform: a.platform, faded: !a.active),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        a.name,
+                        style: T.rowTitle(color: a.active ? null : GT.ink2),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${a.platformLabel} · ${a.active ? widget.summary : 'revoked'}',
+                        style: T.secondary(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                StatusChip(
+                  a.active ? 'Active' : 'Revoked',
+                  tone: a.active ? Tone.success : Tone.neutral,
+                ),
+                const SizedBox(width: 2),
+                AnimatedRotation(
+                  turns: _open ? 0.5 : 0,
+                  duration: Duration(milliseconds: reduce ? 0 : 200),
+                  child: Icon(Icons.expand_more_rounded, color: GT.ink3),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: Duration(milliseconds: reduce ? 0 : 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(68, 0, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (held.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            a.active
+                                ? 'No permissions right now.'
+                                : 'Revoked: it holds no permissions.',
+                            style: T.secondary(color: GT.ink3),
+                          ),
+                        ),
+                      for (final g in held) _HeldPermission(grant: g),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 36),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => Nav.open(
+                          context,
+                          AgentScreen(agentId: a.id),
+                          id: 'agent:${a.id}',
+                        ),
+                        child: Text(
+                          'Manage agent',
+                          style: T.body(
+                            color: GT.brand,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One permission an agent holds: the details it covers, until when, and Revoke.
+class _HeldPermission extends StatelessWidget {
+  const _HeldPermission({required this.grant});
+  final Grant grant;
+  @override
+  Widget build(BuildContext context) {
+    final fields = grant.consentedFields.map(Store.instance.labelOf).join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Icon(Icons.verified_user_outlined, size: 18, color: GT.success),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  fields.isEmpty ? 'No details' : fields,
+                  style: T.secondary(color: GT.ink),
+                ),
+                Text(
+                  'Until ${when(grant.expiresAt)}',
+                  style: T.secondary(color: GT.ink3),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => revokePermission(context, grant),
+            child: Text(
+              'Revoke',
+              style: T.body(color: GT.danger, weight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

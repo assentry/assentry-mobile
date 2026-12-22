@@ -241,11 +241,11 @@ Same sections and words as the website's profile:
 ### Agents (tab 3)
 
 - **Header:** "Your agents", subtitle "The AIs that act for you".
-- **Agents list:** one card per agent.
-  - Each card shows the AI tile, the agent's name, a chip (Active or Revoked), "Connected on {date}", and a chevron.
+- **Agents list:** the agents in one plain card, with no card title or explanation (the page title already says it), right under the header.
+  - Each row shows the AI tile, the agent's name, "Claude · 1 permission", a chip (Active or Revoked) and a down chevron. Tapping drops it down in place (no new page): the permissions it holds now, soonest to expire first, each with a green shield, the details it covers, "Until {date and time}" and Revoke (asks first); "No permissions right now." when it has none; then "Manage agent", which opens the agent page (granting, revoking or deleting the agent). Tapping again closes it.
   - Revoked agents also show Delete.
   - Empty state: "No agents connected yet."
-- **Connect an agent:** a primary button that opens a sheet.
+- **Connect an agent:** a full-width primary button fixed at the bottom of the page, above the tabs (it stays put while the list scrolls), that opens a sheet.
   - The sheet's first step is "Your AI": Claude, ChatGPT, Grok, Other. Connected ones are greyed out as "(Already connected)".
   - Then the steps for that AI, with the Assentry address and a Copy button.
   - Back on the list, the new agent appears by itself once the AI connects.

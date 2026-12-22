@@ -320,6 +320,66 @@ void main() {
     expect(find.textContaining('wants to sign in to Demo Shop'), findsWidgets);
   });
 
+  testWidgets(
+    'Agents: tapping an agent drops down to its permissions; Connect an agent stays put',
+    (t) async {
+      Nav.reset();
+      fill();
+      // Enough agents that the list scrolls.
+      Store.instance.agents = [
+        ...Store.instance.agents!,
+        for (var i = 0; i < 12; i++)
+          Agent.fromJson({
+            'id': 'x$i',
+            'platform': 'other',
+            'label': 'Helper $i',
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
+            'revokedAt': null,
+          }),
+      ];
+      t.view.physicalSize = const Size(393 * 3, 852 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        app(
+          const AppShell(
+            tabs: [
+              OverviewScreen(),
+              ProfileScreen(),
+              AgentsScreen(),
+              ActivityScreen(),
+            ],
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      Nav.goTab(Nav.agents);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Open an agent to grant'), findsNothing);
+
+      // Tapping drops down in place: its active permission with Revoke, not a new page.
+      await t.tap(find.text('Claude'));
+      await t.pumpAndSettle();
+      expect(find.byType(AgentScreen), findsNothing);
+      expect(find.textContaining('Until '), findsOneWidget);
+      expect(find.text('Revoke'), findsOneWidget);
+      expect(find.text('Manage agent'), findsOneWidget);
+      // Tapping again closes it.
+      await t.tap(find.text('Claude'));
+      await t.pumpAndSettle();
+      expect(find.text('Manage agent'), findsNothing);
+
+      // Connect an agent stays on screen while the list scrolls.
+      final button = find.widgetWithText(Button, 'Connect an agent');
+      final at = t.getTopLeft(button);
+      await t.drag(find.text('Helper 3'), const Offset(0, -500));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(button), at);
+      expect(t.takeException(), isNull);
+      fill();
+    },
+  );
+
   testWidgets('a page never opens twice', (t) async {
     Nav.reset();
     await t.pumpWidget(

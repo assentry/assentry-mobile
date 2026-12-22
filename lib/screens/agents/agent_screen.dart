@@ -143,6 +143,24 @@ class AgentScreen extends StatelessWidget {
   }
 }
 
+/// Revoke one permission, after asking; used on the agent page and the agents list.
+Future<void> revokePermission(BuildContext context, Grant g) async {
+  final ok = await confirmAction(
+    context,
+    title: 'Revoke this permission?',
+    body: 'The agent can no longer use it.',
+    action: 'Revoke',
+  );
+  if (!ok) return;
+  try {
+    await Api.instance.post('/grants/${g.id}/revoke');
+    await Store.instance.refreshDashboard();
+    Toast.show('Permission revoked');
+  } on ApiError catch (e) {
+    Toast.show(e.message, error: true);
+  }
+}
+
 class _GrantRow extends StatelessWidget {
   const _GrantRow({required this.grant});
   final Grant grant;
@@ -167,22 +185,7 @@ class _GrantRow extends StatelessWidget {
           if (status == 'Active') ...[
             const SizedBox(width: 6),
             TextButton(
-              onPressed: () async {
-                final ok = await confirmAction(
-                  context,
-                  title: 'Revoke this permission?',
-                  body: 'The agent can no longer use it.',
-                  action: 'Revoke',
-                );
-                if (!ok) return;
-                try {
-                  await Api.instance.post('/grants/${g.id}/revoke');
-                  await Store.instance.refreshDashboard();
-                  Toast.show('Permission revoked');
-                } on ApiError catch (e) {
-                  Toast.show(e.message, error: true);
-                }
-              },
+              onPressed: () => revokePermission(context, g),
               child: Text(
                 'Revoke',
                 style: T.body(color: GT.danger, weight: FontWeight.w600),
