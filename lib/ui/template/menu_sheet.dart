@@ -265,7 +265,7 @@ class _Menu extends StatelessWidget {
                         child: FutureBuilder(
                           future: PackageInfo.fromPlatform(),
                           builder: (_, snap) => Text(
-                            '${Config.appName} ${snap.data?.version ?? ''}\nOpen source under the MIT licence',
+                            'Open source. Version: ${snap.data?.version ?? ''}',
                             style: T.secondary(color: GT.ink3),
                           ),
                         ),
