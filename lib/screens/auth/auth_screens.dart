@@ -196,11 +196,6 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          login ? 'Welcome back' : 'Create your account',
-                          style: T.title(color: GT.bandInk),
-                        ),
-                        const SizedBox(height: 20),
                         if (!login) ...[
                           Field(
                             onBand: true,

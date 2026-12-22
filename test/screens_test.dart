@@ -539,13 +539,16 @@ void main() {
     GT.current = Palette.navy;
     await t.pumpWidget(app(const AuthScreen(mode: AuthMode.login)));
     await t.pump();
-    expect(find.text('Welcome back'), findsOneWidget);
+    // No heading: straight to the fields.
+    expect(find.text('Welcome back'), findsNothing);
+    expect(find.widgetWithText(Button, 'Log in'), findsOneWidget);
     expect(find.text('Sign up'), findsNothing);
     expect(find.text('Name'), findsNothing);
     expect(find.byTooltip('Back'), findsNothing);
     await t.tap(find.textContaining('Create an account', findRichText: true));
     await t.pump();
-    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('Create your account'), findsNothing);
+    expect(find.widgetWithText(Button, 'Create account'), findsOneWidget);
     expect(find.text('Name'), findsOneWidget);
     expect(find.text('At least 8 characters'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
@@ -556,7 +559,7 @@ void main() {
     await t.ensureVisible(back);
     await t.tap(back);
     await t.pump();
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.widgetWithText(Button, 'Log in'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -568,14 +571,14 @@ void main() {
     GT.current = Palette.navy;
     await t.pumpWidget(app(const AuthScreen(mode: AuthMode.login)));
     await t.pump();
-    final before = t.getTopLeft(find.text('Welcome back'));
+    final before = t.getTopLeft(find.text('Email'));
     // The keyboard opens: 336 points tall.
     t.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
     await t.pumpAndSettle();
-    expect(t.getTopLeft(find.text('Welcome back')), before);
+    expect(t.getTopLeft(find.text('Email')), before);
     t.view.resetViewInsets();
     await t.pumpAndSettle();
-    expect(t.getTopLeft(find.text('Welcome back')), before);
+    expect(t.getTopLeft(find.text('Email')), before);
     expect(t.takeException(), isNull);
   });
 
