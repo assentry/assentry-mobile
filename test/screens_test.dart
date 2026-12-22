@@ -16,6 +16,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/screens/auth/auth_screens.dart';
+import 'package:assentry/ui/log_row.dart';
 import 'package:assentry/ui/sheets.dart';
 import 'package:assentry/ui/widgets.dart';
 import 'package:assentry/ui/template/menu_sheet.dart';
@@ -699,4 +700,65 @@ void main() {
     expect(find.text('Asked for'), findsNothing);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'Recent activity on Overview never runs past the screen, six at most, and opens in place',
+    (t) async {
+      List<AuditLog> many() => [
+        for (var i = 0; i < 10; i++)
+          AuditLog(
+            id: 'r$i',
+            action: 'site_allowed',
+            result: 'allowed',
+            reason: 'user_requested',
+            createdAt: DateTime(2026, 12, 22, 12, i),
+            partnerName: 'Demo Shop',
+            partnerDomain: 'demo-shop.localhost',
+          ),
+      ];
+      Future<void> show() async {
+        Nav.reset();
+        Store.instance.logs = many();
+        await t.pumpWidget(
+          app(
+            const AppShell(
+              tabs: [
+                OverviewScreen(),
+                ProfileScreen(),
+                AgentsScreen(),
+                ActivityScreen(),
+              ],
+            ),
+          ),
+        );
+        await t.pump(const Duration(milliseconds: 300));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+
+      // A tall phone: six, the most there ever are.
+      t.view.physicalSize = const Size(430 * 3, 1400 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await show();
+      expect(find.byType(LogRow), findsNWidgets(6));
+
+      // A small phone: only what fits above the bottom of the screen.
+      await small(t);
+      await show();
+      final rows = find.byType(LogRow);
+      final n = rows.evaluate().length;
+      expect(n, inInclusiveRange(1, 5));
+      final screen = t.view.physicalSize.height / t.view.devicePixelRatio;
+      expect(t.getBottomLeft(rows.last).dy, lessThan(screen));
+
+      // Opening one shows what was recorded, and the count stays the same.
+      await t.tap(
+        find.descendant(of: rows.first, matching: find.text('Site allowed')),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('By'), findsOneWidget);
+      expect(find.byType(LogRow), findsNWidgets(n));
+      expect(t.takeException(), isNull);
+    },
+  );
 }

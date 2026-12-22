@@ -223,7 +223,7 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 - **Header:** "Overview", subtitle "Your agents at a glance".
 - **Lead, "Needs you":** a card showing how many sites are waiting and how many details need attention, each row going straight there. With nothing to do it reads "All set. Nothing needs you right now." with a success tick.
 - **Stats card:** one card split in three (a small tinted icon, the number, the label): Connected agents, Active permissions, Actions logged. Tapping a part opens its tab.
-- **Recent activity:** the latest five entries as rows, then "See all activity", which opens Activity on Other activity.
+- **Recent activity:** the latest entries, as many as fit on the screen below what's above them (measured on the phone, again when it turns), six at most, then "See all activity", which opens Activity on Other activity. Each row is the same as on Other activity and opens in place to show what was recorded; opening one doesn't change how many are shown.
 
 ### Profile (tab 2)
 
