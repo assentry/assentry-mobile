@@ -136,7 +136,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
   1. **The person,** on a header band like every page's (band colour and grid, up behind the status bar): photo or initials (56, tap to change the photo), name and email in the band's text colours.
   2. **A card of rows:** Settings, Privacy, Terms, Contact us.
   3. **Sign out** and **Delete account**, in danger colour. Sign out asks first; Delete account asks for the password.
-  4. **Theme** (in the footer): small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand. Match phone is Navy by day and Midnight at night.
+  4. **Theme** (in the footer): small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand. Match phone is Navy by day and Midnight at night. Picking one changes the theme at once, keeping the menu and the page open.
   5. **Footer,** pinned to the bottom of the panel, just clear of the home indicator (the rest scrolls above it): the theme swatches, then the app version and "Open source under the MIT licence".
 - Rows that open a website page open it in the in-app browser sheet, not by leaving the app.
 

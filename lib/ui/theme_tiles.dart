@@ -6,10 +6,9 @@ import '../data/settings.dart';
 import 'widgets.dart';
 
 /// One small round swatch per theme (its header colour and its accent), its name under it,
-/// and a ring around the chosen one. Used in the menu and Settings.
+/// and a ring around the chosen one. Picking one changes the theme at once; nothing closes.
 class ThemeTiles extends StatelessWidget {
-  const ThemeTiles({super.key, this.onPicked});
-  final VoidCallback? onPicked;
+  const ThemeTiles({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +38,6 @@ class ThemeTiles extends StatelessWidget {
               onTap: () {
                 Haptics.select();
                 Settings.instance.setTheme(id);
-                onPicked?.call();
               },
               child: SizedBox(
                 width: 64,

@@ -450,4 +450,33 @@ void main() {
     expect(t.getTopLeft(band).dy, 0);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('picking a theme in the menu keeps the menu open', (t) async {
+    GT.current = Palette.navy;
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (c) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => MenuSheet.show(c),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Midnight'));
+    await t.pumpAndSettle();
+    expect(Settings.instance.theme, 'midnight');
+    expect(
+      find.text('Ada Lovelace'),
+      findsOneWidget,
+      reason: 'the menu is still open',
+    );
+    await Settings.instance.setTheme('auto');
+  });
 }

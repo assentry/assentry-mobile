@@ -248,7 +248,7 @@ class _Menu extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(22, 12, 22, 10),
                       child: Text('THEME', style: T.label()),
                     ),
-                    ThemeTiles(onPicked: close),
+                    const ThemeTiles(),
                     Padding(
                       // Low, just clear of the home indicator (the safe area is taller than it needs).
                       padding: EdgeInsets.fromLTRB(
