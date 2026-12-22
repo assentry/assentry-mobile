@@ -335,7 +335,10 @@ void main() {
         'id': 'g2',
         'agentId': 'a1',
         'consentedFields': ['phone_number'],
-        'expiresAt': DateTime.now().toUtc().subtract(const Duration(minutes: 10)).toIso8601String(),
+        'expiresAt': DateTime.now()
+            .toUtc()
+            .subtract(const Duration(minutes: 10))
+            .toIso8601String(),
         'revokedAt': null,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
       };
@@ -401,6 +404,70 @@ void main() {
       expect(find.text('Claude needs its permission renewed'), findsNothing);
     },
   );
+
+  testWidgets('a long permission history scrolls on its own, not the page', (
+    t,
+  ) async {
+    GT.current = Palette.navy;
+    final now = DateTime.now().toUtc();
+    Net.client = MockClient(
+      (req) async => http.Response(
+        jsonEncode({
+          'logs': [
+            for (var i = 0; i < 30; i++)
+              {
+                'id': 'h$i',
+                'action': 'sign_in_collected',
+                'result': 'allowed',
+                'reason': 'ok',
+                'createdAt': now
+                    .subtract(Duration(minutes: i))
+                    .toIso8601String(),
+                'grantId': 'g1',
+                'metadata': {},
+              },
+          ],
+        }),
+        200,
+      ),
+    );
+    addTearDown(() => Net.client = http.Client());
+    final page = ScrollController();
+    await t.pumpWidget(
+      app(
+        Scaffold(
+          body: ListView(
+            controller: page,
+            children: [
+              PermissionRow(
+                grant: Store.instance.grants!.first,
+                agent: Store.instance.agents!.first,
+              ),
+              const SizedBox(height: 1200),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.byType(PermissionRow));
+    await t.pumpAndSettle();
+
+    final history = find.descendant(
+      of: find.byType(PermissionRow),
+      matching: find.byType(SingleChildScrollView),
+    );
+    // It grows down to the bottom of the page's scrolling area (where Connect an
+    // agent starts) and no further.
+    final pageBottom = t.getBottomLeft(find.byType(ListView)).dy;
+    final historyBottom = t.getBottomLeft(history).dy;
+    expect(historyBottom, lessThanOrEqualTo(pageBottom));
+    expect(historyBottom, greaterThan(pageBottom - 20));
+    await t.drag(history, const Offset(0, -150));
+    await t.pumpAndSettle();
+    final inner = t.widget<SingleChildScrollView>(history).controller!;
+    expect(inner.offset, greaterThan(0));
+    expect(page.offset, 0);
+  });
 
   testWidgets(
     'Agents: one permission per agent, tapped to update it and see its history; Connect an agent stays put',
@@ -498,7 +565,9 @@ void main() {
       expect(find.text('Helper 0'), findsOneWidget);
       expect(find.text('Other · no permission'), findsWidgets);
       expect(find.text('Add permission'), findsNothing);
-      expect(find.widgetWithText(Button, 'Revoke agent'), findsOneWidget);
+      // Revoking is a small icon by each active agent's name, not a button.
+      expect(find.widgetWithText(Button, 'Revoke agent'), findsNothing);
+      expect(find.byTooltip('Revoke agent'), findsWidgets);
 
       // Tapping the permission: Update and Revoke, then its history.
       await t.tap(find.byType(PermissionRow));
@@ -536,8 +605,8 @@ void main() {
       await t.tapAt(const Offset(200, 60));
       await t.pumpAndSettle();
 
-      // Revoke agent asks first.
-      await t.tap(find.widgetWithText(Button, 'Revoke agent'));
+      // The revoke icon by Claude's name asks first.
+      await t.tap(find.byTooltip('Revoke agent').first);
       await t.pumpAndSettle();
       expect(find.text('Revoke Claude?'), findsOneWidget);
       await t.tap(find.text('Cancel'));

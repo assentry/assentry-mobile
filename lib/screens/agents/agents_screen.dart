@@ -119,11 +119,36 @@ class _AgentRowState extends State<_AgentRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        a.name,
-                        style: T.rowTitle(color: a.active ? null : GT.ink2),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              a.name,
+                              style: T.rowTitle(
+                                color: a.active ? null : GT.ink2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // Revoking sits right by the agent's name; it asks first.
+                          if (a.active)
+                            IconButton(
+                              tooltip: 'Revoke agent',
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 28,
+                              ),
+                              icon: Icon(
+                                Icons.block_rounded,
+                                size: 22,
+                                color: GT.danger,
+                              ),
+                              onPressed: () => revokeAgent(context, a),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -187,22 +212,15 @@ class _AgentRowState extends State<_AgentRow> {
                               ),
                       for (final g in held)
                         PermissionRow(key: ValueKey(g.id), grant: g, agent: a),
-                      const SizedBox(height: 8),
-                      // The agent's own action, right where its permission is.
-                      if (a.active)
-                        Button(
-                          'Revoke agent',
-                          kind: ButtonKind.danger,
-                          expand: true,
-                          onTap: () => revokeAgent(context, a),
-                        )
-                      else
+                      if (!a.active) ...[
+                        const SizedBox(height: 8),
                         Button(
                           'Delete agent',
                           kind: ButtonKind.danger,
                           expand: true,
                           onTap: () => deleteAgent(context, a),
                         ),
+                      ],
                       const SizedBox(height: 8),
                     ],
                   ),
@@ -256,6 +274,32 @@ class PermissionRow extends StatefulWidget {
 class _PermissionRowState extends State<PermissionRow> {
   bool _open = false;
   Future<List<AuditLog>>? _history;
+
+  /// The history scrolls in its own box, so a long one doesn't move the page.
+  final _historyScroll = ScrollController();
+  final _historyBox = GlobalKey();
+
+  /// How tall the history may grow: down to where the page's scrolling area ends,
+  /// which is the top of the Connect an agent button. Measured once it's on screen.
+  double _historyMax = 240;
+
+  void _measureHistory() {
+    if (!mounted) return;
+    final box = _historyBox.currentContext?.findRenderObject() as RenderBox?;
+    final page =
+        Scrollable.maybeOf(context)?.context.findRenderObject() as RenderBox?;
+    if (box == null || page == null || !box.attached || !page.attached) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final bottom = page.localToGlobal(Offset(0, page.size.height)).dy;
+    final room = (bottom - top - 8).clamp(160.0, double.infinity);
+    if ((room - _historyMax).abs() > 1) setState(() => _historyMax = room);
+  }
+
+  @override
+  void dispose() {
+    _historyScroll.dispose();
+    super.dispose();
+  }
 
   void _load() {
     // A failed load shows as a line in the history, so it never goes unhandled.
@@ -376,30 +420,48 @@ class _PermissionRowState extends State<PermissionRow> {
                               ),
                             );
                           }
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Expiring isn't an action anyone takes, so it isn't
-                              // logged; it still belongs in the history.
-                              if (status == 'Expired')
-                                _HistoryLine(
-                                  icon: Icons.timer_off_outlined,
-                                  title: 'Permission expired',
-                                  detail: when(g.expiresAt),
+                          // Only the history scrolls: a short one takes its own
+                          // height, a long one grows down to the Connect an agent
+                          // button and then scrolls inside.
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => _measureHistory(),
+                          );
+                          return ConstrainedBox(
+                            key: _historyBox,
+                            constraints: BoxConstraints(maxHeight: _historyMax),
+                            child: Scrollbar(
+                              controller: _historyScroll,
+                              child: SingleChildScrollView(
+                                controller: _historyScroll,
+                                primary: false,
+                                physics: const ClampingScrollPhysics(),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Expiring isn't an action anyone takes, so it isn't
+                                    // logged; it still belongs in the history.
+                                    if (status == 'Expired')
+                                      _HistoryLine(
+                                        icon: Icons.timer_off_outlined,
+                                        title: 'Permission expired',
+                                        detail: when(g.expiresAt),
+                                      ),
+                                    for (final l in logs)
+                                      _HistoryLine(
+                                        icon: activityIcon(l.action),
+                                        title: historyTitle(l),
+                                        detail: historyDetail(l),
+                                        denied: l.result != 'allowed',
+                                      ),
+                                    if (logs.isEmpty && status != 'Expired')
+                                      Text(
+                                        'Nothing logged yet.',
+                                        style: T.secondary(color: GT.ink3),
+                                      ),
+                                  ],
                                 ),
-                              for (final l in logs)
-                                _HistoryLine(
-                                  icon: activityIcon(l.action),
-                                  title: historyTitle(l),
-                                  detail: historyDetail(l),
-                                  denied: l.result != 'allowed',
-                                ),
-                              if (logs.isEmpty && status != 'Expired')
-                                Text(
-                                  'Nothing logged yet.',
-                                  style: T.secondary(color: GT.ink3),
-                                ),
-                            ],
+                              ),
+                            ),
                           );
                         },
                       ),
