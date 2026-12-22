@@ -84,4 +84,7 @@ abstract final class Nav {
 
   /// Activity has two tabs; other screens can ask for one of them.
   static final activityTab = ValueNotifier<int>(0);
+
+  /// A detail to bring into view on the Profile tab (its key), e.g. after "Fill it in".
+  static final profileField = ValueNotifier<String?>(null);
 }

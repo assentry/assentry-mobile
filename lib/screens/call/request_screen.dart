@@ -10,7 +10,6 @@ import '../../ui/nav.dart';
 import '../../ui/texture.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
-import '../profile/detail_screen.dart';
 import '../profile/value_input.dart';
 
 /// What an agent is waiting on, full screen: who, what, and two large buttons. Shown when the
@@ -338,14 +337,7 @@ class _RequestScreenState extends State<RequestScreen> {
             onYes: () {
               _close();
               Nav.goTab(Nav.profile);
-              final nav = Nav.tabNavigators[Nav.profile].currentState;
-              if (nav != null) {
-                Nav.open(
-                  nav.context,
-                  DetailScreen(fieldKey: r.key),
-                  id: 'detail:${r.key}',
-                );
-              }
+              Nav.profileField.value = r.key;
             },
             onNo: dismiss,
           ),

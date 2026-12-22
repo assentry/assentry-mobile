@@ -10,12 +10,9 @@ import '../../data/auth.dart';
 import '../../data/models.dart';
 import '../../data/push.dart';
 import '../../data/settings.dart';
-import '../../ui/avatar.dart';
 import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
-import '../../ui/theme_tiles.dart';
 import '../../ui/toast.dart';
-import '../../ui/change_photo.dart';
 import '../../ui/delete_account.dart';
 import '../../ui/widgets.dart';
 
@@ -87,14 +84,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         showMenu: false,
         onRefresh: _loadReach,
         slivers: [
-          Box(_photo(context)),
-          Box(
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, GT.gap, 22, 10),
-              child: Text('THEME', style: T.label()),
-            ),
-          ),
-          const Box(ThemeTiles()),
           Box(
             CardGroup(
               children: [
@@ -163,45 +152,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       ),
     );
   }
-
-  Widget _photo(BuildContext context) => CardGroup(
-    title: 'Your photo',
-    note: 'Shown in this app only. Sites never receive it.',
-    children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        child: Center(
-          child: Pressable(
-            semantics: 'Change your photo',
-            onTap: () => changePhoto(context),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const PersonAvatar(size: 72, onBand: false),
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: GT.brand,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: GT.card, width: 2),
-                    ),
-                    child: Icon(
-                      Icons.edit_rounded,
-                      size: 14,
-                      color: GT.onBrand,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
 
   Widget _notifications() {
     final p = Push.instance;

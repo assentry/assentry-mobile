@@ -7,7 +7,6 @@ import 'package:assentry/screens/activity/activity_screen.dart';
 import 'package:assentry/screens/agents/agent_screen.dart';
 import 'package:assentry/screens/agents/agents_screen.dart';
 import 'package:assentry/screens/overview/overview_screen.dart';
-import 'package:assentry/screens/profile/detail_screen.dart';
 import 'package:assentry/screens/profile/profile_screen.dart';
 import 'package:assentry/ui/nav.dart';
 import 'package:assentry/ui/template/app_shell.dart';
@@ -272,16 +271,10 @@ void main() {
     });
   }
 
-  testWidgets('a detail page and an agent page draw without overflowing', (
-    t,
-  ) async {
+  testWidgets('agent pages draw without overflowing', (t) async {
     await small(t);
     GT.current = Palette.midnight;
     for (final page in <Widget>[
-      const DetailScreen(fieldKey: 'phone_number'),
-      const DetailScreen(fieldKey: 'address'),
-      const DetailScreen(fieldKey: 'email'),
-      const DetailScreen(fieldKey: 'my:cv', removable: true),
       const AgentScreen(agentId: 'a1'),
       const AgentScreen(agentId: 'a2'),
     ]) {
@@ -350,22 +343,38 @@ void main() {
     );
   });
 
-  testWidgets('the Connect an agent sheet keeps its height when another AI is chosen', (t) async {
-    GT.current = Palette.navy;
-    // Claude free, so the sheet starts on Claude.
-    final saved = Store.instance.agents;
-    Store.instance.agents = [];
-    await t.pumpWidget(app(Builder(builder: (c) => Scaffold(body: Center(child: TextButton(onPressed: () => ConnectSheet.show(c), child: const Text('open')))))));
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
-    final sheet = find.text('Connect an agent');
-    final top = t.getTopLeft(sheet).dy;
-    for (final ai in ['ChatGPT', 'Grok', 'Another AI', 'Claude']) {
-      await t.tap(find.text(ai));
-      await t.pump(const Duration(milliseconds: 300));
-      expect(t.getTopLeft(sheet).dy, top, reason: 'after choosing $ai');
-    }
-    expect(t.takeException(), isNull);
-    Store.instance.agents = saved;
-  });
+  testWidgets(
+    'the Connect an agent sheet keeps its height when another AI is chosen',
+    (t) async {
+      GT.current = Palette.navy;
+      // Claude free, so the sheet starts on Claude.
+      final saved = Store.instance.agents;
+      Store.instance.agents = [];
+      await t.pumpWidget(
+        app(
+          Builder(
+            builder: (c) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => ConnectSheet.show(c),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      final sheet = find.text('Connect an agent');
+      final top = t.getTopLeft(sheet).dy;
+      for (final ai in ['ChatGPT', 'Grok', 'Another AI', 'Claude']) {
+        await t.tap(find.text(ai));
+        await t.pump(const Duration(milliseconds: 300));
+        expect(t.getTopLeft(sheet).dy, top, reason: 'after choosing $ai');
+      }
+      expect(t.takeException(), isNull);
+      Store.instance.agents = saved;
+    },
+  );
 }

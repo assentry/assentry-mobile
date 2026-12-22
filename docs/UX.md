@@ -136,7 +136,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
   1. **The person:** photo or initials (56, tap to change the photo), name, email.
   2. **A card of rows:** Settings, Privacy, Terms, Contact us.
   3. **Sign out** and **Delete account**, in danger colour. Sign out asks first; Delete account asks for the password.
-  4. **Theme:** the theme swatches (see Settings).
+  4. **Theme:** small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand. Match phone is Navy by day and Midnight at night.
   5. **Footer:** app version, and "Open source under the MIT licence".
 - Rows that open a website page open it in the in-app browser sheet, not by leaving the app.
 
@@ -216,7 +216,7 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 
 - **Header:** "Overview", subtitle "Your agents at a glance".
 - **Lead, "Needs you":** a card showing how many sites are waiting and how many details need attention, each row going straight there. With nothing to do it reads "All set. Nothing needs you right now." with a success tick.
-- **Three tiles** in a row (Display number, Label under it): Connected agents, Active permissions, Actions logged. Tapping a tile opens its tab.
+- **Stats card:** one card split in three (a small tinted icon, the number, the label): Connected agents, Active permissions, Actions logged. Tapping a part opens its tab.
 - **Recent activity:** the latest five entries as rows, then "See all activity", which opens Activity on Other activity.
 
 ### Profile (tab 2)
@@ -224,11 +224,11 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 Same sections and words as the website's profile:
 
 - **Needs your attention** (only when there is something): suggestions from your agent, and requests from sites with Approve, Share with {site}, Fill it in and Dismiss.
-- **Your data:** the standard details. Each row shows the value or "Not set", and an Approved or Not approved chip.
+- **Your data:** the standard details, each edited right here: its name, the input for its type, and an Approved switch at the end of the row (with "Approved" or "Not approved" under it; off until there is a value).
 - **Requested by sites:** details a site asked for, with the site and "required".
 - **Your own data:** the person's own details, then Add a detail (name, type, options for a choice).
 - **Setting row:** "Let my agent fill in missing details without asking".
-- Tapping a detail opens its page: the right input for its type, the Not approved / Approved switch (new details start Not approved), Delete, and Save. Saving does exactly what the website's "Save your data" does for that row. Files upload at once; Download opens the share sheet. The Email page has the verification code step.
+- The page is one form. Once anything changes, a bottom bar shows Discard and Save; Save does exactly what the website's "Save your data" does, and a detail that fails keeps its change and shows why under it. Emptying a value deletes it. Files upload at once; Download opens the share sheet. An unverified email shows its code step under it. Your own details have a remove button by their name. "Fill it in" and a suggestion scroll to the detail.
 
 ### Agents (tab 3)
 
@@ -277,8 +277,6 @@ Same sections and words as the website's profile:
 
 ### Settings (from the menu)
 
-- **Your photo:** the photo or initials (72) with a pencil badge; tapping it offers take, choose or remove. Shown in the app only; initials until there is one.
-- **Theme:** small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand (also in the menu). Match phone is Navy by day and Midnight at night.
 - **Haptics** and **Reduce motion:** switches.
 - **Notifications:** on or off, with Turn on or Open phone settings.
 - **Reaching you:** when to notify, when to notify again as urgent, Ring this phone (and after how long), Email me (and after how long).
