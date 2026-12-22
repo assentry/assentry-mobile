@@ -34,22 +34,36 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
       builder: (context, _) {
         final s = Store.instance;
         final view = Nav.activityTab.value;
-        return AppPage(
-          title: 'Activity',
-          subtitle: 'What your agents did',
-          controller: scroll,
-          onRefresh: () =>
-              Future.wait([s.refreshActivity(), s.refreshDashboard()]),
-          lead: Segmented<int>(
-            onBand: true,
-            options: [
-              (0, 'Sign-ins', s.notices.sites),
-              (1, 'Other activity', null),
-            ],
-            value: view,
-            onChanged: (v) => Nav.activityTab.value = v,
+        // Swiping sideways anywhere on the page switches between the two views,
+        // as tapping them does: left for Other activity, right for Sign-ins.
+        void swipe(DragEndDetails d) {
+          final v = d.primaryVelocity ?? 0;
+          final next = v < -150 ? 1 : (v > 150 ? 0 : view);
+          if (next == view) return;
+          Haptics.select();
+          Nav.activityTab.value = next;
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: swipe,
+          child: AppPage(
+            title: 'Activity',
+            subtitle: 'What your agents did',
+            controller: scroll,
+            onRefresh: () =>
+                Future.wait([s.refreshActivity(), s.refreshDashboard()]),
+            lead: Segmented<int>(
+              onBand: true,
+              options: [
+                (0, 'Sign-ins', s.notices.sites),
+                (1, 'Other activity', null),
+              ],
+              value: view,
+              onChanged: (v) => Nav.activityTab.value = v,
+            ),
+            slivers: view == 0 ? _signIns(context) : _other(),
           ),
-          slivers: view == 0 ? _signIns(context) : _other(),
         );
       },
     );

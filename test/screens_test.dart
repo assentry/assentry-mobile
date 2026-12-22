@@ -23,6 +23,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/screens/auth/auth_screens.dart';
+import 'package:assentry/ui/activity_label.dart';
 import 'package:assentry/ui/log_row.dart';
 import 'package:assentry/ui/sheets.dart';
 import 'package:assentry/ui/swipe_panels.dart';
@@ -405,6 +406,34 @@ void main() {
       expect(find.text('Claude needs its permission renewed'), findsNothing);
     },
   );
+
+  testWidgets(
+    'swiping the Activity page switches between Sign-ins and Other activity',
+    (t) async {
+      GT.current = Palette.navy;
+      Nav.reset();
+      Nav.activityTab.value = 0;
+      addTearDown(() => Nav.activityTab.value = 0);
+      await t.pumpWidget(app(const ActivityScreen()));
+      await t.pump(const Duration(milliseconds: 300));
+
+      await t.fling(find.byType(ActivityScreen), const Offset(-300, 0), 1000);
+      await t.pumpAndSettle();
+      expect(Nav.activityTab.value, 1);
+      await t.fling(find.byType(ActivityScreen), const Offset(300, 0), 1000);
+      await t.pumpAndSettle();
+      expect(Nav.activityTab.value, 0);
+      // A slow drag isn't a swipe.
+      await t.drag(find.byType(ActivityScreen), const Offset(-40, 0));
+      await t.pumpAndSettle();
+      expect(Nav.activityTab.value, 0);
+    },
+  );
+
+  test('signing in to a site has its own icon, not the approval one', () {
+    expect(activityIcon('sign_in_collected'), Icons.how_to_reg_rounded);
+    expect(activityIcon('sign_in_approved'), isNot(Icons.how_to_reg_rounded));
+  });
 
   testWidgets(
     'a revoked agent has reactivate and delete icons by its name, which ask first',

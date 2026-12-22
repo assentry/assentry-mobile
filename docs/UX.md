@@ -265,7 +265,7 @@ Same sections and words as the website's profile:
 ### Activity (tab 4)
 
 - **Header:** "Activity", subtitle "What your agents did".
-- **Lead:** the segmented control, **Sign-ins | Other activity**, full width. Sign-ins carries the waiting count.
+- **Lead:** the segmented control, **Sign-ins | Other activity**, full width. Sign-ins carries the waiting count. Swiping sideways anywhere on the page switches between them too (left for Other activity, right for Sign-ins, with a light tick); a slow drag doesn't.
 
 **Sign-ins**
 - **Waiting for you** (only when there is something): one card per site, with an amber edge. It shows the site's name and domain and which agent wants to sign in, with Allow (primary) and Decline.

@@ -9,7 +9,7 @@ const _labels = {
   'profile_access': ('Details shared', Icons.badge_outlined),
   'credential_issued': ('Sign-in pass issued', Icons.key_outlined),
   'sign_in_approved': ('Sign-in approved', Icons.login_rounded),
-  'sign_in_collected': ('Signed in to a site', Icons.login_rounded),
+  'sign_in_collected': ('Signed in to a site', Icons.how_to_reg_rounded),
   'sign_in_ended': ('Sign-in ended', Icons.power_settings_new_rounded),
   'site_allowed': ('Site allowed', Icons.public_rounded),
   'site_declined': ('Site declined', Icons.public_off_rounded),
