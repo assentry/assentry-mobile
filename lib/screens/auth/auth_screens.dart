@@ -76,9 +76,13 @@ class _AuthScreenState extends State<AuthScreen> {
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   // The same rules as the website and the server: email required and well formed,
-  // password at least 8 characters, name optional.
-  String? _checkName(String v) =>
-      v.trim().length > 80 ? 'Keep your name under 80 characters.' : null;
+  // password at least 8 characters, and a name to create an account.
+  String? _checkName(String v) {
+    final name = v.trim();
+    if (name.isEmpty) return 'Enter your name.';
+    if (name.length > 80) return 'Keep your name under 80 characters.';
+    return null;
+  }
 
   String? _checkEmail(String v) {
     final email = v.trim();
@@ -244,7 +248,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               _show
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined,
-                              color: GT.ink3,
+                              color: GT.bandInk.withValues(alpha: 0.6),
                             ),
                           ),
                         ),

@@ -591,6 +591,10 @@ void main() {
       await t.tap(create);
       await t.pump();
       expect(find.text('Use at least 8 characters.'), findsOneWidget);
+      expect(find.text('Enter your name.'), findsOneWidget);
+      await t.enterText(find.byType(TextField).at(0), 'Ada');
+      await t.pump();
+      expect(find.text('Enter your name.'), findsNothing);
       expect(t.takeException(), isNull);
     },
   );

@@ -534,8 +534,8 @@ class Field extends StatelessWidget {
     );
     // On the band the error is a lighter red, readable on navy.
     final danger = onBand ? const Color(0xFFFF9C9C) : GT.danger;
-    final rest = onBand ? Colors.transparent : GT.cardBorder;
-    final focus = onBand ? GT.band.withValues(alpha: 0.35) : GT.brand;
+    final rest = onBand ? GT.bandInk : GT.cardBorder;
+    final focus = onBand ? GT.bandInk : GT.brand;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -562,24 +562,25 @@ class Field extends StatelessWidget {
           inputFormatters: formatters,
           autofocus: autofocus,
           textCapitalization: capitalization,
-          style: T.body(color: onBand ? GT.band : null),
-          cursorColor: onBand ? GT.band : GT.brand,
+          style: T.body(color: onBand ? GT.bandInk : null),
+          cursorColor: onBand ? GT.bandInk : GT.brand,
           decoration: InputDecoration(
             isDense: true,
             filled: true,
+            // On the band: see-through, only a faint tint and an outline.
             fillColor: onBand
-                ? GT.bandInk
+                ? GT.bandInk.withValues(alpha: 0.06)
                 : (GT.dark ? const Color(0x0DFFFFFF) : GT.card),
             hintText: hint,
             hintStyle: T.body(
-              color: onBand ? GT.band.withValues(alpha: 0.4) : GT.ink3,
+              color: onBand ? GT.bandInk.withValues(alpha: 0.4) : GT.ink3,
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 15,
             ),
-            enabledBorder: b(error == null ? rest : danger, onBand ? 2 : 1),
-            focusedBorder: b(error == null ? focus : danger, 2),
+            enabledBorder: b(error == null ? rest : danger, 1),
+            focusedBorder: b(error == null ? focus : danger, onBand ? 2.2 : 2),
             border: b(rest, 1),
             suffixIcon: suffix,
           ),
