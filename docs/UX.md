@@ -203,6 +203,10 @@ Build these once in the shared folder; screens only compose them.
 
 The app has exactly what the people's side of the website has. Nothing on the developer side.
 
+### Starting up (splash)
+
+Never white: the band navy (#15293D) with the white Assentry mark (the double A, 96 wide) in the middle, on iPhone (the launch screen) and Android (the launch background, and Android 12's own splash screen). The window behind the app is navy too, so there's no white flash before the first screen.
+
 ### Before signing in (outside the tabs, no menu)
 
 Full-screen header band colour with the grid texture, the Assentry logo at the top, and white cards for the forms.
