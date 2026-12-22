@@ -260,14 +260,11 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   List<Widget> _reaching(BuildContext context) {
     final r = _reach;
-    const intro =
-        'When an agent is waiting on you, Assentry reaches you step by step, using these rules. Nobody can ring you on demand, not even your agents: only Assentry does, and only for something really waiting.';
     if (r == null) {
       return [
         Box(
           CardGroup(
             title: 'Reaching you',
-            intro: intro,
             children: [
               _reachError == null
                   ? const EmptyLine('Loading…')
@@ -286,7 +283,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       Box(
         CardGroup(
           title: 'Reaching you',
-          intro: intro,
           children: [
             RowTile(
               title: 'Notify me',

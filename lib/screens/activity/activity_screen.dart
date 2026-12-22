@@ -5,7 +5,9 @@ import '../../core/haptics.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
+import '../../data/settings.dart';
 import '../../data/store.dart';
+import '../../ui/activity_label.dart';
 import '../../ui/format.dart';
 import '../../ui/nav.dart';
 import '../../ui/scroll_to_top.dart';
@@ -64,7 +66,6 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
         Box(
           CardGroup(
             title: 'Waiting for you',
-            intro: 'The first time your agent signs in to a site, you decide whether that site is allowed. Only allow sites you meant your agent to use.',
             border: GT.warn,
             children: [for (final p in sites.pending) WaitingSite(row: p)],
           ),
@@ -110,12 +111,13 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
     }
     return [
       Box(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, GT.gap, 22, 0),
-          child: Text("SITES YOU'VE ALLOWED", style: T.label()),
+        CardGroup(
+          title: "Sites you've allowed",
+          children: [
+            for (final g in list) _SiteRow(key: ValueKey(g.site.key), group: g),
+          ],
         ),
       ),
-      for (final g in list) Box(_SiteCard(group: g)),
     ];
   }
 
@@ -124,18 +126,9 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
   List<Widget> _other() {
     final logs = Store.instance.logs;
     if (logs == null) return const [Box(Skeleton(rows: 5))];
-    final intro = const Box(
-      Hint(
-        'Everything else your agents and you did: permissions, sharing and more.',
-        padding: EdgeInsets.fromLTRB(22, 16, 22, 0),
-      ),
-    );
     if (logs.isEmpty) {
-      return [
-        intro,
-        const Box(
-          CardGroup(children: [EmptyLine('No activity recorded yet.')]),
-        ),
+      return const [
+        Box(CardGroup(children: [EmptyLine('No activity recorded yet.')])),
       ];
     }
     final byDay = <String, List<AuditLog>>{};
@@ -143,26 +136,11 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
       byDay.putIfAbsent(_dayHeading(l.createdAt), () => []).add(l);
     }
     return [
-      intro,
       for (final e in byDay.entries)
         Box(
           CardGroup(
             title: e.key,
-            children: [
-              for (final l in e.value)
-                RowTile(
-                  title: l.action,
-                  subtitle: [
-                    DateFormat.jm().format(l.createdAt),
-                    if (l.partnerName != null) l.partnerName!,
-                  ].join(' · '),
-                  detail: l.reason,
-                  trailing: StatusChip(
-                    l.result,
-                    tone: l.result == 'allowed' ? Tone.success : Tone.danger,
-                  ),
-                ),
-            ],
+            children: [for (final l in e.value) _LogRow(log: l)],
           ),
         ),
     ];
@@ -273,14 +251,79 @@ class _WaitingSiteState extends State<WaitingSite> {
   }
 }
 
-class _SiteCard extends StatefulWidget {
-  const _SiteCard({required this.group});
-  final _Group group;
+/// One logged action: an icon tinted by its result, what happened, and when and where.
+class _LogRow extends StatelessWidget {
+  const _LogRow({required this.log});
+  final AuditLog log;
+
   @override
-  State<_SiteCard> createState() => _SiteCardState();
+  Widget build(BuildContext context) {
+    final l = log;
+    final ok = l.result == 'allowed';
+    final tint = ok ? GT.success : GT.danger;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(activityIcon(l.action), size: 18, color: tint),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(activityLabel(l.action), style: T.rowTitle()),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (l.agentName != null) l.agentName!,
+                    if (l.partnerName != null) l.partnerName!,
+                    if (!ok) 'denied',
+                  ].join(' · ').ifEmpty('Assentry'),
+                  style: T.secondary(),
+                ),
+                if (l.reason != null && l.reason!.isNotEmpty)
+                  Text(
+                    l.reason!,
+                    style: T.secondary(color: GT.ink3).copyWith(fontSize: 12.5),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            DateFormat.jm().format(l.createdAt),
+            style: T.secondary(color: GT.ink3).copyWith(fontSize: 12.5),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _SiteCardState extends State<_SiteCard> {
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// One site: a letter tile, its name and how many sign-ins are active. Tap to see them,
+/// end one, or remove the site.
+class _SiteRow extends StatefulWidget {
+  const _SiteRow({super.key, required this.group});
+  final _Group group;
+  @override
+  State<_SiteRow> createState() => _SiteRowState();
+}
+
+class _SiteRowState extends State<_SiteRow> {
+  bool _open = false;
   String? _ending;
   bool _removing = false;
 
@@ -321,66 +364,164 @@ class _SiteCardState extends State<_SiteCard> {
   @override
   Widget build(BuildContext context) {
     final g = widget.group;
-    final status = g.allowed?.allowedAt != null
-        ? 'allowed on ${when(g.allowed!.allowedAt!)}'
-        : (g.allowed != null ? '' : "removed, you'll be asked again");
-    final second = [
-      if (g.site.domain != null) g.site.domain!,
-      if (status.isNotEmpty) status,
+    final active = g.signIns.where((s) => s.active).length;
+    final last = g.signIns.isEmpty
+        ? null
+        : g.signIns
+              .map((s) => s.signedInAt)
+              .reduce((a, b) => a.isAfter(b) ? a : b);
+    final summary = [
+      if (g.allowed == null)
+        "removed, you'll be asked again"
+      else if (g.signIns.isEmpty)
+        'no sign-ins yet'
+      else
+        '${g.signIns.length} sign-in${g.signIns.length == 1 ? '' : 's'}',
+      if (last != null) 'last ${ago(last)}',
     ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(GT.margin, 10, GT.margin, 0),
-      child: CardBox(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(g.site.name, style: T.heading()),
-            if (second.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(second, style: T.secondary()),
-            ],
-            const SizedBox(height: 10),
-            if (g.signIns.isEmpty)
-              Text('No sign-ins yet.', style: T.secondary(color: GT.ink3))
-            else
-              for (final si in g.signIns)
+    final letter = g.site.name.isEmpty
+        ? '?'
+        : g.site.name.characters.first.toUpperCase();
+    final reduce = Settings.instance.reduceMotion;
+    return Column(
+      children: [
+        Pressable(
+          semantics: '${g.site.name}, $summary',
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
                 Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: GT.dark ? const Color(0x08FFFFFF) : GT.page,
-                    borderRadius: BorderRadius.circular(GT.control),
+                    color: GT.brandTint,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
+                  child: Text(letter, style: T.heading(color: GT.brand)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Signed in on ${when(si.signedInAt)}',
-                              style: T.body(weight: FontWeight.w500),
-                            ),
-                            Text(
-                              [
-                                si.agent.name,
-                                if (si.endedAt != null)
-                                  'ended ${when(si.endedAt!)}',
-                              ].join(' · '),
-                              style: T.secondary(),
-                            ),
-                          ],
-                        ),
+                      Text(
+                        g.site.name,
+                        style: T.rowTitle(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      StatusChip(
-                        si.active ? 'Active' : 'Ended',
-                        tone: si.active ? Tone.success : Tone.neutral,
+                      const SizedBox(height: 2),
+                      Text(
+                        summary,
+                        style: T.secondary(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      if (si.active)
-                        TextButton(
-                          onPressed: _ending == si.id ? null : () => _end(si),
+                    ],
+                  ),
+                ),
+                if (active > 0) ...[
+                  const SizedBox(width: 8),
+                  StatusChip('$active active', tone: Tone.success),
+                ],
+                const SizedBox(width: 4),
+                AnimatedRotation(
+                  turns: _open ? 0.5 : 0,
+                  duration: Duration(milliseconds: reduce ? 0 : 200),
+                  child: Icon(Icons.expand_more_rounded, color: GT.ink3),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: Duration(milliseconds: reduce ? 0 : 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(68, 0, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (g.site.domain != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: Text(
-                            _ending == si.id ? 'Ending…' : 'End',
+                            [
+                              g.site.domain!,
+                              if (g.allowed?.allowedAt != null)
+                                'allowed ${when(g.allowed!.allowedAt!)}',
+                            ].join(' · '),
+                            style: T
+                                .secondary(color: GT.ink3)
+                                .copyWith(fontSize: 12.5),
+                          ),
+                        ),
+                      for (final si in g.signIns)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: si.active ? GT.success : GT.rule,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      when(si.signedInAt),
+                                      style: T.body(weight: FontWeight.w500),
+                                    ),
+                                    Text(
+                                      [
+                                        si.agent.name,
+                                        if (si.endedAt != null)
+                                          'ended ${ago(si.endedAt!)}',
+                                      ].join(' · '),
+                                      style: T.secondary(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (si.active)
+                                TextButton(
+                                  onPressed: _ending == si.id
+                                      ? null
+                                      : () => _end(si),
+                                  child: Text(
+                                    _ending == si.id ? 'Ending…' : 'End',
+                                    style: T.body(
+                                      color: GT.danger,
+                                      weight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      if (g.allowed != null)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                          onPressed: _removing ? null : _remove,
+                          icon: Icon(
+                            Icons.public_off_rounded,
+                            size: 18,
+                            color: GT.danger,
+                          ),
+                          label: Text(
+                            _removing ? 'Removing…' : 'Remove site',
                             style: T.body(
                               color: GT.danger,
                               weight: FontWeight.w600,
@@ -390,19 +531,8 @@ class _SiteCardState extends State<_SiteCard> {
                     ],
                   ),
                 ),
-            if (g.allowed != null) ...[
-              const SizedBox(height: 4),
-              Button(
-                _removing ? 'Removing…' : 'Remove site',
-                small: true,
-                kind: ButtonKind.danger,
-                busy: _removing,
-                onTap: _remove,
-              ),
-            ],
-          ],
         ),
-      ),
+      ],
     );
   }
 }

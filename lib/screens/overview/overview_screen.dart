@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/auth.dart';
 import '../../data/store.dart';
+import '../../ui/activity_label.dart';
 import '../../ui/format.dart';
 import '../../ui/nav.dart';
 import '../../ui/template/app_page.dart';
@@ -95,7 +96,7 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
                     else ...[
                       for (final log in logs.take(5))
                         RowTile(
-                          title: log.action,
+                          title: activityLabel(log.action),
                           subtitle:
                               '${when(log.createdAt)}${log.partnerName != null ? ' · ${log.partnerName}' : ''}',
                           trailing: StatusChip(

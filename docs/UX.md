@@ -259,19 +259,18 @@ Same sections and words as the website's profile:
 
 **Sign-ins**
 - **Waiting for you** (only when there is something): one card per site, with an amber edge. It shows the site's name and domain and which agent wants to sign in, with Allow (primary) and Decline.
-- **Sites you've allowed:** one card per site, newest activity first.
-  - The site's name and domain, "Allowed on {date}", and Remove site (asks first).
-  - Under it, one line per sign-in: "Signed in on {date}", the agent's name, a chip (Active or Ended), and End for active ones.
-  - With no sign-ins: "No sign-ins yet."
+- **Sites you've allowed:** one card with a row per site, newest activity first.
+  - Each row: a 40 letter tile (brand tint, corner 12), the site's name, then "{n} sign-ins · last {time ago}", an "{n} active" chip when any are active, and a chevron.
+  - Tapping a row opens it in place: the domain and when it was allowed, then one line per sign-in (a green dot when active, the date, the agent, End for active ones), and Remove site (asks first).
   - Empty state: "No sites yet. When you allow a site your agent wants to sign in to, it shows up here."
 
 **Other activity**
-- "Everything else your agents and you did: permissions, sharing and more."
-- Entries grouped under day headings (Today, Yesterday, then dates). Each entry shows:
-  - the action as the title;
-  - the site and time as the second line;
-  - a result chip;
-  - the reason, when there is one, as a third line.
+- Entries grouped under day headings (Today, Yesterday, then dates), as a timeline. Each entry shows:
+  - a 34 round icon for the kind of action, tinted green when allowed and red when denied;
+  - the action in plain words ("Permission granted", "Details shared", "Site allowed"…);
+  - the agent and the site as the second line ("denied" added when it was);
+  - the reason, when there is one, as a third line;
+  - the time on the right.
 - Loads more as you scroll.
 - Empty state: "No activity recorded yet."
 
