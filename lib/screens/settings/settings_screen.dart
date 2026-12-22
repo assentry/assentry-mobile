@@ -309,7 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
             SwitchRow(
               title: 'Ring this phone',
-              subtitle: 'Rings like a call when something is still waiting. Never in quiet hours, and at most 3 times a day per agent.',
+              subtitle: 'Like a call, if still waiting. Max 3 a day per agent.',
               value: r.ring,
               onChanged: (v) => _setReach({'ring': v}),
             ),
