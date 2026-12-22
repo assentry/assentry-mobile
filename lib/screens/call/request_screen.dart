@@ -273,9 +273,7 @@ class _RequestScreenState extends State<RequestScreen> {
                           SizedBox(
                             height: 108,
                             child: Center(
-                              child: CircularProgressIndicator(
-                                color: GT.bandInk,
-                              ),
+                              child: ALoader(size: 48, color: GT.bandInk),
                             ),
                           )
                         else if (view == null)
@@ -359,7 +357,8 @@ class _RequestScreenState extends State<RequestScreen> {
           no: 'Not now',
           onYes: () => _renew(ask),
           onNo: () => _do(
-            () => Api.instance.post('/me/permission-requests/${ask.id}/decline'),
+            () =>
+                Api.instance.post('/me/permission-requests/${ask.id}/decline'),
             'Declined',
           ),
         );
@@ -539,10 +538,7 @@ class _RoundButton extends StatelessWidget {
               ? const SizedBox(
                   width: 26,
                   height: 26,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Colors.white,
-                  ),
+                  child: ALoader(size: 26, color: Colors.white),
                 )
               : Icon(icon, size: 36, color: Colors.white),
         ),

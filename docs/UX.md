@@ -8,7 +8,7 @@ Sizes are in points (logical pixels). "Light" and "Dark" are the two appearances
 
 1. **One template, no copies.** Every screen is the same page template (section 4). A new screen supplies only a title, a subtitle and its content.
 2. **The same as the website.** Same data from the same API, same words, same rules. If the website calls it "Sites you've allowed", so does the app.
-3. **Never make people wait blind.** Skeletons while loading, never a spinner over the whole screen. Changes show at once and roll back with a message if the server says no.
+3. **Never make people wait blind.** Anything that takes time to appear shows the pulsing A loader, never a spinner. Changes show at once and roll back with a message if the server says no.
 4. **Every action is reversible or confirmed.** Undo where possible; a confirmation popup where not.
 5. **Nothing overflows, nothing hides.** Long names wrap or ellipsise by design; no sideways scrolling anywhere; tap targets at least 44 by 44.
 6. **Plain words.** No em or en dashes, no jargon; Assentry authenticates, it does not verify (only email is confirmed).
@@ -134,7 +134,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
 - Behind it, a 40% scrim; tapping outside closes it, and so does swiping it right. It has no close button.
 - **Contents, top to bottom:**
   1. **The person,** fixed at the top (it never scrolls), on a header band like every page's (band colour and grid, up behind the status bar): photo or initials (56, tap to change the photo), name and email in the band's text colours.
-  2. **Two cards of rows:** Connect an agent (opens the connect sheet), Your profile, Settings (Notifications lives on the Settings page, not in the menu); then Share Assentry (the share sheet with the website's address), Privacy, Terms, Contact us. The list stops at its ends: no rubber band, and it doesn't move when everything fits.
+  2. **Two cards of rows:** Connect an agent (opens the connect sheet), Your profile, Notifications (what Assentry sent you; how it reaches you is set on the Settings page), Settings; then Share Assentry (the share sheet with the website's address), Privacy, Terms, Contact us. The list stops at its ends: no rubber band, and it doesn't move when everything fits.
   3. **Sign out** and **Delete account**, in danger colour. Sign out asks first; Delete account asks for the password.
   4. **Theme** (in the footer, no label): small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand. Match phone is Navy by day and Midnight at night; its swatch is the day and night symbol (half light, half black, the auto icon on top) so it never looks like Navy's. Picking one changes the theme at once, keeping the menu and the page open.
   5. **Footer,** pinned to the bottom of the panel, just clear of the home indicator (the rest scrolls above it): the theme swatches, then one line: "Open source. Version: {version}".
@@ -182,7 +182,8 @@ Build these once in the shared folder; screens only compose them.
   - Never at the bottom.
 - **Confirmation popup:** title (Title), what will happen in plain words (Body, Secondary), then Cancel and the action. The action is in danger colour when it can't be undone, e.g. "Delete agent", "Remove site", "Sign out".
 - **Empty state:** a Title-style line, one or two lines of Body explaining what will appear here and how, and at most one Secondary button. Left aligned, 24 from the sides.
-- **Skeleton:** the shape of the real rows in page-tint blocks (corner 6), with a slow shimmer (none with Reduce motion).
+- **Loader (ALoader):** the A mark in brand colour (or the surface's own: band text on the ring screen, white on round buttons, the button's text colour inside a button), gently pulsing in size (0.88 to 1.06) and brightness (40% to 100%) every 0.9 seconds; still and a little faded with Reduce motion. It's the only loading sign in the app: no spinners anywhere.
+- **Skeleton:** a card about the height of the rows on their way (58 a row, 96 to 300), with the loader in its middle.
 - **Offline:** a slim bar under the header ("No connection. Showing what was last loaded."). The app keeps showing the last copy, and actions that need the server say so instead of failing silently.
 
 ## 8. Behaviours
@@ -284,6 +285,12 @@ Same sections and words as the website's profile:
 - Loads more as you scroll.
 - Empty state: "No activity recorded yet."
 
+### Notifications (from the menu)
+
+- **Header:** "Notifications", subtitle "What Assentry sent you". Pull to refresh.
+- **List,** newest first, one row each time Assentry reached you: an icon for how (bell for a notification, bell with a mark for an urgent alert, ringing phone for a ring, envelope for an email; urgent and rings in warn colour, the rest brand), what it was about as the title ("Claude needs its permission renewed"), and "How · Agent · when" under it. Tapping one opens the request it was about, or says it's no longer waiting.
+- **Loading:** the loader. **Empty:** "Nothing yet. When an agent needs you, what Assentry sends you shows here." **Error:** "Couldn't load your notifications. Pull to refresh."
+
 ### Settings (from the menu)
 
 - **Haptics** and **Reduce motion:** switches.
@@ -325,7 +332,7 @@ A screen is finished only when all of these hold:
 
 - [ ] It is an instance of the page template, with a title and a subtitle.
 - [ ] It works in Light and Dark, at 90% and 130% text size, on the smallest and largest current phones, with nothing overflowing.
-- [ ] It has loading (skeleton), empty, error and offline states.
+- [ ] It has loading (the pulsing A), empty, error and offline states.
 - [ ] Every destructive action asks first; every message appears at the top.
 - [ ] Screen reader labels are present.
 - [ ] Automated tests pass, including the house rules: no em or en dashes in any text, and a page never opens twice.

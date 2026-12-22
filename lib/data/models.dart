@@ -306,7 +306,9 @@ class PermissionAsk {
   final Grant? grant;
 
   factory PermissionAsk.fromJson(Map<String, dynamic> j) {
-    final site = j['site'] is Map ? Map<String, dynamic>.from(j['site'] as Map) : null;
+    final site = j['site'] is Map
+        ? Map<String, dynamic>.from(j['site'] as Map)
+        : null;
     return PermissionAsk(
       id: '${j['id']}',
       agent: Agent.fromJson(Map<String, dynamic>.from(j['agent'] as Map)),

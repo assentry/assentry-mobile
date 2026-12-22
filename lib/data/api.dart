@@ -135,6 +135,12 @@ class Api {
       ((await get('/audit?grantId=${enc(grantId)}'))['logs'] as List)
           .map((e) => AuditLog.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
+
+  /// What Assentry sent the person (notifications, urgent alerts, rings, emails), newest first.
+  Future<List<AuditLog>> notifications() async =>
+      ((await get('/audit?action=reached_you'))['logs'] as List)
+          .map((e) => AuditLog.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
   Future<Notices> notices() async => Notices.fromJson(await get('/me/notices'));
   Future<List<SignIn>> signIns() async =>
       ((await get('/me/sign-ins'))['signIns'] as List)

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'brand.dart';
+
 import 'package:flutter/services.dart';
 
 import '../core/haptics.dart';
@@ -117,7 +120,7 @@ class Button extends StatelessWidget {
                 SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  child: ALoader(size: 18, color: fg),
                 )
               else ...[
                 if (icon != null) ...[
@@ -639,75 +642,22 @@ class EmptyLine extends StatelessWidget {
 }
 
 /// The shape of rows while they load, with a slow shimmer.
-class Skeleton extends StatefulWidget {
+class Skeleton extends StatelessWidget {
   const Skeleton({super.key, this.rows = 3});
+
+  /// About how many rows are on their way, so the space matches what replaces it.
   final int rows;
-  @override
-  State<Skeleton> createState() => _SkeletonState();
-}
 
-class _SkeletonState extends State<Skeleton>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(GT.margin, GT.gap, GT.margin, 0),
+    child: CardBox(
+      child: SizedBox(
+        height: (rows * 58.0).clamp(96.0, 300.0),
+        child: const Center(child: ALoader()),
+      ),
+    ),
   );
-
-  @override
-  void initState() {
-    super.initState();
-    if (!Settings.instance.reduceMotion) _c.repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final base = GT.dark ? const Color(0x14FFFFFF) : const Color(0xFFE9ECF1);
-    Widget bar(double w, double h) => Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(
-        color: base,
-        borderRadius: BorderRadius.circular(6),
-      ),
-    );
-    return FadeTransition(
-      opacity: Tween(begin: 0.55, end: 1.0).animate(_c),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(GT.margin, GT.gap, GT.margin, 0),
-        child: CardBox(
-          child: Column(
-            children: [
-              for (var i = 0; i < widget.rows; i++) ...[
-                if (i > 0) const SizedBox(height: 18),
-                Row(
-                  children: [
-                    bar(40, 40),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          bar(160, 13),
-                          const SizedBox(height: 8),
-                          bar(110, 11),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A rounded tile with an AI's initial, in a soft tint. We never draw other companies' logos.

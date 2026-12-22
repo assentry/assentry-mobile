@@ -24,6 +24,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/screens/auth/auth_screens.dart';
 import 'package:assentry/ui/activity_label.dart';
+import 'package:assentry/ui/brand.dart';
+import 'package:assentry/screens/notifications/notifications_screen.dart';
 import 'package:assentry/ui/log_row.dart';
 import 'package:assentry/ui/sheets.dart';
 import 'package:assentry/ui/swipe_panels.dart';
@@ -999,6 +1001,105 @@ void main() {
         reason: 'a swatch half is $size',
       );
     }
+  });
+
+  testWidgets('loading shows the pulsing A, never a spinner', (t) async {
+    GT.current = Palette.navy;
+    await t.pumpWidget(app(const Scaffold(body: Skeleton(rows: 3))));
+    expect(find.byType(ALoader), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    double scale() => t
+        .widget<ScaleTransition>(
+          find.descendant(
+            of: find.byType(ALoader),
+            matching: find.byType(ScaleTransition),
+          ),
+        )
+        .scale
+        .value;
+    final first = scale();
+    await t.pump(const Duration(milliseconds: 450));
+    expect(scale(), isNot(closeTo(first, 0.01)));
+  });
+
+  testWidgets('Notifications: in the menu, and lists what Assentry sent', (
+    t,
+  ) async {
+    GT.current = Palette.navy;
+    final now = DateTime.now().toUtc().toIso8601String();
+    var logs = <Map<String, dynamic>>[];
+    Net.client = MockClient((req) async {
+      if (req.url.path == '/audit' &&
+          req.url.queryParameters['action'] == 'reached_you') {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        return http.Response(jsonEncode({'logs': logs}), 200);
+      }
+      return http.Response('{"error": "not here"}', 500);
+    });
+    addTearDown(() => Net.client = http.Client());
+
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (c) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => MenuSheet.show(c),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.text('Notifications'), findsOneWidget);
+
+    // Nothing sent yet.
+    await t.pumpWidget(app(const NotificationsScreen()));
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.byType(ALoader), findsOneWidget); // while it loads
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Nothing yet'), findsOneWidget);
+
+    // A notification and a ring.
+    logs = [
+      {
+        'id': 'n2',
+        'action': 'reached_you',
+        'result': 'allowed',
+        'reason': 'ring',
+        'createdAt': now,
+        'agent': {'id': 'a1', 'platform': 'claude', 'label': null},
+        'metadata': {
+          'step': 'ring',
+          'kind': 'permission',
+          'itemId': 'pr1',
+          'about': 'Claude needs its permission renewed',
+        },
+      },
+      {
+        'id': 'n1',
+        'action': 'reached_you',
+        'result': 'allowed',
+        'reason': 'notify',
+        'createdAt': now,
+        'metadata': {
+          'step': 'notify',
+          'kind': 'site',
+          'itemId': 's1',
+          'about': 'Claude wants to sign in to Demo Shop',
+        },
+      },
+    ];
+    await t.pumpWidget(app(const SizedBox()));
+    await t.pumpWidget(app(const NotificationsScreen()));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Claude needs its permission renewed'), findsOneWidget);
+    expect(find.textContaining('Rang your phone'), findsOneWidget);
+    expect(find.text('Claude wants to sign in to Demo Shop'), findsOneWidget);
+    expect(find.textContaining('Notification ·'), findsOneWidget);
   });
 
   testWidgets('the menu opens with a header band at the top', (t) async {

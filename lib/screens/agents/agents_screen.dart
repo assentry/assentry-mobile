@@ -17,6 +17,7 @@ import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
 import '../../ui/toast.dart';
 import '../../ui/swipe_panels.dart';
+import '../../ui/brand.dart';
 import '../../ui/widgets.dart';
 import 'agent_screen.dart';
 
@@ -589,8 +590,13 @@ class _PermissionRowState extends State<PermissionRow> {
           style: T.secondary(color: GT.ink3),
         );
       }
-      // Still on its way (rare: it's read ahead): a quiet gap, never a spinner.
-      if (logs == null) return const SizedBox(height: 24);
+      // Still on its way (rare: it's read ahead): the pulsing A.
+      if (logs == null) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 6),
+          child: ALoader(size: 22),
+        );
+      }
       return _ownScroll(_historyBox, _historyScroll, [
         // Expiring isn't an action anyone takes, so it isn't
         // logged; it still belongs in the history.

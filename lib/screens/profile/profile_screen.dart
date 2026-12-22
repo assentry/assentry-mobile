@@ -13,6 +13,7 @@ import '../../ui/scroll_to_top.dart';
 import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
 import '../../ui/toast.dart';
+import '../../ui/brand.dart';
 import '../../ui/widgets.dart';
 import 'add_detail_sheet.dart';
 import 'detail_parts.dart';
@@ -636,7 +637,7 @@ class _DetailRowState extends State<_DetailRow> {
                 child: SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                  child: ALoader(size: 18),
                 ),
               )
             else

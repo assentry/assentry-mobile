@@ -7,6 +7,7 @@ import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../data/auth.dart';
 import '../../screens/agents/agents_screen.dart';
+import '../../screens/notifications/notifications_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../avatar.dart';
 import '../nav.dart';
@@ -186,6 +187,14 @@ class _Menu extends StatelessWidget {
                                   close();
                                   Nav.goTab(Nav.profile);
                                 },
+                              ),
+                              RowTile(
+                                title: 'Notifications',
+                                leading: Icon(
+                                  Icons.notifications_none_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () => go(const NotificationsScreen()),
                               ),
                               RowTile(
                                 title: 'Settings',
