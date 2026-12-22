@@ -73,6 +73,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sounds/
+    - assets/brand/
     - assets/google_fonts/
 
   # To add assets to your application, add an assets section, like this:
@@ -112,4 +113,4 @@ flutter_launcher_icons:
   image_path: assets/icon/icon.png
   remove_alpha_ios: true
   adaptive_icon_background: "#15293D"
-  adaptive_icon_foreground: assets/icon/icon.png
+  adaptive_icon_foreground: assets/icon/icon_foreground.png

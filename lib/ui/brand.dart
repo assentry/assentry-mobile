@@ -3,37 +3,30 @@ import 'package:flutter/material.dart';
 import '../core/config.dart';
 import '../core/theme.dart';
 
-/// The Assentry mark: a white "A" on the brand tile, as on the website's icon.
+/// Assentry's mark (the double A), from the brand files, in any colour.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 32});
+  const BrandMark({super.key, this.size = 32, this.color});
+
+  /// The mark's height.
   final double size;
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
+  Widget build(BuildContext context) => Image.asset(
+    'assets/brand/mark.png',
     height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(size * 0.28),
-    ),
-    child: Text(
-      'A',
-      style: TextStyle(
-        fontFamily: 'Helvetica',
-        fontFamilyFallback: const ['Arial'],
-        fontWeight: FontWeight.w700,
-        fontSize: size * 0.62,
-        height: 1,
-        color: const Color(0xFF15293D),
-      ),
-    ),
+    color: color ?? GT.bandInk,
+    colorBlendMode: BlendMode.srcIn,
+    filterQuality: FilterQuality.high,
+    semanticLabel: Config.appName,
   );
 }
 
-/// The wordmark, drawn as text like the website's logo so it stays sharp at any size.
+/// Assentry's logo (the mark with "ssentry"), from the brand files, with the tagline if asked.
 class Wordmark extends StatelessWidget {
   const Wordmark({super.key, this.size = 34, this.color, this.tagline = false});
+
+  /// About the size of the letters; the logo is drawn a little taller to fit the mark.
   final double size;
   final Color? color;
   final bool tagline;
@@ -44,30 +37,20 @@ class Wordmark extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          Config.appName,
-          style: TextStyle(
-            fontFamily: 'Helvetica',
-            fontFamilyFallback: const ['Arial'],
-            fontWeight: FontWeight.w700,
-            fontSize: size,
-            letterSpacing: -size * 0.02,
-            height: 1.05,
-            color: c,
-          ),
+        Image.asset(
+          'assets/brand/wordmark.png',
+          height: size * 1.3,
+          color: c,
+          colorBlendMode: BlendMode.srcIn,
+          filterQuality: FilterQuality.high,
+          semanticLabel: Config.appName,
         ),
         if (tagline) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           Text(
             Config.tagline,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Helvetica',
-              fontFamilyFallback: const ['Arial'],
-              fontSize: size * 0.36,
-              height: 1.2,
-              color: c.withValues(alpha: 0.72),
-            ),
+            style: T.secondary(color: c.withValues(alpha: 0.72)),
           ),
         ],
       ],

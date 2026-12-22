@@ -62,10 +62,9 @@ class WelcomeScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
               child: Column(
                 children: [
-                  const SizedBox(height: 72),
-                  const BrandMark(size: 64),
-                  const SizedBox(height: 24),
-                  Wordmark(size: 40, tagline: true, color: GT.bandInk),
+                  const SizedBox(height: 120),
+                  // The logo already carries the mark, so it stands alone.
+                  Wordmark(size: 44, tagline: true, color: GT.bandInk),
                   const SizedBox(height: 20),
                   Text(
                     'Let your AI sign in to websites for you, with your permission and without your password.',
