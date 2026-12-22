@@ -8,8 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../data/auth.dart';
-import '../../data/push.dart';
-import '../../data/settings.dart';
 import '../../screens/agents/agents_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../avatar.dart';
@@ -199,27 +197,6 @@ class _Menu extends StatelessWidget {
                                 ),
                                 onTap: () => go(const SettingsScreen()),
                               ),
-                              // The same switch as in Settings.
-                              if (Platform.isIOS)
-                                ListenableBuilder(
-                                  listenable: Listenable.merge([
-                                    Push.instance,
-                                    Settings.instance,
-                                  ]),
-                                  builder: (_, _) => RowTile(
-                                    title: 'Notifications',
-                                    leading: Icon(
-                                      Icons.notifications_none_rounded,
-                                      color: GT.brand,
-                                    ),
-                                    chevron: false,
-                                    trailing: Switch.adaptive(
-                                      value: Push.instance.on,
-                                      activeTrackColor: GT.success,
-                                      onChanged: Push.instance.setOn,
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
                           CardGroup(
