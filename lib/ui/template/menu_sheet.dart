@@ -82,91 +82,72 @@ class _Menu extends StatelessWidget {
                 final top = MediaQuery.paddingOf(context).top;
                 return Column(
                   children: [
-                    Expanded(
-                      child: ListView(
-                        // No rubber band: the header never pulls away, and a list that fits doesn't move.
-                        physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 24),
+                    // The header band, as on every page: band colour and grid, behind the status bar. It stays put; only the rows under it scroll.
+                    Container(
+                      color: GT.band,
+                      child: Stack(
                         children: [
-                          // The header band, as on every page: band colour and grid, behind the status bar.
-                          Container(
-                            color: GT.band,
-                            child: Stack(
+                          const Positioned.fill(child: GridTexture()),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(20, top + 20, 20, 22),
+                            child: Row(
                               children: [
-                                const Positioned.fill(child: GridTexture()),
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    20,
-                                    top + 20,
-                                    20,
-                                    22,
-                                  ),
-                                  child: Row(
+                                Pressable(
+                                  semantics: 'Change your photo',
+                                  onTap: () => changePhoto(context),
+                                  child: Stack(
                                     children: [
-                                      Pressable(
-                                        semantics: 'Change your photo',
-                                        onTap: () => changePhoto(context),
-                                        child: Stack(
-                                          children: [
-                                            const PersonAvatar(
-                                              size: 56,
-                                              onBand: true,
+                                      const PersonAvatar(
+                                        size: 56,
+                                        onBand: true,
+                                      ),
+                                      Positioned(
+                                        right: 0,
+                                        bottom: 0,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(3),
+                                          decoration: BoxDecoration(
+                                            color: GT.brand,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: GT.band,
+                                              width: 1.5,
                                             ),
-                                            Positioned(
-                                              right: 0,
-                                              bottom: 0,
-                                              child: Container(
-                                                padding: const EdgeInsets.all(
-                                                  3,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: GT.brand,
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: GT.band,
-                                                    width: 1.5,
-                                                  ),
-                                                ),
-                                                child: Icon(
-                                                  Icons.photo_camera_rounded,
-                                                  size: 13,
-                                                  color: GT.onBrand,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                                          ),
+                                          child: Icon(
+                                            Icons.photo_camera_rounded,
+                                            size: 13,
+                                            color: GT.onBrand,
+                                          ),
                                         ),
                                       ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              (person?.name?.isNotEmpty ??
-                                                      false)
-                                                  ? person!.name!
-                                                  : 'Your account',
-                                              style: T.heading(
-                                                color: GT.bandInk,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              person?.email ?? '',
-                                              style: T.secondary(
-                                                color: GT.bandInk.withValues(
-                                                  alpha: 0.7,
-                                                ),
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        (person?.name?.isNotEmpty ?? false)
+                                            ? person!.name!
+                                            : 'Your account',
+                                        style: T.heading(color: GT.bandInk),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        person?.email ?? '',
+                                        style: T.secondary(
+                                          color: GT.bandInk.withValues(
+                                            alpha: 0.7,
+                                          ),
                                         ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ],
                                   ),
@@ -174,6 +155,15 @@ class _Menu extends StatelessWidget {
                               ],
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        // No rubber band: the header never pulls away, and a list that fits doesn't move.
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 24),
+                        children: [
                           CardGroup(
                             children: [
                               RowTile(

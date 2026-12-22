@@ -502,7 +502,10 @@ void main() {
     await t.pumpAndSettle();
     final settings = find.text('Settings');
     final before = t.getTopLeft(settings).dy;
-    final gesture = await t.startGesture(t.getCenter(find.text('Ada Lovelace')));
+    final name = t.getTopLeft(find.text('Ada Lovelace')).dy;
+    final gesture = await t.startGesture(
+      t.getCenter(find.text('Your profile')),
+    );
     for (var i = 0; i < 10; i++) {
       await gesture.moveBy(const Offset(0, 15));
       await t.pump(const Duration(milliseconds: 16));
@@ -511,6 +514,11 @@ void main() {
       t.getTopLeft(settings).dy,
       before,
       reason: 'dragging down moved the list',
+    );
+    expect(
+      t.getTopLeft(find.text('Ada Lovelace')).dy,
+      name,
+      reason: 'the header moved',
     );
     await gesture.up();
     await t.pumpAndSettle();
