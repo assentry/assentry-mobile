@@ -205,7 +205,7 @@ The app has exactly what the people's side of the website has. Nothing on the de
 
 ### Starting up (splash)
 
-Never white: the band navy (#15293D) with the full white Assentry logo (the double A with "ssentry", 210 wide) in the middle and the tagline "open source delegated sign-in for AI agents" (white at 72%) under it, on iPhone (the launch screen) and Android (the launch background). Android 12 and later draw their own splash screen: the logo in the middle and the tagline at the bottom. The window behind the app is navy too, so there's no white flash before the first screen.
+Never white: the band navy (#15293D) with the full white Assentry logo (the double A with "ssentry", 210 wide) in the middle and the tagline "open source delegated auth for AI agents" (white at 72%) under it, on iPhone (the launch screen) and Android (the launch background). Android 12 and later draw their own splash screen: the logo in the middle and the tagline at the bottom. The window behind the app is navy too, so there's no white flash before the first screen.
 
 ### Before signing in (outside the tabs, no menu)
 

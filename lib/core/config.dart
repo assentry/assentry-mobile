@@ -16,7 +16,7 @@ import 'dev_host.dart';
 /// For any other server pass --dart-define=BACKEND_URL=... --dart-define=SITE_URL=...
 abstract final class Config {
   static const appName = 'Assentry';
-  static const tagline = 'open source delegated sign-in for AI agents';
+  static const tagline = 'open source delegated auth for AI agents';
   static const contactEmail = 'info@assentry.io';
   static const sourceUrl = 'https://github.com/assentry/assentry';
 
