@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -6,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../data/auth.dart';
+import '../../data/push.dart';
+import '../../data/settings.dart';
 import '../../screens/agents/agents_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../avatar.dart';
@@ -197,6 +201,27 @@ class _Menu extends StatelessWidget {
                                   Nav.goTab(Nav.profile);
                                 },
                               ),
+                              // The same switch as in Settings.
+                              if (Platform.isIOS)
+                                ListenableBuilder(
+                                  listenable: Listenable.merge([
+                                    Push.instance,
+                                    Settings.instance,
+                                  ]),
+                                  builder: (_, _) => RowTile(
+                                    title: 'Notifications',
+                                    leading: Icon(
+                                      Icons.notifications_none_rounded,
+                                      color: GT.brand,
+                                    ),
+                                    chevron: false,
+                                    trailing: Switch.adaptive(
+                                      value: Push.instance.on,
+                                      activeTrackColor: GT.success,
+                                      onChanged: Push.instance.setOn,
+                                    ),
+                                  ),
+                                ),
                               RowTile(
                                 title: 'Settings',
                                 leading: Icon(
@@ -213,7 +238,7 @@ class _Menu extends StatelessWidget {
                                 builder: (c) => RowTile(
                                   title: 'Share Assentry',
                                   leading: Icon(
-                                    Icons.ios_share_rounded,
+                                    Icons.share_rounded,
                                     color: GT.brand,
                                   ),
                                   onTap: () {
@@ -230,14 +255,6 @@ class _Menu extends StatelessWidget {
                                     );
                                   },
                                 ),
-                              ),
-                              RowTile(
-                                title: 'Source code',
-                                leading: Icon(
-                                  Icons.code_rounded,
-                                  color: GT.brand,
-                                ),
-                                onTap: () => openWeb(Config.sourceUrl),
                               ),
                               RowTile(
                                 title: 'Privacy',
