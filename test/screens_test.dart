@@ -749,7 +749,7 @@ void main() {
   );
 
   testWidgets(
-    'Overview swipes between Active activities and Recent activity; whichever has something leads',
+    'Overview: Recent activity first, Active activities one swipe away, listing active sign-ins only',
     (t) async {
       Nav.reset();
       Store.instance.logs = const [];
@@ -787,7 +787,13 @@ void main() {
       );
       await t.pumpWidget(shell());
       await t.pump(const Duration(milliseconds: 300));
+      // Recent activity is always first, even with sign-ins active; swipe left for Active.
+      expect(find.text('RECENT ACTIVITY'), findsOneWidget);
+      expect(find.text('ACTIVE ACTIVITIES'), findsNothing);
+      await t.fling(find.text('RECENT ACTIVITY'), const Offset(-300, 0), 1000);
+      await t.pumpAndSettle();
       expect(find.text('ACTIVE ACTIVITIES'), findsOneWidget);
+      expect(find.text('RECENT ACTIVITY'), findsNothing);
       expect(find.byType(ActiveSignInRow), findsNWidgets(3));
       // Newest first; the oldest active one and the ended one are left out.
       expect(find.text('Delta'), findsOneWidget);
@@ -800,29 +806,17 @@ void main() {
       expect(find.text('End sign-in'), findsOneWidget);
       expect(find.textContaining('delta.test'), findsOneWidget);
 
-      // Active leads, so Recent activity is the second panel: swipe left to it, right back.
-      expect(find.text('RECENT ACTIVITY'), findsNothing);
-      await t.fling(
-        find.text('ACTIVE ACTIVITIES'),
-        const Offset(-300, 0),
-        1000,
-      );
+      // Swipe right goes back to Recent activity.
+      await t.fling(find.text('ACTIVE ACTIVITIES'), const Offset(300, 0), 1000);
       await t.pumpAndSettle();
       expect(find.text('RECENT ACTIVITY'), findsOneWidget);
-      expect(find.text('ACTIVE ACTIVITIES'), findsNothing);
-      await t.fling(find.text('RECENT ACTIVITY'), const Offset(300, 0), 1000);
-      await t.pumpAndSettle();
-      expect(find.text('ACTIVE ACTIVITIES'), findsOneWidget);
 
-      // Nothing active: Recent activity leads, and Active activities is one swipe away.
+      // With nothing active, the second panel says so.
       Store.instance.signIns = [si('s5', 'Ended', 5, active: false)];
       Store.instance.notifyListeners();
       await t.pumpAndSettle();
-      expect(find.text('RECENT ACTIVITY'), findsOneWidget);
-      expect(find.text('ACTIVE ACTIVITIES'), findsNothing);
       await t.fling(find.text('RECENT ACTIVITY'), const Offset(-300, 0), 1000);
       await t.pumpAndSettle();
-      expect(find.text('ACTIVE ACTIVITIES'), findsOneWidget);
       expect(find.textContaining('Nothing active right now'), findsOneWidget);
       expect(find.byType(ActiveSignInRow), findsNothing);
       expect(t.takeException(), isNull);
