@@ -420,16 +420,17 @@ class _PermissionRowState extends State<PermissionRow> {
                         // right edge, the pipe between them.
                         header: (index, go) => Padding(
                           padding: const EdgeInsets.only(bottom: 6),
+                          // Spaced evenly, so the pipe sits in the middle of the gap
+                          // between them; on a narrow screen a name wraps rather
+                          // than overflowing.
                           child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: _PanelTab(
-                                    'History',
-                                    open: index == 0,
-                                    onTap: () => go(0),
-                                  ),
+                              Flexible(
+                                child: _PanelTab(
+                                  'History',
+                                  open: index == 0,
+                                  onTap: () => go(0),
                                 ),
                               ),
                               Padding(
@@ -441,14 +442,12 @@ class _PermissionRowState extends State<PermissionRow> {
                                   style: T.secondary(color: GT.ink3),
                                 ),
                               ),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: _PanelTab(
-                                    'Granted permission',
-                                    open: index == 1,
-                                    onTap: () => go(1),
-                                  ),
+                              Flexible(
+                                flex: 2,
+                                child: _PanelTab(
+                                  'Granted permission',
+                                  open: index == 1,
+                                  onTap: () => go(1),
                                 ),
                               ),
                             ],

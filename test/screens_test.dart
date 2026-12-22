@@ -664,10 +664,12 @@ void main() {
         t.getTopRight(find.text('Granted permission')).dx,
         closeTo(rowRight, 1),
       );
-      expect(
-        t.getTopLeft(find.text('History')).dx,
-        lessThan(t.getTopLeft(find.text('|')).dx),
-      );
+      // The pipe is midway between the end of one name and the start of the other.
+      final gapMiddle =
+          (t.getTopRight(find.text('History')).dx +
+              t.getTopLeft(find.text('Granted permission')).dx) /
+          2;
+      expect(t.getCenter(find.text('|')).dx, closeTo(gapMiddle, 1));
       expect(underlined('History'), isTrue);
       expect(underlined('Granted permission'), isFalse);
       expect(find.text('Full name'), findsNothing);
