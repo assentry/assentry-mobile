@@ -155,6 +155,23 @@ class _AgentRowState extends State<_AgentRow> {
                                 ? revokeAgent(context, a)
                                 : reactivateAgent(context, a),
                           ),
+                          // Once revoked it can be deleted too: a bin just after.
+                          if (!a.active)
+                            IconButton(
+                              tooltip: 'Delete agent',
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 28,
+                              ),
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 22,
+                                color: GT.danger,
+                              ),
+                              onPressed: () => deleteAgent(context, a),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 2),
@@ -167,11 +184,16 @@ class _AgentRowState extends State<_AgentRow> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                StatusChip(
-                  a.active ? 'Active' : 'Revoked',
-                  tone: a.active ? Tone.success : Tone.neutral,
-                ),
+                // On the narrowest phones a revoked agent's two icons need the
+                // room, so its chip goes: the faded tile, its subtitle and the
+                // reactivate icon already say it's revoked.
+                if (a.active || MediaQuery.sizeOf(context).width >= 360) ...[
+                  const SizedBox(width: 8),
+                  StatusChip(
+                    a.active ? 'Active' : 'Revoked',
+                    tone: a.active ? Tone.success : Tone.neutral,
+                  ),
+                ],
                 const SizedBox(width: 2),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
@@ -219,15 +241,6 @@ class _AgentRowState extends State<_AgentRow> {
                               ),
                       for (final g in held)
                         PermissionRow(key: ValueKey(g.id), grant: g, agent: a),
-                      if (!a.active) ...[
-                        const SizedBox(height: 8),
-                        Button(
-                          'Delete agent',
-                          kind: ButtonKind.danger,
-                          expand: true,
-                          onTap: () => deleteAgent(context, a),
-                        ),
-                      ],
                       const SizedBox(height: 8),
                     ],
                   ),

@@ -407,7 +407,7 @@ void main() {
   );
 
   testWidgets(
-    'a revoked agent has a reactivate icon by its name, which asks first',
+    'a revoked agent has reactivate and delete icons by its name, which ask first',
     (t) async {
       GT.current = Palette.navy;
       Nav.reset();
@@ -434,6 +434,24 @@ void main() {
       );
       expect(icon.icon, Icons.restart_alt_rounded);
       expect(icon.color, GT.success);
+
+      // Delete is a bin just to the right of it, only on the revoked agent; it
+      // asks first.
+      expect(find.byTooltip('Delete agent'), findsOneWidget);
+      expect(
+        t.getCenter(find.byTooltip('Delete agent')).dx,
+        greaterThan(t.getCenter(find.byTooltip('Reactivate agent')).dx),
+      );
+      expect(
+        t.getCenter(find.byTooltip('Delete agent')).dy,
+        closeTo(t.getCenter(find.byTooltip('Reactivate agent')).dy, 1),
+      );
+      await t.tap(find.byTooltip('Delete agent'));
+      await t.pumpAndSettle();
+      expect(find.text('Delete this agent?'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      expect(posted, isEmpty);
 
       await t.tap(find.byTooltip('Reactivate agent'));
       await t.pumpAndSettle();
@@ -772,10 +790,11 @@ void main() {
       await t.tap(find.text('Cancel'));
       await t.pumpAndSettle();
 
-      // A revoked agent offers Delete agent instead, and no setting up.
+      // A revoked agent offers no setting up, and no Delete button (its bin is an
+      // icon by its name).
       await t.tap(find.text('Work assistant with a long name'));
       await t.pumpAndSettle();
-      expect(find.widgetWithText(Button, 'Delete agent'), findsOneWidget);
+      expect(find.widgetWithText(Button, 'Delete agent'), findsNothing);
       expect(find.text('Set up a permission'), findsNothing);
       await t.tap(find.text('Work assistant with a long name'));
       await t.pumpAndSettle();
