@@ -209,8 +209,9 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 
 - **First screen is the form:** no welcome page and no back arrow. The Assentry logo (the mark with "ssentry", in white) sits above the card, all centred.
 - **Brand files:** `assets/brand/mark.png` (the double A) and `assets/brand/wordmark.png`, cut out from the owner's logo files so the app can colour them for any theme. The app icon is the mark in white on the band navy.
-- **Log in:** a card with just the heading "Welcome back", email, password with show/hide, and Log in. No mode switch and no extra sentence. Under the card: "New to Assentry? Create an account", then the Privacy and Terms links.
+- **Log in:** no card: the heading "Welcome back" (white), email, password with show/hide, and Log in (a white button). The fields are white and sit straight on the band. No mode switch and no extra sentence. Under the card: "New to Assentry? Create an account", then the Privacy and Terms links.
 - **Create an account:** the heading "Create your account", name, email, password with show/hide (hint "At least 8 characters"), Create account. Under the card: "Already have an account? Log in", then the Privacy and Terms links.
+- **Checking the fields:** the same rules as the website and the server. Email is required and must look like an email; the password needs at least 8 characters; name is optional (at most 80 characters). Nothing is checked until Log in or Create account is pressed. Then each problem shows under its own field with a red border (a lighter red, readable on navy), and a field's message updates as the person types. "Email already registered" shows under Email; a wrong email or password shows one line under the fields ("That email and password don't match an account."), never saying which one was wrong. Switching between log in and create account clears the messages.
 - Email is verified later, from the Email detail in Profile, as on the website.
 
 ### Overview (tab 1)

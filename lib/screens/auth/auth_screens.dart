@@ -62,24 +62,68 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _busy = false;
   String? _error;
 
+  /// Each field's own problem, shown under it. Set when Log in or Create account is pressed;
+  /// after that a field re-checks itself as the person types, so the message goes once fixed.
+  String? _nameError, _emailError, _passwordError;
+  bool _tried = false;
+
   @override
   void initState() {
     super.initState();
     _error = Auth.instance.signedOutMessage;
   }
 
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  // The same rules as the website and the server: email required and well formed,
+  // password at least 8 characters, name optional.
+  String? _checkName(String v) =>
+      v.trim().length > 80 ? 'Keep your name under 80 characters.' : null;
+
+  String? _checkEmail(String v) {
+    final email = v.trim();
+    if (email.isEmpty) return 'Enter your email address.';
+    if (!_emailPattern.hasMatch(email)) {
+      return 'Enter a valid email address, like you@example.com.';
+    }
+    return null;
+  }
+
+  String? _checkPassword(String v) {
+    if (v.isEmpty) return 'Enter your password.';
+    if (v.length < 8) {
+      return _mode == AuthMode.signup
+          ? 'Use at least 8 characters.'
+          : 'Passwords have at least 8 characters.';
+    }
+    return null;
+  }
+
+  bool _validate() {
+    setState(() {
+      _tried = true;
+      _nameError = _mode == AuthMode.signup ? _checkName(_name.text) : null;
+      _emailError = _checkEmail(_email.text);
+      _passwordError = _checkPassword(_password.text);
+    });
+    return _nameError == null && _emailError == null && _passwordError == null;
+  }
+
+  /// After a first try, a field's message updates as the person types.
+  void _recheck(void Function() update) {
+    if (_tried) {
+      setState(update);
+    }
+  }
+
   Future<void> _submit() async {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (!_validate()) {
+      setState(() => _error = null);
+      return;
+    }
     final email = _email.text.trim();
     final password = _password.text;
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      setState(() => _error = 'Enter your email address.');
-      return;
-    }
-    if (password.length < 8) {
-      setState(() => _error = 'Your password needs at least 8 characters.');
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
@@ -89,7 +133,7 @@ class _AuthScreenState extends State<AuthScreen> {
         await Auth.instance.logIn(email: email, password: password);
       } else {
         await Auth.instance.signUp(
-          name: _name.text,
+          name: _name.text.trim(),
           email: email,
           password: password,
         );
@@ -97,7 +141,19 @@ class _AuthScreenState extends State<AuthScreen> {
       // The app switches to the signed-in screens by itself.
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on ApiError catch (e) {
-      setState(() => _error = e.message);
+      setState(() {
+        if (e.message.toLowerCase().contains('already registered')) {
+          // Belongs to the email field; never says which part of a log in was wrong.
+          _emailError =
+              'An account with this email already exists. Log in instead.';
+        } else if (e.message.toLowerCase().contains(
+          'invalid email or password',
+        )) {
+          _error = 'That email and password don\'t match an account.';
+        } else {
+          _error = e.message;
+        }
+      });
     } catch (_) {
       setState(() => _error = 'Something went wrong');
     } finally {
@@ -125,21 +181,26 @@ class _AuthScreenState extends State<AuthScreen> {
               children: [
                 Wordmark(size: 38, color: GT.bandInk),
                 const SizedBox(height: 32),
-                CardBox(
-                  padding: const EdgeInsets.all(20),
+                // No card: the fields sit straight on the band.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: AutofillGroup(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           login ? 'Welcome back' : 'Create your account',
-                          style: T.title(),
+                          style: T.title(color: GT.bandInk),
                         ),
                         const SizedBox(height: 20),
                         if (!login) ...[
                           Field(
+                            onBand: true,
                             label: 'Name',
                             controller: _name,
+                            error: _nameError,
+                            onChanged: (v) =>
+                                _recheck(() => _nameError = _checkName(v)),
                             autofill: const [AutofillHints.name],
                             action: TextInputAction.next,
                             capitalization: TextCapitalization.words,
@@ -147,8 +208,12 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(height: 14),
                         ],
                         Field(
+                          onBand: true,
                           label: 'Email',
                           controller: _email,
+                          error: _emailError,
+                          onChanged: (v) =>
+                              _recheck(() => _emailError = _checkEmail(v)),
                           hint: 'you@example.com',
                           keyboard: TextInputType.emailAddress,
                           autofill: const [AutofillHints.email],
@@ -156,8 +221,13 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         const SizedBox(height: 14),
                         Field(
+                          onBand: true,
                           label: 'Password',
                           controller: _password,
+                          error: _passwordError,
+                          onChanged: (v) => _recheck(
+                            () => _passwordError = _checkPassword(v),
+                          ),
                           hint: login ? null : 'At least 8 characters',
                           obscure: !_show,
                           autofill: [
@@ -180,7 +250,10 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         if (_error != null) ...[
                           const SizedBox(height: 12),
-                          Text(_error!, style: T.secondary(color: GT.danger)),
+                          Text(
+                            _error!,
+                            style: T.secondary(color: const Color(0xFFFF9C9C)),
+                          ),
                         ],
                         const SizedBox(height: 20),
                         Button(
@@ -188,6 +261,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               ? 'Please wait…'
                               : (login ? 'Log in' : 'Create account'),
                           onTap: _submit,
+                          kind: ButtonKind.onBand,
                           busy: _busy,
                           expand: true,
                         ),
@@ -202,6 +276,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   onTap: () => setState(() {
                     _mode = login ? AuthMode.signup : AuthMode.login;
                     _error = null;
+                    _tried = false;
+                    _nameError = _emailError = _passwordError = null;
                   }),
                   child: Text.rich(
                     TextSpan(

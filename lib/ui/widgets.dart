@@ -52,7 +52,8 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-enum ButtonKind { primary, secondary, danger, success, ghost }
+/// onBand: white with band-coloured text, for screens drawn straight on the band (sign in).
+enum ButtonKind { primary, secondary, danger, success, ghost, onBand }
 
 class Button extends StatelessWidget {
   const Button(
@@ -79,6 +80,7 @@ class Button extends StatelessWidget {
     final (bg, fg, border) = switch (kind) {
       ButtonKind.primary => (GT.brand, GT.onBrand, GT.brand),
       ButtonKind.success => (GT.success, Colors.white, GT.success),
+      ButtonKind.onBand => (GT.bandInk, GT.band, GT.bandInk),
       ButtonKind.secondary => (Colors.transparent, GT.brand, GT.brand),
       ButtonKind.danger => (Colors.transparent, GT.danger, GT.danger),
       ButtonKind.ghost => (Colors.transparent, GT.ink2, Colors.transparent),
@@ -503,7 +505,11 @@ class Field extends StatelessWidget {
     this.formatters,
     this.autofocus = false,
     this.capitalization = TextCapitalization.none,
+    this.onBand = false,
   });
+
+  /// Drawn straight on the band (sign in): a light field, light label, readable error.
+  final bool onBand;
   final String? label;
   final TextEditingController controller;
   final String? hint;
@@ -526,11 +532,21 @@ class Field extends StatelessWidget {
       borderRadius: BorderRadius.circular(GT.control),
       borderSide: BorderSide(color: c, width: w),
     );
+    // On the band the error is a lighter red, readable on navy.
+    final danger = onBand ? const Color(0xFFFF9C9C) : GT.danger;
+    final rest = onBand ? Colors.transparent : GT.cardBorder;
+    final focus = onBand ? GT.band.withValues(alpha: 0.35) : GT.brand;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (label != null) ...[
-          Text(label!, style: T.secondary(weight: FontWeight.w600)),
+          Text(
+            label!,
+            style: T.secondary(
+              weight: FontWeight.w600,
+              color: onBand ? GT.bandInk.withValues(alpha: 0.85) : null,
+            ),
+          ),
           const SizedBox(height: 6),
         ],
         TextField(
@@ -546,27 +562,31 @@ class Field extends StatelessWidget {
           inputFormatters: formatters,
           autofocus: autofocus,
           textCapitalization: capitalization,
-          style: T.body(),
-          cursorColor: GT.brand,
+          style: T.body(color: onBand ? GT.band : null),
+          cursorColor: onBand ? GT.band : GT.brand,
           decoration: InputDecoration(
             isDense: true,
             filled: true,
-            fillColor: GT.dark ? const Color(0x0DFFFFFF) : GT.card,
+            fillColor: onBand
+                ? GT.bandInk
+                : (GT.dark ? const Color(0x0DFFFFFF) : GT.card),
             hintText: hint,
-            hintStyle: T.body(color: GT.ink3),
+            hintStyle: T.body(
+              color: onBand ? GT.band.withValues(alpha: 0.4) : GT.ink3,
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 15,
             ),
-            enabledBorder: b(error == null ? GT.cardBorder : GT.danger, 1),
-            focusedBorder: b(error == null ? GT.brand : GT.danger, 2),
-            border: b(GT.cardBorder, 1),
+            enabledBorder: b(error == null ? rest : danger, onBand ? 2 : 1),
+            focusedBorder: b(error == null ? focus : danger, 2),
+            border: b(rest, 1),
             suffixIcon: suffix,
           ),
         ),
         if (error != null) ...[
           const SizedBox(height: 6),
-          Text(error!, style: T.secondary(color: GT.danger)),
+          Text(error!, style: T.secondary(color: danger)),
         ],
       ],
     );

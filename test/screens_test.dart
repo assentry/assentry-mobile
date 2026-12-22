@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/screens/auth/auth_screens.dart';
+import 'package:assentry/ui/widgets.dart';
 import 'package:assentry/ui/template/menu_sheet.dart';
 import 'package:assentry/ui/theme_tiles.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -553,4 +554,44 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'the sign-in form checks each field and says what is wrong under it',
+    (t) async {
+      await small(t);
+      GT.current = Palette.navy;
+      await t.pumpWidget(app(const AuthScreen(mode: AuthMode.login)));
+      await t.pump();
+      final logIn = find.widgetWithText(Button, 'Log in');
+      await t.ensureVisible(logIn);
+      await t.tap(logIn);
+      await t.pump();
+      expect(find.text('Enter your email address.'), findsOneWidget);
+      expect(find.text('Enter your password.'), findsOneWidget);
+      await t.enterText(find.byType(TextField).at(0), 'not-an-email');
+      await t.pump();
+      expect(
+        find.text('Enter a valid email address, like you@example.com.'),
+        findsOneWidget,
+      );
+      await t.enterText(find.byType(TextField).at(0), 'me@example.com');
+      await t.pump();
+      expect(find.textContaining('email address'), findsNothing);
+      expect(find.text('Enter your password.'), findsOneWidget);
+
+      final swap = find.textContaining('Create an account', findRichText: true);
+      await t.ensureVisible(swap);
+      await t.tap(swap);
+      await t.pump();
+      expect(find.text('Enter your password.'), findsNothing);
+      await t.enterText(find.byType(TextField).at(1), 'me@example.com');
+      await t.enterText(find.byType(TextField).at(2), 'short');
+      final create = find.widgetWithText(Button, 'Create account');
+      await t.ensureVisible(create);
+      await t.tap(create);
+      await t.pump();
+      expect(find.text('Use at least 8 characters.'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
 }
