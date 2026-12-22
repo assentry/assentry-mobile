@@ -7,6 +7,7 @@ import 'package:assentry/screens/activity/activity_screen.dart';
 import 'package:assentry/screens/agents/agent_screen.dart';
 import 'package:assentry/screens/agents/agents_screen.dart';
 import 'package:assentry/screens/overview/overview_screen.dart';
+import 'package:assentry/screens/profile/add_detail_sheet.dart';
 import 'package:assentry/screens/profile/profile_screen.dart';
 import 'package:assentry/ui/nav.dart';
 import 'package:assentry/ui/template/app_shell.dart';
@@ -635,4 +636,31 @@ void main() {
     expect(got!.date, isNull);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'Add a detail opens as a bottom sheet with the name ready to type',
+    (t) async {
+      await small(t);
+      await t.pumpWidget(
+        app(
+          Builder(
+            builder: (c) => TextButton(
+              onPressed: () => AddDetailSheet.show(c),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Add a detail'), findsOneWidget);
+      final name = t.widget<TextField>(find.byType(TextField).first);
+      expect(name.focusNode?.hasFocus ?? name.autofocus, isTrue);
+      await t.tap(find.widgetWithText(Button, 'Add'));
+      await t.pump();
+      expect(find.text('Give the detail a name.'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
 }

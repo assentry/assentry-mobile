@@ -17,7 +17,7 @@ import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
-import 'add_detail_screen.dart';
+import 'add_detail_sheet.dart';
 import 'detail_parts.dart';
 import 'value_input.dart';
 
@@ -195,7 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
               leading: Icon(Icons.add_circle_outline_rounded, color: GT.brand),
               title: 'Add a detail',
               titleColor: GT.brand,
-              onTap: () => Nav.open(context, const AddDetailScreen()),
+              onTap: () => AddDetailSheet.show(context),
             ),
           ],
         ),
