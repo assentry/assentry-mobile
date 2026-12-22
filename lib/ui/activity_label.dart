@@ -25,6 +25,8 @@ const _labels = {
   'logged_out_everywhere': ('Signed out everywhere', Icons.logout_rounded),
   'app_session_ended': ('Signed out of the app', Icons.logout_rounded),
   'agent_replaced': ('Agent reconnected', Icons.sync_rounded),
+  'agent_revoked': ('Agent revoked', Icons.block_rounded),
+  'agent_reactivated': ('Agent reactivated', Icons.restart_alt_rounded),
 };
 
 String activityLabel(String action) {

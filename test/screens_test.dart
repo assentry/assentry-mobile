@@ -407,6 +407,48 @@ void main() {
   );
 
   testWidgets(
+    'a revoked agent has a reactivate icon by its name, which asks first',
+    (t) async {
+      GT.current = Palette.navy;
+      Nav.reset();
+      final posted = <String>[];
+      Net.client = MockClient((req) async {
+        if (req.method == 'POST') {
+          posted.add(req.url.path);
+          return http.Response('{"agent": {}, "reconnect": false}', 200);
+        }
+        return http.Response('{"error": "not here"}', 500);
+      });
+      addTearDown(() => Net.client = http.Client());
+      await t.pumpWidget(app(const AgentsScreen()));
+      await t.pump(const Duration(milliseconds: 300));
+
+      // Active agents show revoke; the revoked one shows reactivate instead.
+      expect(find.byTooltip('Revoke agent'), findsWidgets);
+      expect(find.byTooltip('Reactivate agent'), findsOneWidget);
+      final icon = t.widget<Icon>(
+        find.descendant(
+          of: find.byTooltip('Reactivate agent'),
+          matching: find.byType(Icon),
+        ),
+      );
+      expect(icon.icon, Icons.restart_alt_rounded);
+      expect(icon.color, GT.success);
+
+      await t.tap(find.byTooltip('Reactivate agent'));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Reactivate Work assistant with a long name?'),
+        findsOneWidget,
+      );
+      await t.tap(find.text('Reactivate'));
+      await t.pumpAndSettle();
+      expect(posted, ['/agents/a2/reactivate']);
+      await t.pump(const Duration(seconds: 4));
+    },
+  );
+
+  testWidgets(
     'each granted detail ends with a mark for active, expired or revoked',
     (t) async {
       GT.current = Palette.navy;

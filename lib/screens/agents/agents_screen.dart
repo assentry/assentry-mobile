@@ -132,23 +132,29 @@ class _AgentRowState extends State<_AgentRow> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          // Revoking sits right by the agent's name; it asks first.
-                          if (a.active)
-                            IconButton(
-                              tooltip: 'Revoke agent',
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                              constraints: const BoxConstraints(
-                                minWidth: 36,
-                                minHeight: 28,
-                              ),
-                              icon: Icon(
-                                Icons.block_rounded,
-                                size: 22,
-                                color: GT.danger,
-                              ),
-                              onPressed: () => revokeAgent(context, a),
+                          // Right by the agent's name: revoke while it's active,
+                          // reactivate once it's revoked. Both ask first.
+                          IconButton(
+                            tooltip: a.active
+                                ? 'Revoke agent'
+                                : 'Reactivate agent',
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 28,
                             ),
+                            icon: Icon(
+                              a.active
+                                  ? Icons.block_rounded
+                                  : Icons.restart_alt_rounded,
+                              size: 22,
+                              color: a.active ? GT.danger : GT.success,
+                            ),
+                            onPressed: () => a.active
+                                ? revokeAgent(context, a)
+                                : reactivateAgent(context, a),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 2),
@@ -1028,6 +1034,32 @@ class _ProviderRow extends StatelessWidget {
 }
 
 /// Revoke, used on the list and the agent's page.
+/// Brings a revoked agent back: the same connection, so the AI carries on without
+/// connecting again. Its permission stays ended until the person renews it.
+Future<bool> reactivateAgent(BuildContext context, Agent a) async {
+  final ok = await confirmAction(
+    context,
+    title: 'Reactivate ${a.name}?',
+    body: 'It can act for you again with the same connection. Its permission stays ended until you renew it.',
+    action: 'Reactivate',
+    danger: false,
+  );
+  if (!ok) return false;
+  try {
+    final res = await Api.instance.post('/agents/${a.id}/reactivate');
+    await Store.instance.refreshDashboard();
+    Toast.show(
+      res['reconnect'] == true
+          ? '${a.name} reactivated. Connect it again from your AI to use it.'
+          : '${a.name} reactivated',
+    );
+    return true;
+  } on ApiError catch (e) {
+    Toast.show(e.message, error: true);
+    return false;
+  }
+}
+
 Future<bool> revokeAgent(BuildContext context, Agent a) async {
   final ok = await confirmAction(
     context,
