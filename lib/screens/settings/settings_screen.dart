@@ -298,8 +298,6 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             SwitchRow(
               title: 'Email me',
-              subtitle:
-                  'As a last step, to ${Auth.instance.person?.email ?? 'your email'}',
               value: r.email,
               onChanged: (v) => _setReach({'email': v}),
             ),
