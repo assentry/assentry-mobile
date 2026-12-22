@@ -94,7 +94,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
 
 **Header band**
 - Padding: status bar height + 10 at the top, 16 at the sides, 20 at the bottom (or the lead's overlap, see below).
-- Left: on a page opened on top of another, a 40 round back button (white at 12%, white arrow), then 12 to the title. A tab's main page has nothing here: the title starts at the edge.
+- Left: on a page opened on top of another, a 40 round back button (white at 12%, white arrow), then 12 to the mark. Then, on every page, the Assentry mark (the double A only, white, 30 tall), then 12 to the title.
 - Middle: the title (Title style, one line, ellipsis) and the subtitle 2 pt below (Subtitle style, one line, ellipsis). Both are required on every page.
 - Right, 40 round: **the menu button**, a menu icon in a white-at-12% circle. It opens the menu. It is part of the page template, so every page has the same one; no page adds its own or hides it. Optional page actions (also 40 round) sit to its left, 8 apart.
 
@@ -220,7 +220,7 @@ Full-screen header band colour with the grid texture, the Assentry logo at the t
 
 ### Overview (tab 1)
 
-- **Header:** the Assentry logo (the double A mark with "ssentry", white) top left, with the menu button on the same line on the right; under them the title "Overview" (no "Welcome back" and no name) and the subtitle "What your agents are authorised to do". Only the home page has the logo.
+- **Header:** the title "Overview" (no "Welcome back" and no name) and the subtitle "What your agents are authorised to do", with the Assentry mark in front, as on every page.
 - **Lead, "Needs you":** a card showing how many sites are waiting and how many details need attention, each row going straight there. With nothing to do it reads "All set. Nothing needs you right now." with a success tick.
 - **Stats card:** one card split in three (a small tinted icon, the number, the label): Connected agents, Active permissions, Actions logged. Tapping a part opens its tab.
 - **Recent activity:** the latest six entries of every kind (sign-ins included), then "See all activity", which opens Activity on Other activity. Each row shows its icon, the action, the date and time with the site, and its label (allowed or denied, green or red) with a chevron. Tapping a row opens it in place to show what was recorded, as on Other activity.

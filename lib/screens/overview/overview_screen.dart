@@ -36,7 +36,6 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
         return AppPage(
           title: 'Overview',
           subtitle: "What your agents are authorised to do",
-          brand: true,
           controller: scroll,
           onRefresh: s.refreshAll,
           lead: const _NeedsYou(),
