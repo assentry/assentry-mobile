@@ -166,45 +166,17 @@ class _SettingsScreenState extends State<SettingsScreen>
         ],
       );
     }
-    final (subtitle, action) = switch (p.status) {
-      'authorized' || 'provisional' => (
-        'On. Assentry can tell you when an agent is waiting on you.',
-        null,
-      ),
-      'denied' => (
-        'Off. Turn them on in your phone settings so Assentry can reach you.',
-        'Open phone settings',
-      ),
-      _ => (
-        'Let Assentry tell you when an agent is waiting on you.',
-        'Turn on',
-      ),
-    };
     return CardGroup(
       title: 'Notifications',
       children: [
-        RowTile(
+        SwitchRow(
           title: 'Notifications',
-          subtitle: subtitle,
-          trailing: StatusChip(
-            p.allowed ? 'On' : 'Off',
-            tone: p.allowed ? Tone.success : Tone.neutral,
-          ),
-          chevron: false,
+          subtitle: p.status == 'denied' && Settings.instance.notifications
+              ? 'Blocked in your phone settings. Switch on to open them.'
+              : 'When an agent is waiting on you.',
+          value: p.on,
+          onChanged: p.setOn,
         ),
-        if (action != null)
-          RowTile(
-            title: action,
-            titleColor: GT.brand,
-            onTap: () async {
-              if (p.status == 'denied') {
-                await p.openSettings();
-              } else {
-                await p.requestPermission();
-                await p.register();
-              }
-            },
-          ),
       ],
     );
   }

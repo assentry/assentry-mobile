@@ -13,11 +13,15 @@ class Settings extends ChangeNotifier {
   bool haptics = true;
   bool reduceMotion = false;
 
+  /// The person's own switch for notifications on this phone (the phone's permission is separate).
+  bool notifications = true;
+
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     theme = _prefs.getString('theme') ?? 'auto';
     haptics = _prefs.getBool('haptics') ?? true;
     reduceMotion = _prefs.getBool('reduceMotion') ?? false;
+    notifications = _prefs.getBool('notifications') ?? true;
   }
 
   Future<void> setTheme(String id) async {
@@ -29,6 +33,12 @@ class Settings extends ChangeNotifier {
   Future<void> setHaptics(bool on) async {
     haptics = on;
     await _prefs.setBool('haptics', on);
+    notifyListeners();
+  }
+
+  Future<void> setNotifications(bool on) async {
+    notifications = on;
+    await _prefs.setBool('notifications', on);
     notifyListeners();
   }
 

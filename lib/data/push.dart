@@ -37,6 +37,26 @@ class Push extends ChangeNotifier {
 
   bool get allowed => status == 'authorized' || status == 'provisional';
 
+  /// Notifications reach this phone: the phone allows them and the person hasn't switched them off.
+  bool get on => allowed && Settings.instance.notifications;
+
+  /// The Notifications switch. On asks the phone (or opens its settings if it said no before);
+  /// off tells the service to stop sending notifications here.
+  Future<void> setOn(bool value) async {
+    await Settings.instance.setNotifications(value);
+    if (value && !allowed) {
+      if (status == 'denied') {
+        await openSettings();
+        return;
+      }
+      if (await requestPermission()) {
+        await _channel.invokeMethod('register').catchError((_) => null);
+      }
+    }
+    await register();
+    notifyListeners();
+  }
+
   Future<void> start() async {
     if (_started) return;
     _started = true;
@@ -112,7 +132,7 @@ class Push extends ChangeNotifier {
     try {
       await Api.instance.put('/me/device', {
         'platform': Platform.isIOS ? 'ios' : 'android',
-        'pushToken': allowed ? _pushToken : null,
+        'pushToken': on ? _pushToken : null,
         'voipToken': _voipToken,
         if (Platform.isIOS)
           'apnsEnv': _apnsProduction ? 'production' : 'sandbox',

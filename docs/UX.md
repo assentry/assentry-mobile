@@ -277,7 +277,7 @@ Same sections and words as the website's profile:
 ### Settings (from the menu)
 
 - **Haptics** and **Reduce motion:** switches.
-- **Notifications:** on or off, with Turn on or Open phone settings.
+- **Notifications:** a switch. On asks the phone for permission (or opens the phone's settings if notifications are blocked there); off stops Assentry sending notifications to this phone.
 - **Reaching you:** when to notify (an info icon on it explains how Assentry reaches you, and that only Assentry rings), Ring this phone (and after how long), Email me (and after how long).
 - **Quiet hours:** from and to. Nothing urgent and no rings in quiet hours.
 - **Each agent:** Notifies and may ring, Notifies only, or Muted.
