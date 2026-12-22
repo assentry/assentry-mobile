@@ -439,8 +439,9 @@ class _PermissionRowState extends State<PermissionRow> {
     return ConstrainedBox(
       key: key,
       constraints: BoxConstraints(maxHeight: _listMax),
-      child: Scrollbar(
-        controller: scroll,
+      // No scroll bar: the list just scrolls.
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: SingleChildScrollView(
           controller: scroll,
           primary: false,

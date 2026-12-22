@@ -465,6 +465,14 @@ void main() {
     expect(historyBottom, greaterThan(pageBottom - 60));
     await t.drag(history, const Offset(0, -150));
     await t.pumpAndSettle();
+    // It scrolls without a scroll bar.
+    expect(
+      find.descendant(
+        of: find.byType(PermissionRow),
+        matching: find.byType(Scrollbar),
+      ),
+      findsNothing,
+    );
     final inner = t.widget<SingleChildScrollView>(history).controller!;
     expect(inner.offset, greaterThan(0));
     expect(page.offset, 0);
@@ -591,7 +599,11 @@ void main() {
       expect(find.text('HISTORY'), findsNothing);
       expect(find.text('Full name'), findsOneWidget);
       expect(find.text('Email'), findsOneWidget);
-      await t.fling(find.text('GRANTED PERMISSION'), const Offset(300, 0), 1000);
+      await t.fling(
+        find.text('GRANTED PERMISSION'),
+        const Offset(300, 0),
+        1000,
+      );
       await t.pumpAndSettle();
       expect(find.text('HISTORY'), findsOneWidget);
 
