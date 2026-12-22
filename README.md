@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
+    <img alt="Assentry" src=".github/assets/logo-light.png" width="320">
+  </picture>
+</p>
+
 # Assentry mobile app
 
 [MIT licensed](./LICENSE). The [Assentry](https://assentry.io) app for people on their phones. Assentry lets AI agents sign in to websites for a person, with their permission and without their password.
