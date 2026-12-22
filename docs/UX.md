@@ -249,7 +249,8 @@ Same sections and words as the website's profile:
   - Empty state: "No agents connected yet."
 - **Connect an agent:** a full-width primary button fixed at the bottom of the page, above the tabs (it stays put while the list scrolls), that opens a sheet.
   - The sheet's first step is "Your AI": Claude, ChatGPT, Grok, Other. Connected ones are greyed out as "(Already connected)".
-  - Then the steps for that AI, with the Assentry address and a Copy button.
+  - Then, under the list, one line on what to do and how to connect: Claude gets a "Connect with Claude" button (opens Claude with everything filled in); the others get the Assentry address in a box with a copy icon at its end (turns into a green tick once copied), then, for ChatGPT and Grok, a forward arrow that opens their connector page. No Copy or Open buttons.
+  - The sheet fits its content (no fixed tall height, no subtitle under its title) and keeps the same height whichever AI is chosen, sized to the tallest choice, so nothing jumps.
   - Back on the list, the new agent appears by itself once the AI connects.
 - **Agent page** (opened on top, from Active activities): the same permission row; the grant form shows only while the agent has no permission.
 - **Agent page details** (opened on top):

@@ -851,156 +851,158 @@ class _ConnectState extends State<_Connect> {
               (p) => !connected.contains(p),
               orElse: () => 'other',
             );
-        final label = _providerLabels[provider]!;
-        final taken = connected.contains(provider);
-        final oneTap = provider == 'claude';
-        // A fixed height: choosing another AI only changes the actions at the bottom,
-        // so nothing above them moves.
-        final height = (MediaQuery.sizeOf(context).height * 0.85).clamp(
-          0.0,
-          640.0,
-        );
-        final explain = taken
-            ? '$label is already connected. Each AI can be connected once; to connect it again, revoke it first.'
-            : oneTap
-            ? 'It opens Claude with everything filled in. Just review and confirm.'
-            : 'Copy the address, then paste it into $label as a new connector.';
-        return SizedBox(
-          height: height,
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      10,
-                      20,
-                      20 + MediaQuery.paddingOf(context).bottom,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Center(
-                          child: Container(
-                            width: 36,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: GT.rule,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
+        // The bottom part for one AI: a line saying what happens, then how to connect.
+        Widget actions(String p) {
+          final label = _providerLabels[p]!;
+          final taken = connected.contains(p);
+          final explain = taken
+              ? '$label is already connected. Each AI can be connected once; to connect it again, revoke it first.'
+              : p == 'claude'
+              ? 'It opens Claude with everything filled in. Just review and confirm.'
+              : 'Copy the address, then paste it into $label as a new connector.';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(explain, style: T.secondary()),
+              const SizedBox(height: 12),
+              if (taken)
+                const Button(
+                  'Already connected',
+                  icon: Icons.check_rounded,
+                  expand: true,
+                  onTap: null,
+                )
+              else if (p == 'claude')
+                Button(
+                  'Connect with Claude',
+                  icon: Icons.open_in_new_rounded,
+                  expand: true,
+                  onTap: () {
+                    launchUrl(
+                      Uri.parse(_claudeUrl(Config.mcpUrl)),
+                      mode: LaunchMode.externalApplication,
+                    );
+                    Navigator.of(context).pop();
+                    Toast.show(
+                      'Your agent shows up here once Claude connects.',
+                    );
+                  },
+                )
+              else ...[
+                // The address, with its copy icon right at the end of it, then a forward
+                // arrow to open the AI where it's pasted.
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  decoration: BoxDecoration(
+                    color: GT.dark ? const Color(0x0DFFFFFF) : GT.card,
+                    borderRadius: BorderRadius.circular(GT.control),
+                    border: Border.all(color: GT.cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SelectableText(
+                          Config.mcpUrl,
+                          style: T.body().copyWith(
+                            fontFamily: 'Menlo',
+                            fontSize: 13.5,
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Text('Connect an agent', style: T.title()),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Choose your AI, then connect it.',
-                          style: T.secondary(),
+                      ),
+                      IconButton(
+                        tooltip: _copied ? 'Copied' : 'Copy address',
+                        icon: Icon(
+                          _copied ? Icons.check_rounded : Icons.copy_rounded,
+                          size: 20,
+                          color: _copied ? GT.success : GT.brand,
                         ),
-                        const SizedBox(height: 16),
-                        for (final p in _providers) ...[
-                          _ProviderRow(
-                            platform: p,
-                            label: _providerLabels[p]!,
-                            selected: p == provider,
-                            disabled: connected.contains(p),
-                            onTap: () => setState(() {
-                              _chosen = p;
-                              _copied = false;
-                            }),
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: Config.mcpUrl),
+                          );
+                          Haptics.select();
+                          setState(() => _copied = true);
+                        },
+                      ),
+                      // Then straight to where it's pasted, for the AIs that have one.
+                      if (_settingsUrls[p] != null)
+                        IconButton(
+                          tooltip: 'Open $label',
+                          icon: Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 20,
+                            color: GT.brand,
                           ),
-                          const SizedBox(height: 8),
-                        ],
-                        const Spacer(),
-                        const SizedBox(height: 12),
-                        Text(explain, style: T.secondary()),
-                        const SizedBox(height: 12),
-                        if (taken)
-                          const Button(
-                            'Already connected',
-                            icon: Icons.check_rounded,
-                            expand: true,
-                            onTap: null,
-                          )
-                        else if (oneTap)
-                          Button(
-                            'Connect with Claude',
-                            icon: Icons.open_in_new_rounded,
-                            expand: true,
-                            onTap: () {
-                              launchUrl(
-                                Uri.parse(_claudeUrl(Config.mcpUrl)),
-                                mode: LaunchMode.externalApplication,
-                              );
-                              Navigator.of(context).pop();
-                              Toast.show(
-                                'Your agent shows up here once Claude connects.',
-                              );
-                            },
-                          )
-                        else ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: GT.dark
-                                  ? const Color(0x0DFFFFFF)
-                                  : GT.card,
-                              borderRadius: BorderRadius.circular(GT.control),
-                              border: Border.all(color: GT.cardBorder),
-                            ),
-                            child: SelectableText(
-                              Config.mcpUrl,
-                              style: T.body().copyWith(
-                                fontFamily: 'Menlo',
-                                fontSize: 13.5,
-                              ),
-                            ),
+                          onPressed: () => launchUrl(
+                            Uri.parse(_settingsUrls[p]!),
+                            mode: LaunchMode.externalApplication,
                           ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Button(
-                                  _copied ? 'Copied' : 'Copy',
-                                  icon: _copied
-                                      ? Icons.check_rounded
-                                      : Icons.copy_rounded,
-                                  kind: ButtonKind.secondary,
-                                  expand: true,
-                                  onTap: () async {
-                                    await Clipboard.setData(
-                                      ClipboardData(text: Config.mcpUrl),
-                                    );
-                                    Haptics.select();
-                                    setState(() => _copied = true);
-                                  },
-                                ),
-                              ),
-                              if (_settingsUrls[provider] != null) ...[
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Button(
-                                    'Open $label',
-                                    icon: Icons.open_in_new_rounded,
-                                    expand: true,
-                                    onTap: () => launchUrl(
-                                      Uri.parse(_settingsUrls[provider]!),
-                                      mode: LaunchMode.externalApplication,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        }
+
+        return SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              10,
+              20,
+              20 + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: GT.rule,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                Text('Connect an agent', style: T.title()),
+                const SizedBox(height: 16),
+                for (final p in _providers) ...[
+                  _ProviderRow(
+                    platform: p,
+                    label: _providerLabels[p]!,
+                    selected: p == provider,
+                    disabled: connected.contains(p),
+                    onTap: () => setState(() {
+                      _chosen = p;
+                      _copied = false;
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 12),
+                // Every AI's actions are laid out, only the chosen one shown: the
+                // sheet takes the tallest one's height, so choosing another AI
+                // never makes it jump.
+                Stack(
+                  children: [
+                    for (final p in _providers)
+                      Visibility(
+                        visible: p == provider,
+                        maintainSize: true,
+                        maintainAnimation: true,
+                        maintainState: true,
+                        child: actions(p),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         );
