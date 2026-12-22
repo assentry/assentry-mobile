@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../data/settings.dart';
 import '../../data/store.dart';
 import '../../ui/format.dart';
+import '../../ui/log_row.dart';
 import '../../ui/nav.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
@@ -169,22 +170,23 @@ class _ActiveSignInRowState extends State<ActiveSignInRow> {
           child: !_open
               ? const SizedBox(width: double.infinity)
               : Padding(
-                  padding: const EdgeInsets.fromLTRB(68, 0, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(68, 0, 16, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        [
-                          if (si.site.domain != null) si.site.domain!,
-                          'since ${when(si.signedInAt)}',
-                        ].join(' · '),
-                        style: T
-                            .secondary(color: GT.ink3)
-                            .copyWith(fontSize: 12.5),
-                      ),
+                      if (si.site.domain != null)
+                        DetailLine('Site', si.site.domain!),
+                      DetailLine('Agent', si.agent.name),
+                      DetailLine('Signed in', when(si.signedInAt)),
                       const SizedBox(height: 4),
+                      // Flush with the lines above: no button padding pushing it in or down.
                       TextButton.icon(
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 36),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          alignment: Alignment.centerLeft,
+                        ),
                         onPressed: _ending ? null : _end,
                         icon: Icon(
                           Icons.power_settings_new_rounded,

@@ -101,27 +101,7 @@ class _LogRowState extends State<LogRow> {
                         l,
                         Store.instance.profile?.labelFor,
                       ))
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 92,
-                                child: Text(
-                                  k,
-                                  style: T.secondary(color: GT.ink3),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  v,
-                                  style: T.secondary(color: GT.ink),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        DetailLine(k, v),
                     ],
                   ),
                 ),
@@ -129,6 +109,30 @@ class _LogRowState extends State<LogRow> {
       ],
     );
   }
+}
+
+/// One line of an opened row: the name in a fixed column, the value beside it, so every
+/// opened row on every list lines up the same way.
+class DetailLine extends StatelessWidget {
+  const DetailLine(this.name, this.value, {super.key});
+  final String name;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 92,
+          child: Text(name, style: T.secondary(color: GT.ink3)),
+        ),
+        Expanded(
+          child: Text(value, style: T.secondary(color: GT.ink)),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The rest of what was recorded for one entry, as (name, value) lines; only the ones it has.
