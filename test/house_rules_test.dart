@@ -103,8 +103,9 @@ void main() {
         root,
       ).listSync(recursive: true).whereType<File>()) {
         if (!RegExp(r'\.(dart|swift|kt|plist|xml|entitlements)$')
-            .hasMatch(f.path))
+            .hasMatch(f.path)) {
           continue;
+        }
         final text = f.readAsStringSync().toLowerCase();
         for (final word in ['callkit', 'pushkit', 'voip', 'pkpushregistry']) {
           expect(
