@@ -378,7 +378,7 @@ void main() {
     },
   );
 
-  testWidgets('tapping a detail edits it in place, keyboard up, and Cancel closes it', (t) async {
+  testWidgets('tapping a detail puts the cursor where its value is, and tapping away closes it', (t) async {
     GT.current = Palette.navy;
     Nav.reset();
     await t.pumpWidget(app(const ProfileScreen()));
@@ -390,8 +390,10 @@ void main() {
     final field = find.byType(EditableText);
     expect(field, findsOneWidget);
     expect(t.widget<EditableText>(field).focusNode.hasFocus, isTrue);
-    expect(find.text('Save'), findsOneWidget);
-    await t.tap(find.text('Cancel'));
+    expect(find.text('Save'), findsNothing);
+    expect(find.text('Cancel'), findsNothing);
+    // Nothing changed, so tapping away just closes it.
+    await t.tapAt(const Offset(5, 300));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byType(EditableText), findsNothing);
     expect(t.takeException(), isNull);

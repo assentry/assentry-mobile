@@ -60,214 +60,129 @@ Future<void> Function()? saveOp(
   return null;
 }
 
-/// Files upload straight away (they can't wait for Save), as on the website.
-class FileCell extends StatefulWidget {
-  const FileCell({super.key, required this.field, required this.value});
-  final FieldDescription field;
-  final Map<String, dynamic>? value;
-  @override
-  State<FileCell> createState() => FileCellState();
+/// File details: upload, download and remove happen at once (they can't wait), as on the website.
+/// Each returns quietly when the person backs out, and throws ApiError when the service says no.
+Future<bool> uploadFile(FieldDescription field) async {
+  final rules = field.file;
+  final exts = <String>{
+    for (final t in rules?.contentTypes ?? const <String>[])
+      ...switch (t) {
+        'image/jpeg' => ['jpg', 'jpeg'],
+        'image/png' => ['png'],
+        'image/webp' => ['webp'],
+        'application/pdf' => ['pdf'],
+        'application/msword' => ['doc'],
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' =>
+          ['docx'],
+        'text/plain' => ['txt'],
+        _ => <String>[],
+      },
+  }.toList();
+  final picked = await FilePicker.pickFiles(
+    type: exts.isEmpty ? FileType.any : FileType.custom,
+    allowedExtensions: exts.isEmpty ? null : exts,
+  );
+  final file = picked.firstOrNull;
+  if (file == null) return false;
+  final bytes = await file.readAsBytes();
+  final start = await Api.instance.post('/me/files', {
+    'fieldKey': field.key,
+    'filename': file.name,
+    'contentType': _contentType(file.name),
+    'size': bytes.length,
+  });
+  await Api.instance.upload(
+    Map<String, dynamic>.from(start['upload'] as Map),
+    bytes,
+  );
+  await Api.instance.post('/me/files/${start['fileId']}/complete');
+  await Store.instance.refreshProfile();
+  return true;
 }
 
-class FileCellState extends State<FileCell> {
-  bool _busy = false;
-  String? _status;
-  bool _ok = true;
+String _contentType(String name) {
+  final ext = name.split('.').last.toLowerCase();
+  return const {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+        'pdf': 'application/pdf',
+        'doc': 'application/msword',
+        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'txt': 'text/plain',
+      }[ext] ??
+      'application/octet-stream';
+}
 
-  Future<void> _run(Future<void> Function() fn, String done) async {
-    setState(() {
-      _busy = true;
-      _status = null;
-    });
-    try {
-      await fn();
-      _ok = true;
-      _status = done;
-      await Store.instance.refreshProfile();
-    } on ApiError catch (e) {
-      _ok = false;
-      _status = e.message;
-    } catch (_) {
-      _ok = false;
-      _status = "Couldn't save.";
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _upload() async {
-    final rules = widget.field.file;
-    final exts = <String>{
-      for (final t in rules?.contentTypes ?? const <String>[])
-        ...switch (t) {
-          'image/jpeg' => ['jpg', 'jpeg'],
-          'image/png' => ['png'],
-          'image/webp' => ['webp'],
-          'application/pdf' => ['pdf'],
-          'application/msword' => ['doc'],
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document' =>
-            ['docx'],
-          'text/plain' => ['txt'],
-          _ => <String>[],
-        },
-    }.toList();
-    final picked = await FilePicker.pickFiles(
-      type: exts.isEmpty ? FileType.any : FileType.custom,
-      allowedExtensions: exts.isEmpty ? null : exts,
-    );
-    final file = picked.firstOrNull;
-    if (file == null) return;
-    final type = _contentType(file.name);
-    await _run(() async {
-      final bytes = await file.readAsBytes();
-      final start = await Api.instance.post('/me/files', {
-        'fieldKey': widget.field.key,
-        'filename': file.name,
-        'contentType': type,
-        'size': bytes.length,
-      });
-      await Api.instance.upload(
-        Map<String, dynamic>.from(start['upload'] as Map),
-        bytes,
-      );
-      await Api.instance.post('/me/files/${start['fileId']}/complete');
-    }, 'Uploaded.');
-  }
-
-  static String _contentType(String name) {
-    final ext = name.split('.').last.toLowerCase();
-    return const {
-          'jpg': 'image/jpeg',
-          'jpeg': 'image/jpeg',
-          'png': 'image/png',
-          'webp': 'image/webp',
-          'pdf': 'application/pdf',
-          'doc': 'application/msword',
-          'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'txt': 'text/plain',
-        }[ext] ??
-        'application/octet-stream';
-  }
-
-  /// "Download": saves a copy and opens the share sheet, where Save to Files and other apps are.
-  Future<void> _download(BuildContext context) async {
-    final v = widget.value!;
-    try {
-      final bytes = await Api.instance.bytes('/me/files/${v['fileId']}');
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/${v['filename']}');
-      await file.writeAsBytes(bytes);
-      if (!context.mounted) return;
-      final box = context.findRenderObject() as RenderBox?;
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path, mimeType: '${v['contentType']}')],
-          sharePositionOrigin: box == null
-              ? null
-              : box.localToGlobal(Offset.zero) & box.size,
-        ),
-      );
-    } on ApiError catch (e) {
-      Toast.show(e.message, error: true);
-    } on PlatformException {
-      Toast.show("Couldn't open it.", error: true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final v = widget.value;
-    final rules = widget.field.file;
-    return CardBox(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (v != null) ...[
-            Row(
-              children: [
-                Icon(Icons.insert_drive_file_outlined, color: GT.brand),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${v['filename']}', style: T.rowTitle()),
-                      Text(
-                        formatSize((v['size'] as num?)?.toInt() ?? 0),
-                        style: T.secondary(),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Builder(
-                  builder: (c) => Button(
-                    'Download',
-                    small: true,
-                    kind: ButtonKind.secondary,
-                    icon: Icons.download_rounded,
-                    onTap: () => _download(c),
-                  ),
-                ),
-                Button(
-                  'Remove',
-                  small: true,
-                  kind: ButtonKind.danger,
-                  icon: Icons.delete_outline_rounded,
-                  onTap: _busy
-                      ? null
-                      : () async {
-                          final ok = await confirmAction(
-                            context,
-                            title: 'Remove this file?',
-                            body: '${v['filename']} is deleted.',
-                            action: 'Remove',
-                          );
-                          if (ok) {
-                            await _run(
-                              () => Api.instance.del(
-                                '/me/profile/values/${Api.enc(widget.field.key)}',
-                              ),
-                              'Removed.',
-                            );
-                          }
-                        },
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ] else ...[
-            Text('No file yet', style: T.body(color: GT.ink2)),
-            const SizedBox(height: 12),
-          ],
-          Button(
-            _busy ? 'Uploading…' : (v != null ? 'Replace' : 'Upload'),
-            icon: Icons.upload_file_rounded,
-            busy: _busy,
-            expand: true,
-            onTap: _upload,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '${(rules?.contentTypes ?? const []).map(shortType).join(', ')} · up to ${formatSize(rules?.maxBytes ?? 10 * 1024 * 1024)}',
-            style: T.secondary(color: GT.ink3),
-          ),
-          if (_status != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _status!,
-              style: T.secondary(color: _ok ? GT.ink2 : GT.danger),
-            ),
-          ],
-        ],
+/// "Download": saves a copy and opens the share sheet, where Save to Files and other apps are.
+Future<void> downloadFile(BuildContext context, Map<String, dynamic> v) async {
+  try {
+    final bytes = await Api.instance.bytes('/me/files/${v['fileId']}');
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/${v['filename']}');
+    await file.writeAsBytes(bytes);
+    if (!context.mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: '${v['contentType']}')],
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
+  } on ApiError catch (e) {
+    Toast.show(e.message, error: true);
+  } on PlatformException {
+    Toast.show("Couldn't open it.", error: true);
+  }
+}
+
+/// The small sheet a file detail opens: upload or replace, download, remove.
+Future<void> fileActions(
+  BuildContext context,
+  FieldDescription field,
+  Map<String, dynamic>? v,
+) async {
+  final rules = field.file;
+  final choice = await pickOne<String>(
+    context,
+    title: field.label,
+    options: [
+      PickOption(
+        'upload',
+        v == null ? 'Upload a file' : 'Replace',
+        subtitle:
+            '${(rules?.contentTypes ?? const []).map(shortType).join(', ')} · up to ${formatSize(rules?.maxBytes ?? 10 * 1024 * 1024)}',
+      ),
+      if (v != null) PickOption('download', 'Download ${v['filename']}'),
+      if (v != null) const PickOption('remove', 'Remove file'),
+    ],
+  );
+  if (choice == null || !context.mounted) return;
+  try {
+    switch (choice) {
+      case 'upload':
+        if (await uploadFile(field)) Toast.show('Uploaded');
+      case 'download':
+        await downloadFile(context, v!);
+      case 'remove':
+        final ok = await confirmAction(
+          context,
+          title: 'Remove this file?',
+          body: '${v!['filename']} is deleted.',
+          action: 'Remove',
+        );
+        if (!ok) return;
+        await Api.instance.del('/me/profile/values/${Api.enc(field.key)}');
+        await Store.instance.refreshProfile();
+        Toast.show('Removed');
+    }
+  } on ApiError catch (e) {
+    Toast.show(e.message, error: true);
+  } catch (_) {
+    Toast.show("Couldn't save.", error: true);
   }
 }
 

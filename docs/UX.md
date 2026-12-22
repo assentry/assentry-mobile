@@ -228,7 +228,7 @@ Same sections and words as the website's profile:
 - **Requested by sites:** details a site asked for, with the site and "required".
 - **Your own data:** the person's own details, then Add a detail (name, type, options for a choice).
 - **Setting row:** "Let my agent fill in missing details without asking".
-- Tapping a row opens it right there (one at a time): the input for its type with the keyboard up, then Cancel and Save. Save does what the website's "Save your data" does for that row; emptying a value deletes it. Files upload at once (Done closes them); Download opens the share sheet. An unverified email shows its code step. Your own details have a remove button by their name. "Fill it in" and a suggestion open the detail and scroll to it.
+- Tapping a typed detail (text, email, link, number, phone, address) puts the cursor right where its value or "Not set" is: no box, no background, no buttons. It saves when you tap away or press return; emptying it deletes the value. An address shows its parts as plain lines, then the country. Dates, choices, countries and yes/no open their picker and save the choice. Files open a small sheet: Upload or Replace, Download (share sheet), Remove. An unverified email has a Verify link that opens the code step. Your own details can be removed with the bin by their name while editing, or by a long press. "Fill it in" and a suggestion open the detail and scroll to it.
 
 ### Agents (tab 3)
 
