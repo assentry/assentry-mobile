@@ -32,7 +32,6 @@ class AgentScreen extends StatelessWidget {
           return const AppPage(
             title: 'Agent',
             subtitle: 'Not found',
-            showMenu: false,
             slivers: [
               Box(
                 Notice(
@@ -51,7 +50,6 @@ class AgentScreen extends StatelessWidget {
           title: agent.name,
           subtitle:
               '${agent.platformLabel} · connected ${day(agent.createdAt)}${agent.revokedAt != null ? ' · revoked ${day(agent.revokedAt!)}' : ''}',
-          showMenu: false,
           onRefresh: Store.instance.refreshDashboard,
           slivers: [
             Box(

@@ -96,7 +96,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
 - Padding: status bar height + 10 at the top, 16 at the sides, 20 at the bottom (or the lead's overlap, see below).
 - Left: on a page opened on top of another, a 40 round back button (white at 12%, white arrow), then 12 to the title. A tab's main page has nothing here: the title starts at the edge.
 - Middle: the title (Title style, one line, ellipsis) and the subtitle 2 pt below (Subtitle style, one line, ellipsis). Both are required on every page.
-- Right, 40 round: **the menu button**, a menu icon in a white-at-12% circle. It opens the menu. Optional page actions (also 40 round) sit to its left, 8 apart.
+- Right, 40 round: **the menu button**, a menu icon in a white-at-12% circle. It opens the menu. It is part of the page template, so every page has the same one; no page adds its own or hides it. Optional page actions (also 40 round) sit to its left, 8 apart.
 
 **Lead (optional):** a card or control that straddles the band's bottom edge, half on the band, half on the page, for the one thing that matters most on that page: Overview's "Needs you", Activity's two tabs. It stays put while the content scrolls beneath it.
 

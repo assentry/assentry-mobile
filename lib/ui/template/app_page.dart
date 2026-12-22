@@ -27,7 +27,6 @@ class AppPage extends StatelessWidget {
     this.bottomBar,
     this.controller,
     this.onRefresh,
-    this.showMenu = true,
   });
 
   /// Every page has a title and a subtitle. Both are required so no screen ships without them.
@@ -41,7 +40,6 @@ class AppPage extends StatelessWidget {
   final Widget? bottomBar;
   final ScrollController? controller;
   final Future<void> Function()? onRefresh;
-  final bool showMenu;
 
   static Future<R?> open<R>(BuildContext context, Widget page, {String? id}) =>
       Nav.open<R>(context, page, id: id);
@@ -88,12 +86,7 @@ class AppPage extends StatelessWidget {
           behavior: HitTestBehavior.translucent,
           child: Column(
             children: [
-              _Header(
-                title: title,
-                subtitle: subtitle,
-                actions: actions,
-                showMenu: showMenu,
-              ),
+              _Header(title: title, subtitle: subtitle, actions: actions),
               if (lead != null)
                 // The lead straddles the band's lower edge: its top half sits on band colour.
                 Stack(
@@ -136,12 +129,10 @@ class _Header extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.actions,
-    required this.showMenu,
   });
   final String title;
   final String subtitle;
   final List<Widget> actions;
-  final bool showMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -193,14 +184,13 @@ class _Header extends StatelessWidget {
                   ),
                 ),
                 for (final a in actions) ...[const SizedBox(width: 8), a],
-                if (showMenu) ...[
-                  const SizedBox(width: 8),
-                  RoundIcon(
-                    icon: Icons.menu_rounded,
-                    label: 'Menu',
-                    onTap: () => MenuSheet.show(context),
-                  ),
-                ],
+                // The one menu button, on every page: pages can't remove or add their own.
+                const SizedBox(width: 8),
+                RoundIcon(
+                  icon: Icons.menu_rounded,
+                  label: 'Menu',
+                  onTap: () => MenuSheet.show(context),
+                ),
               ],
             ),
           ),

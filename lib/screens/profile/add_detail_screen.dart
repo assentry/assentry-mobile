@@ -60,7 +60,6 @@ class _AddDetailScreenState extends State<AddDetailScreen> {
     return AppPage(
       title: 'Add a detail',
       subtitle: "For you; sites don't receive it",
-      showMenu: false,
       bottomBar: Button(
         _busy ? 'Adding…' : 'Add',
         icon: Icons.add_rounded,

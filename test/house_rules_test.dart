@@ -74,4 +74,25 @@ void main() {
       );
     }
   });
+
+  test('only the page template draws the menu button', () {
+    for (final f in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart') || f.path.endsWith('app_page.dart')) {
+        continue;
+      }
+      final text = f.readAsStringSync();
+      expect(
+        text.contains('Icons.menu_rounded'),
+        isFalse,
+        reason: '${f.path} draws its own menu button',
+      );
+      expect(
+        text.contains('showMenu'),
+        isFalse,
+        reason: '${f.path} turns the menu button off',
+      );
+    }
+  });
 }

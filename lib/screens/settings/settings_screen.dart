@@ -81,7 +81,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       builder: (context, _) => AppPage(
         title: 'Settings',
         subtitle: 'This phone, and how Assentry reaches you',
-        showMenu: false,
         onRefresh: _loadReach,
         slivers: [
           Box(
