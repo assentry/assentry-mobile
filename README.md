@@ -30,7 +30,7 @@ Sometimes an agent can't go on until you act: allowing a new site, approving a s
   - quiet hours;
   - which agents may ring you;
   - muting any agent.
-- **Limits:** each agent can ring you only a few times a day, and every ring shows in Activity.
+- **How often it rings:** a minute after something starts waiting, then every 1, 2, 3 or 5 minutes (your choice, every 3 by default) until 10 minutes have passed or you answer. Every ring shows in Activity.
 - **No number to share.** The app reaches you through your Assentry account, so nobody can ring you just by knowing an address, and sites can't use it to link you between them.
 
 ## Design
