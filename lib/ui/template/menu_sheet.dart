@@ -191,6 +191,14 @@ class _Menu extends StatelessWidget {
                                   Nav.goTab(Nav.profile);
                                 },
                               ),
+                              RowTile(
+                                title: 'Settings',
+                                leading: Icon(
+                                  Icons.tune_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () => go(const SettingsScreen()),
+                              ),
                               // The same switch as in Settings.
                               if (Platform.isIOS)
                                 ListenableBuilder(
@@ -212,14 +220,6 @@ class _Menu extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              RowTile(
-                                title: 'Settings',
-                                leading: Icon(
-                                  Icons.tune_rounded,
-                                  color: GT.brand,
-                                ),
-                                onTap: () => go(const SettingsScreen()),
-                              ),
                             ],
                           ),
                           CardGroup(
