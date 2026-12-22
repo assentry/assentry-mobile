@@ -207,9 +207,9 @@ The app has exactly what the people's side of the website has. Nothing on the de
 
 Full-screen header band colour with the grid texture, the Assentry logo at the top, and white cards for the forms.
 
-- **Welcome:** the Assentry logo (the mark with "ssentry", in white), "Open source delegated sign-in for AI agents", then Log in (primary) and Create an account (secondary).
+- **First screen is the form:** no welcome page and no back arrow. The Assentry logo (the mark with "ssentry", in white) sits above the card, all centred.
 - **Brand files:** `assets/brand/mark.png` (the double A) and `assets/brand/wordmark.png`, cut out from the owner's logo files so the app can colour them for any theme. The app icon is the mark in white on the band navy.
-- **Log in:** a card with just the heading "Welcome back", email, password with show/hide, and Log in. No mode switch and no extra sentence. Under the card: "New to Assentry? Create an account".
+- **Log in:** a card with just the heading "Welcome back", email, password with show/hide, and Log in. No mode switch and no extra sentence. Under the card: "New to Assentry? Create an account", then the Privacy and Terms links.
 - **Create an account:** the heading "Create your account", name, email, password with show/hide (hint "At least 8 characters"), Create account. Under the card: "Already have an account? Log in", then the Privacy and Terms links.
 - Email is verified later, from the Email detail in Profile, as on the website.
 

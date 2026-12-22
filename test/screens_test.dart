@@ -536,14 +536,17 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Sign up'), findsNothing);
     expect(find.text('Name'), findsNothing);
-    expect(find.text('Privacy'), findsNothing);
+    expect(find.byTooltip('Back'), findsNothing);
     await t.tap(find.textContaining('Create an account', findRichText: true));
     await t.pump();
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.text('Name'), findsOneWidget);
     expect(find.text('At least 8 characters'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
-    final back = find.textContaining('Already have an account', findRichText: true);
+    final back = find.textContaining(
+      'Already have an account',
+      findRichText: true,
+    );
     await t.ensureVisible(back);
     await t.tap(back);
     await t.pump();

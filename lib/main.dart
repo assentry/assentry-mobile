@@ -127,7 +127,7 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
         initialEntries: [OverlayEntry(builder: (_) => child!)],
       ),
       home: _personId == null
-          ? const WelcomeScreen()
+          ? const AuthScreen(mode: AuthMode.login)
           : AppShell(
               key: ValueKey(_personId),
               tabs: const [
