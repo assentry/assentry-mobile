@@ -219,6 +219,30 @@ class _RequestScreenState extends State<RequestScreen> {
                               .body(color: GT.bandInk.withValues(alpha: 0.8))
                               .copyWith(fontSize: 17),
                         ),
+                        if (view?.domain case final d?) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 14,
+                                color: GT.bandInk.withValues(alpha: 0.6),
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  d,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: T.secondary(
+                                    color: GT.bandInk.withValues(alpha: 0.6),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (view?.extra != null) ...[
                           const SizedBox(height: 14),
                           Container(
@@ -302,6 +326,7 @@ class _RequestScreenState extends State<RequestScreen> {
         return _View(
           who: row.agent?.name ?? 'Your agent',
           what: 'wants to sign in to ${row.site.name}',
+          domain: row.site.domain,
           extra: row.asksFor.isEmpty
               ? null
               : 'Asks for: ${row.asksFor.map((f) => f.label).join(', ')}',
@@ -354,6 +379,7 @@ class _RequestScreenState extends State<RequestScreen> {
         return switch (r.action) {
           'share' => _View(
             who: r.site.name,
+            domain: r.site.domain,
             what: 'asks for your ${r.label}',
             yes: 'Share',
             yesIcon: Icons.ios_share_rounded,
@@ -366,6 +392,7 @@ class _RequestScreenState extends State<RequestScreen> {
           ),
           'approve' => _View(
             who: r.site.name,
+            domain: r.site.domain,
             what: 'asks for your ${r.label}',
             yes: 'Approve',
             no: 'Dismiss',
@@ -380,6 +407,7 @@ class _RequestScreenState extends State<RequestScreen> {
           ),
           _ => _View(
             who: r.site.name,
+            domain: r.site.domain,
             what: 'asks for your ${r.label}',
             yes: 'Fill in',
             yesIcon: Icons.edit_rounded,
@@ -426,6 +454,7 @@ class _View {
     required this.onYes,
     required this.onNo,
     this.extra,
+    this.domain,
     this.yesIcon = Icons.check_rounded,
   });
 
@@ -437,6 +466,9 @@ class _View {
 
   /// Only what's needed to decide: the details a site asks for, or the suggested value.
   final String? extra;
+
+  /// The site's web address, so the person can see exactly which site it is.
+  final String? domain;
   final String yes;
   final String no;
   final IconData yesIcon;
