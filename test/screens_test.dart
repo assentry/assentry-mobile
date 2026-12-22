@@ -460,8 +460,9 @@ void main() {
     // agent starts) and no further.
     final pageBottom = t.getBottomLeft(find.byType(ListView)).dy;
     final historyBottom = t.getBottomLeft(history).dy;
-    expect(historyBottom, lessThanOrEqualTo(pageBottom));
-    expect(historyBottom, greaterThan(pageBottom - 20));
+    // It stops above the panel dots, which sit just above the button.
+    expect(historyBottom, lessThanOrEqualTo(pageBottom - 31));
+    expect(historyBottom, greaterThan(pageBottom - 60));
     await t.drag(history, const Offset(0, -150));
     await t.pumpAndSettle();
     final inner = t.widget<SingleChildScrollView>(history).controller!;
@@ -581,6 +582,18 @@ void main() {
       expect(find.text('HISTORY'), findsOneWidget);
       expect(find.text('Permission updated'), findsOneWidget);
       expect(find.text('Permission granted'), findsOneWidget);
+
+      // Swiping the history shows what the permission grants, by name.
+      expect(find.text('GRANTED PERMISSION'), findsNothing);
+      await t.fling(find.text('HISTORY'), const Offset(-300, 0), 1000);
+      await t.pumpAndSettle();
+      expect(find.text('GRANTED PERMISSION'), findsOneWidget);
+      expect(find.text('HISTORY'), findsNothing);
+      expect(find.text('Full name'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
+      await t.fling(find.text('GRANTED PERMISSION'), const Offset(300, 0), 1000);
+      await t.pumpAndSettle();
+      expect(find.text('HISTORY'), findsOneWidget);
 
       // Its menu: Update permission and Revoke permission.
       await t.tap(find.byTooltip('Edit permission'));

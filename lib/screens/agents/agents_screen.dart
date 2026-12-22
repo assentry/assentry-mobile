@@ -16,6 +16,7 @@ import '../../ui/scroll_to_top.dart';
 import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
 import '../../ui/toast.dart';
+import '../../ui/swipe_panels.dart';
 import '../../ui/widgets.dart';
 import 'agent_screen.dart';
 
@@ -275,29 +276,35 @@ class _PermissionRowState extends State<PermissionRow> {
   bool _open = false;
   Future<List<AuditLog>>? _history;
 
-  /// The history scrolls in its own box, so a long one doesn't move the page.
+  /// The history and the granted details each scroll in their own box, so a long
+  /// list doesn't move the page.
   final _historyScroll = ScrollController();
+  final _grantedScroll = ScrollController();
   final _historyBox = GlobalKey();
+  final _grantedBox = GlobalKey();
 
-  /// How tall the history may grow: down to where the page's scrolling area ends,
-  /// which is the top of the Connect an agent button. Measured once it's on screen.
-  double _historyMax = 240;
+  /// How tall a list may grow: down to where the page's scrolling area ends (the top
+  /// of the Connect an agent button), less the dots under the panels. Measured once
+  /// it's on screen.
+  double _listMax = 240;
+  static const _dots = 31.0;
 
-  void _measureHistory() {
+  void _measure(GlobalKey key) {
     if (!mounted) return;
-    final box = _historyBox.currentContext?.findRenderObject() as RenderBox?;
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
     final page =
         Scrollable.maybeOf(context)?.context.findRenderObject() as RenderBox?;
     if (box == null || page == null || !box.attached || !page.attached) return;
     final top = box.localToGlobal(Offset.zero).dy;
     final bottom = page.localToGlobal(Offset(0, page.size.height)).dy;
-    final room = (bottom - top - 8).clamp(160.0, double.infinity);
-    if ((room - _historyMax).abs() > 1) setState(() => _historyMax = room);
+    final room = (bottom - top - _dots - 8).clamp(160.0, double.infinity);
+    if ((room - _listMax).abs() > 1) setState(() => _listMax = room);
   }
 
   @override
   void dispose() {
     _historyScroll.dispose();
+    _grantedScroll.dispose();
     super.dispose();
   }
 
@@ -396,74 +403,13 @@ class _PermissionRowState extends State<PermissionRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 12),
-                      Text('HISTORY', style: T.label()),
-                      const SizedBox(height: 6),
-                      FutureBuilder<List<AuditLog>>(
-                        future: _history,
-                        builder: (context, snap) {
-                          if (snap.hasError) {
-                            return Text(
-                              "Couldn't load its history. Pull to refresh.",
-                              style: T.secondary(color: GT.ink3),
-                            );
-                          }
-                          final logs = snap.data;
-                          if (logs == null) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            );
-                          }
-                          // Only the history scrolls: a short one takes its own
-                          // height, a long one grows down to the Connect an agent
-                          // button and then scrolls inside.
-                          WidgetsBinding.instance.addPostFrameCallback(
-                            (_) => _measureHistory(),
-                          );
-                          return ConstrainedBox(
-                            key: _historyBox,
-                            constraints: BoxConstraints(maxHeight: _historyMax),
-                            child: Scrollbar(
-                              controller: _historyScroll,
-                              child: SingleChildScrollView(
-                                controller: _historyScroll,
-                                primary: false,
-                                physics: const ClampingScrollPhysics(),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Expiring isn't an action anyone takes, so it isn't
-                                    // logged; it still belongs in the history.
-                                    if (status == 'Expired')
-                                      _HistoryLine(
-                                        icon: Icons.timer_off_outlined,
-                                        title: 'Permission expired',
-                                        detail: when(g.expiresAt),
-                                      ),
-                                    for (final l in logs)
-                                      _HistoryLine(
-                                        icon: activityIcon(l.action),
-                                        title: historyTitle(l),
-                                        detail: historyDetail(l),
-                                        denied: l.result != 'allowed',
-                                      ),
-                                    if (logs.isEmpty && status != 'Expired')
-                                      Text(
-                                        'Nothing logged yet.',
-                                        style: T.secondary(color: GT.ink3),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                      // Swiped sideways: what happened to it, and what it grants.
+                      SwipePanels(
+                        labels: const ['History', 'Granted permission'],
+                        pages: [
+                          _panel('HISTORY', _historyList(g, status)),
+                          _panel('GRANTED PERMISSION', _grantedList(g)),
+                        ],
                       ),
                     ],
                   ),
@@ -472,6 +418,111 @@ class _PermissionRowState extends State<PermissionRow> {
       ],
     );
   }
+
+  /// A panel's title over its list, filling the card's width.
+  Widget _panel(String title, Widget list) => SizedBox(
+    width: double.infinity,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: T.label()),
+        const SizedBox(height: 6),
+        list,
+      ],
+    ),
+  );
+
+  /// Only the list scrolls: a short one takes its own height, a long one grows down
+  /// to the Connect an agent button (leaving room for the dots) and then scrolls inside.
+  Widget _ownScroll(GlobalKey key, ScrollController scroll, List<Widget> rows) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure(key));
+    return ConstrainedBox(
+      key: key,
+      constraints: BoxConstraints(maxHeight: _listMax),
+      child: Scrollbar(
+        controller: scroll,
+        child: SingleChildScrollView(
+          controller: scroll,
+          primary: false,
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: rows,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The details this permission lets the agent share, by name.
+  Widget _grantedList(Grant g) {
+    final profile = Store.instance.profile;
+    String label(String key) =>
+        profile?.labelFor(key) ?? Store.instance.labelOf(key);
+    if (g.consentedFields.isEmpty) {
+      return Text(
+        'No details: it signs in without sharing any.',
+        style: T.secondary(color: GT.ink3),
+      );
+    }
+    return _ownScroll(_grantedBox, _grantedScroll, [
+      for (final key in g.consentedFields)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              Icon(Icons.check_rounded, size: 16, color: GT.success),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(label(key), style: T.secondary(color: GT.ink)),
+              ),
+            ],
+          ),
+        ),
+    ]);
+  }
+
+  Widget _historyList(Grant g, String status) => FutureBuilder<List<AuditLog>>(
+    future: _history,
+    builder: (context, snap) {
+      if (snap.hasError) {
+        return Text(
+          "Couldn't load its history. Pull to refresh.",
+          style: T.secondary(color: GT.ink3),
+        );
+      }
+      final logs = snap.data;
+      if (logs == null) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        );
+      }
+      return _ownScroll(_historyBox, _historyScroll, [
+        // Expiring isn't an action anyone takes, so it isn't
+        // logged; it still belongs in the history.
+        if (status == 'Expired')
+          _HistoryLine(
+            icon: Icons.timer_off_outlined,
+            title: 'Permission expired',
+            detail: when(g.expiresAt),
+          ),
+        for (final l in logs)
+          _HistoryLine(
+            icon: activityIcon(l.action),
+            title: historyTitle(l),
+            detail: historyDetail(l),
+            denied: l.result != 'allowed',
+          ),
+        if (logs.isEmpty && status != 'Expired')
+          Text('Nothing logged yet.', style: T.secondary(color: GT.ink3)),
+      ]);
+    },
+  );
 }
 
 /// The pencil at the end of the permission's line ("Edit permission"): a menu dropping
