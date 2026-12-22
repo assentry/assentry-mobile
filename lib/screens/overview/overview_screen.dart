@@ -188,7 +188,7 @@ class _NeedsYou extends StatelessWidget {
         final rows = <Widget>[
           if (n.sites > 0)
             _NeedRow(
-              icon: Icons.login_rounded,
+              icon: Icons.hourglass_top_rounded,
               text: n.sites == 1
                   ? '1 site is waiting for you'
                   : '${n.sites} sites are waiting for you',
