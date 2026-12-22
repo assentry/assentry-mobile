@@ -212,7 +212,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   // ---- Reaching you ----
 
   static const _notifyChoices = [1, 2, 5, 10];
-  static const _urgentChoices = [5, 10, 15, 30, 60];
   static const _ringChoices = [10, 20, 30, 60];
   static const _emailChoices = [30, 60, 120, 240];
 
@@ -287,22 +286,25 @@ class _SettingsScreenState extends State<SettingsScreen>
             RowTile(
               title: 'Notify me',
               subtitle: 'After ${_mins(r.notifyAfter)}',
+              trailing: Tooltip(
+                message: 'When an agent is waiting on you, Assentry reaches you step by step, using these rules. Nobody can ring you on demand, not even your agents: only Assentry does, and only for something really waiting.',
+                triggerMode: TooltipTriggerMode.tap,
+                showDuration: const Duration(seconds: 8),
+                margin: const EdgeInsets.symmetric(horizontal: 24),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    size: 20,
+                    color: GT.ink3,
+                  ),
+                ),
+              ),
               onTap: () => _pickMinutes(
                 'Notify me',
                 'notifyAfter',
                 r.notifyAfter,
                 _notifyChoices,
-              ),
-            ),
-            RowTile(
-              title: 'Notify me again, as urgent',
-              subtitle:
-                  'After ${_mins(r.urgentAfter)}. Can show through Focus. Held back in quiet hours.',
-              onTap: () => _pickMinutes(
-                'Urgent notification',
-                'urgentAfter',
-                r.urgentAfter,
-                _urgentChoices,
               ),
             ),
             SwitchRow(
