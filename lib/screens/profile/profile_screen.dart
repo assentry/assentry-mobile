@@ -420,15 +420,14 @@ class _DetailRowState extends State<_DetailRow> {
           v is Map ? Map<String, dynamic>.from(v) : null,
         );
       case 'date':
-        final d = DateTime.tryParse('${v ?? ''}');
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: d ?? DateTime(1990),
-          firstDate: DateTime(1900),
-          lastDate: DateTime(2100),
+        final picked = await pickDate(
+          context,
+          title: f.label,
+          initial: DateTime.tryParse('${v ?? ''}'),
         );
         if (picked != null) {
-          await _commit(DateFormat('yyyy-MM-dd').format(picked));
+          final d = picked.date;
+          await _commit(d == null ? null : DateFormat('yyyy-MM-dd').format(d));
         }
       case 'boolean':
         final picked = await pickOne<String>(

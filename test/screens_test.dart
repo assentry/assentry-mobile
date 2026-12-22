@@ -11,9 +11,11 @@ import 'package:assentry/screens/profile/profile_screen.dart';
 import 'package:assentry/ui/nav.dart';
 import 'package:assentry/ui/template/app_shell.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/screens/auth/auth_screens.dart';
+import 'package:assentry/ui/sheets.dart';
 import 'package:assentry/ui/widgets.dart';
 import 'package:assentry/ui/template/menu_sheet.dart';
 import 'package:assentry/ui/theme_tiles.dart';
@@ -598,4 +600,39 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('a date is picked from a bottom sheet with a wheel', (t) async {
+    await small(t);
+    ({DateTime? date})? got;
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (c) => TextButton(
+            onPressed: () async => got = await pickDate(
+              c,
+              title: 'Date of birth',
+              initial: DateTime(1991, 4, 12),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(find.text('Date of birth'), findsOneWidget);
+    await t.tap(find.text('Done'));
+    await t.pumpAndSettle();
+    expect(got?.date, DateTime(1991, 4, 12));
+
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Clear'));
+    await t.pumpAndSettle();
+    expect(got, isNotNull);
+    expect(got!.date, isNull);
+    expect(t.takeException(), isNull);
+  });
 }

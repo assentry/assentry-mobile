@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
@@ -44,6 +45,90 @@ Future<bool> confirmAction(
     ),
   );
   return ok == true;
+}
+
+/// A date from a bottom sheet with a wheel, like the other pickers. Done keeps the date;
+/// Clear (only when there is one) sets it back to Not set; dragging it down changes nothing.
+/// Returns null when nothing changed, or a record whose date is null when cleared.
+Future<({DateTime? date})?> pickDate(
+  BuildContext context, {
+  required String title,
+  DateTime? initial,
+}) {
+  var chosen = initial ?? DateTime(1990, 1, 1);
+  return showModalBottomSheet<({DateTime? date})>(
+    context: context,
+    useSafeArea: true,
+    backgroundColor: GT.dark ? const Color(0xFF111111) : GT.page,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(GT.sheet)),
+    ),
+    builder: (c) => SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: GT.rule,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 12, 0),
+            child: Row(
+              children: [
+                Expanded(child: Text(title, style: T.heading())),
+                if (initial != null)
+                  TextButton(
+                    onPressed: () => Navigator.of(c).pop((date: null)),
+                    child: Text(
+                      'Clear',
+                      style: T.body(weight: FontWeight.w600, color: GT.ink2),
+                    ),
+                  ),
+                TextButton(
+                  onPressed: () {
+                    Haptics.select();
+                    Navigator.of(c).pop((date: chosen));
+                  },
+                  child: Text(
+                    'Done',
+                    style: T.body(weight: FontWeight.w700, color: GT.brand),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 216,
+            child: CupertinoTheme(
+              data: CupertinoThemeData(
+                brightness: GT.dark ? Brightness.dark : Brightness.light,
+                textTheme: CupertinoTextThemeData(
+                  dateTimePickerTextStyle: T
+                      .body(color: GT.ink)
+                      .copyWith(fontSize: 21),
+                ),
+              ),
+              child: CupertinoDatePicker(
+                mode: CupertinoDatePickerMode.date,
+                dateOrder: DatePickerDateOrder.dmy,
+                initialDateTime: chosen,
+                minimumDate: DateTime(1900),
+                maximumDate: DateTime(2100, 12, 31),
+                onDateTimeChanged: (d) => chosen = d,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
 }
 
 /// One choice in a picker.

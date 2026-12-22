@@ -117,4 +117,20 @@ void main() {
       }
     }
   });
+
+  test(
+    'dates are picked from a bottom sheet, never the centre-screen calendar',
+    () {
+      for (final f in Directory(
+        'lib',
+      ).listSync(recursive: true).whereType<File>()) {
+        if (!f.path.endsWith('.dart')) continue;
+        expect(
+          f.readAsStringSync().contains('showDatePicker('),
+          isFalse,
+          reason: f.path,
+        );
+      }
+    },
+  );
 }
