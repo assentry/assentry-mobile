@@ -560,6 +560,25 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('the log in form stays put when the keyboard opens', (t) async {
+    // An iPhone 14 Pro sized screen.
+    t.view.physicalSize = const Size(393 * 3, 852 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    GT.current = Palette.navy;
+    await t.pumpWidget(app(const AuthScreen(mode: AuthMode.login)));
+    await t.pump();
+    final before = t.getTopLeft(find.text('Welcome back'));
+    // The keyboard opens: 336 points tall.
+    t.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('Welcome back')), before);
+    t.view.resetViewInsets();
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('Welcome back')), before);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'the sign-in form checks each field and says what is wrong under it',
     (t) async {

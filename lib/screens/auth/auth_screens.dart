@@ -22,6 +22,10 @@ class _AuthFrame extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: GT.band,
+        // The keyboard covers the form rather than squeezing it: squeezing re-centres the
+        // form, so it jumped the moment a field was tapped. The form's own bottom space
+        // (the keyboard's height) still lets it scroll a covered field into view.
+        resizeToAvoidBottomInset: false,
         body: GestureDetector(
           onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
           behavior: HitTestBehavior.translucent,
