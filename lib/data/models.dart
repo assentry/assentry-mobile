@@ -272,13 +272,51 @@ class Sites {
 
 /// The badges: details needing attention (Profile) and sites waiting (Activity).
 class Notices {
-  const Notices({this.count = 0, this.sites = 0});
+  const Notices({this.count = 0, this.sites = 0, this.permissions = const []});
   final int count;
   final int sites;
+
+  /// Agents waiting for the person to renew (or set up) their permission.
+  final List<PermissionAsk> permissions;
   factory Notices.fromJson(Map<String, dynamic> j) => Notices(
     count: (j['count'] as num?)?.toInt() ?? 0,
     sites: (j['sites'] as num?)?.toInt() ?? 0,
+    permissions: ((j['permissions'] as List?) ?? const [])
+        .map((e) => PermissionAsk.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
   );
+}
+
+/// An agent tried to act without an active permission, so the person is asked to
+/// renew it (or set one up, if it never had one) instead of the agent just failing.
+class PermissionAsk {
+  const PermissionAsk({
+    required this.id,
+    required this.agent,
+    this.siteName,
+    this.siteDomain,
+    this.grant,
+  });
+  final String id;
+  final Agent agent;
+  final String? siteName;
+  final String? siteDomain;
+
+  /// The permission to renew: the one that ended last. Null if it never had one.
+  final Grant? grant;
+
+  factory PermissionAsk.fromJson(Map<String, dynamic> j) {
+    final site = j['site'] is Map ? Map<String, dynamic>.from(j['site'] as Map) : null;
+    return PermissionAsk(
+      id: '${j['id']}',
+      agent: Agent.fromJson(Map<String, dynamic>.from(j['agent'] as Map)),
+      siteName: site?['name'] as String?,
+      siteDomain: site?['domain'] as String?,
+      grant: j['grant'] is Map
+          ? Grant.fromJson(Map<String, dynamic>.from(j['grant'] as Map))
+          : null,
+    );
+  }
 }
 
 // ---- Profile ----

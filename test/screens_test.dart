@@ -327,6 +327,82 @@ void main() {
   });
 
   testWidgets(
+    'an agent whose permission ran out is in Needs you; its screen offers Renew, and Not now declines',
+    (t) async {
+      GT.current = Palette.navy;
+      Nav.reset();
+      final expired = {
+        'id': 'g2',
+        'agentId': 'a1',
+        'consentedFields': ['phone_number'],
+        'expiresAt': DateTime.now().toUtc().subtract(const Duration(minutes: 10)).toIso8601String(),
+        'revokedAt': null,
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+      };
+      var waiting = true;
+      final posted = <String>[];
+      Map<String, dynamic> notices() => {
+        'count': 2,
+        'sites': 1,
+        'permissions': [
+          if (waiting)
+            {
+              'id': 'pr1',
+              'agent': {'id': 'a1', 'platform': 'claude', 'label': null},
+              'site': {'name': 'Demo Shop', 'domain': 'shop.example.com'},
+              'grant': expired,
+            },
+        ],
+      };
+      Net.client = MockClient((req) async {
+        if (req.method == 'POST') {
+          posted.add(req.url.path);
+          waiting = false;
+          return http.Response('{"ok": true}', 200);
+        }
+        if (req.url.path.endsWith('/me/notices')) {
+          return http.Response(jsonEncode(notices()), 200);
+        }
+        return http.Response('{"error": "not here"}', 500);
+      });
+      addTearDown(() {
+        Net.client = http.Client();
+        Store.instance.notices = Notices.fromJson({'count': 2, 'sites': 1});
+      });
+      Store.instance.notices = Notices.fromJson(notices());
+
+      await t.pumpWidget(
+        app(
+          const AppShell(
+            tabs: [
+              OverviewScreen(),
+              ProfileScreen(),
+              AgentsScreen(),
+              ActivityScreen(),
+            ],
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Claude needs its permission renewed'), findsOneWidget);
+
+      await t.tap(find.text('Claude needs its permission renewed'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('needs its permission renewed'), findsOneWidget);
+      expect(find.text('Signing in to Demo Shop'), findsOneWidget);
+      expect(find.text('Renew'), findsOneWidget);
+
+      await t.tap(find.text('Not now'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(posted, ['/me/permission-requests/pr1/decline']);
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text('Claude needs its permission renewed'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'Agents: one permission per agent, tapped to update it and see its history; Connect an agent stays put',
     (t) async {
       Nav.reset();

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
+import '../../data/models.dart';
 import '../../data/ring.dart';
 import '../../data/store.dart';
 import '../../ui/brand.dart';
@@ -11,6 +12,7 @@ import '../../ui/nav.dart';
 import '../../ui/texture.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
+import '../agents/agent_screen.dart';
 import 'fill_in_sheet.dart';
 import '../profile/value_input.dart';
 
@@ -341,6 +343,26 @@ class _RequestScreenState extends State<RequestScreen> {
             '${row.site.name} declined',
           ),
         );
+      case 'permission':
+        final ask = s.notices.permissions
+            .where((p) => p.id == widget.itemId)
+            .firstOrNull;
+        if (ask == null) return _gone();
+        return _View(
+          who: ask.agent.name,
+          what: ask.grant == null
+              ? 'needs a permission to carry on'
+              : 'needs its permission renewed',
+          domain: ask.siteDomain,
+          extra: ask.siteName == null ? null : 'Signing in to ${ask.siteName}',
+          yes: ask.grant == null ? 'Set up' : 'Renew',
+          no: 'Not now',
+          onYes: () => _renew(ask),
+          onNo: () => _do(
+            () => Api.instance.post('/me/permission-requests/${ask.id}/decline'),
+            'Declined',
+          ),
+        );
       case 'suggestion':
         final data = s.profile;
         final entry = data?.values[widget.itemId];
@@ -417,6 +439,16 @@ class _RequestScreenState extends State<RequestScreen> {
           ),
         };
     }
+  }
+
+  /// Renew (or set up) the agent's permission in a sheet over this screen. Saving it
+  /// answers the agent, and the sign-in it was holding goes through.
+  Future<void> _renew(PermissionAsk ask) async {
+    if (widget.ringing) Ringer.stop();
+    await PermissionSheet.show(context, ask.agent, existing: ask.grant);
+    await Store.instance.refreshDashboard();
+    final still = Store.instance.notices.permissions.any((p) => p.id == ask.id);
+    if (!still && mounted) _close();
   }
 
   /// Fill in on the spot: the detail's input in a sheet over the ring, saved to Profile

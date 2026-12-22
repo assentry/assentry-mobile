@@ -10,6 +10,7 @@ import '../../ui/template/app_page.dart';
 import '../../ui/widgets.dart';
 import '../../ui/scroll_to_top.dart';
 import '../../ui/swipe_panels.dart';
+import '../call/request_screen.dart';
 import 'active_activities.dart';
 
 /// The website's Overview: the three numbers, then Recent activity and Active activities,
@@ -184,6 +185,18 @@ class _NeedsYou extends StatelessWidget {
       builder: (context, _) {
         final n = Store.instance.notices;
         final rows = <Widget>[
+          for (final ask in n.permissions)
+            _NeedRow(
+              icon: Icons.shield_outlined,
+              text: ask.grant == null
+                  ? '${ask.agent.name} needs a permission'
+                  : '${ask.agent.name} needs its permission renewed',
+              onTap: () => RequestScreen.show(
+                kind: 'permission',
+                itemId: ask.id,
+                agentName: ask.agent.name,
+              ),
+            ),
           if (n.sites > 0)
             _NeedRow(
               icon: Icons.hourglass_top_rounded,
