@@ -21,7 +21,7 @@ class ThemeTiles extends StatelessWidget {
     return ListenableBuilder(
       listenable: Settings.instance,
       builder: (context, _) => SizedBox(
-        height: 66,
+        height: 70,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: GT.margin),
@@ -62,7 +62,9 @@ class ThemeTiles extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: GT.cardBorder),
                         ),
+                        // Stretch, or the halves have no height and the swatch looks empty.
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(child: ColoredBox(color: left)),
                             Expanded(child: ColoredBox(color: right)),
@@ -74,6 +76,9 @@ class ThemeTiles extends StatelessWidget {
                     Text(
                       name,
                       maxLines: 1,
+                      // Tiny labels under fixed swatches: grow a little with large text, not more.
+                      textScaler: MediaQuery.textScalerOf(context)
+                          .clamp(maxScaleFactor: 1.1),
                       overflow: TextOverflow.ellipsis,
                       style: T
                           .secondary(

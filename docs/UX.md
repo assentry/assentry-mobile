@@ -133,11 +133,11 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
 - Opened from the menu button. A panel slides in from the right: 86% of the width, at most 360, full height, page colour.
 - Behind it, a 40% scrim; tapping outside closes it, and so does swiping it right. It has no close button.
 - **Contents, top to bottom:**
-  1. **The person:** photo or initials (56, tap to change the photo), name, email.
+  1. **The person,** on a header band like every page's (band colour and grid, up behind the status bar): photo or initials (56, tap to change the photo), name and email in the band's text colours.
   2. **A card of rows:** Settings, Privacy, Terms, Contact us.
   3. **Sign out** and **Delete account**, in danger colour. Sign out asks first; Delete account asks for the password.
   4. **Theme:** small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand. Match phone is Navy by day and Midnight at night.
-  5. **Footer:** app version, and "Open source under the MIT licence".
+  5. **Footer,** pinned to the bottom of the panel (the rest scrolls above it): app version, and "Open source under the MIT licence".
 - Rows that open a website page open it in the in-app browser sheet, not by leaving the app.
 
 ## 7. Components

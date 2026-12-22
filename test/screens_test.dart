@@ -12,6 +12,8 @@ import 'package:assentry/ui/nav.dart';
 import 'package:assentry/ui/template/app_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:assentry/ui/template/menu_sheet.dart';
+import 'package:assentry/ui/theme_tiles.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -378,24 +380,74 @@ void main() {
     },
   );
 
-  testWidgets('tapping a detail puts the cursor where its value is, and tapping away closes it', (t) async {
+  testWidgets(
+    'tapping a detail puts the cursor where its value is, and tapping away closes it',
+    (t) async {
+      GT.current = Palette.navy;
+      Nav.reset();
+      await t.pumpWidget(app(const ProfileScreen()));
+      await t.pump(const Duration(milliseconds: 300));
+      final row = find.text('Full name');
+      await t.ensureVisible(row);
+      await t.tap(row);
+      await t.pump(const Duration(milliseconds: 300));
+      final field = find.byType(EditableText);
+      expect(field, findsOneWidget);
+      expect(t.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      expect(find.text('Save'), findsNothing);
+      expect(find.text('Cancel'), findsNothing);
+      // Nothing changed, so tapping away just closes it.
+      await t.tapAt(const Offset(5, 300));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.byType(EditableText), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets('theme swatches are filled with their colours', (t) async {
     GT.current = Palette.navy;
-    Nav.reset();
-    await t.pumpWidget(app(const ProfileScreen()));
-    await t.pump(const Duration(milliseconds: 300));
-    final row = find.text('Full name');
-    await t.ensureVisible(row);
-    await t.tap(row);
-    await t.pump(const Duration(milliseconds: 300));
-    final field = find.byType(EditableText);
-    expect(field, findsOneWidget);
-    expect(t.widget<EditableText>(field).focusNode.hasFocus, isTrue);
-    expect(find.text('Save'), findsNothing);
-    expect(find.text('Cancel'), findsNothing);
-    // Nothing changed, so tapping away just closes it.
-    await t.tapAt(const Offset(5, 300));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.byType(EditableText), findsNothing);
+    await t.pumpWidget(app(const Scaffold(body: Center(child: ThemeTiles()))));
+    await t.pump();
+    final halves = find.descendant(
+      of: find.byType(ThemeTiles),
+      matching: find.byType(ColoredBox),
+    );
+    expect(halves, findsWidgets);
+    for (final e in halves.evaluate()) {
+      final size = (e.renderObject! as RenderBox).size;
+      expect(
+        size.width > 10 && size.height > 20,
+        isTrue,
+        reason: 'a swatch half is $size',
+      );
+    }
+  });
+
+  testWidgets('the menu opens with a header band at the top', (t) async {
+    await small(t);
+    GT.current = Palette.dusk;
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (c) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => MenuSheet.show(c),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.text('Ada Lovelace'), findsOneWidget);
+    final band = find.byWidgetPredicate(
+      (w) => w is Container && w.color == Palette.dusk.band,
+    );
+    expect(band, findsOneWidget);
+    expect(t.getTopLeft(band).dy, 0);
     expect(t.takeException(), isNull);
   });
 }

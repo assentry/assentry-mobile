@@ -9,6 +9,7 @@ import '../../screens/settings/settings_screen.dart';
 import '../avatar.dart';
 import '../nav.dart';
 import '../sheets.dart';
+import '../texture.dart';
 import '../theme_tiles.dart';
 import '../change_photo.dart';
 import '../delete_account.dart';
@@ -68,160 +69,212 @@ class _Menu extends StatelessWidget {
           child: SizedBox(
             width: panel,
             height: double.infinity,
-            child: SafeArea(
-              child: ListenableBuilder(
-                listenable: Auth.instance,
-                builder: (context, _) {
-                  final person = Auth.instance.person;
-                  return ListView(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-                        child: Row(
-                          children: [
-                            Pressable(
-                              semantics: 'Change your photo',
-                              onTap: () => changePhoto(context),
-                              child: Stack(
-                                children: [
-                                  const PersonAvatar(size: 56, onBand: false),
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 0,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(3),
-                                      decoration: BoxDecoration(
-                                        color: GT.brand,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        Icons.photo_camera_rounded,
-                                        size: 13,
-                                        color: GT.onBrand,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    (person?.name?.isNotEmpty ?? false)
-                                        ? person!.name!
-                                        : 'Your account',
-                                    style: T.heading(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    person?.email ?? '',
-                                    style: T.secondary(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      CardGroup(
+            child: ListenableBuilder(
+              listenable: Auth.instance,
+              builder: (context, _) {
+                final person = Auth.instance.person;
+                final top = MediaQuery.paddingOf(context).top;
+                return Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.only(bottom: 24),
                         children: [
-                          RowTile(
-                            title: 'Settings',
-                            leading: Icon(Icons.tune_rounded, color: GT.brand),
-                            onTap: () => go(const SettingsScreen()),
-                          ),
-                          RowTile(
-                            title: 'Privacy',
-                            leading: Icon(
-                              Icons.lock_outline_rounded,
-                              color: GT.brand,
+                          // The header band, as on every page: band colour and grid, behind the status bar.
+                          Container(
+                            color: GT.band,
+                            child: Stack(
+                              children: [
+                                const Positioned.fill(child: GridTexture()),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    20,
+                                    top + 20,
+                                    20,
+                                    22,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Pressable(
+                                        semantics: 'Change your photo',
+                                        onTap: () => changePhoto(context),
+                                        child: Stack(
+                                          children: [
+                                            const PersonAvatar(
+                                              size: 56,
+                                              onBand: true,
+                                            ),
+                                            Positioned(
+                                              right: 0,
+                                              bottom: 0,
+                                              child: Container(
+                                                padding: const EdgeInsets.all(
+                                                  3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: GT.brand,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: GT.band,
+                                                    width: 1.5,
+                                                  ),
+                                                ),
+                                                child: Icon(
+                                                  Icons.photo_camera_rounded,
+                                                  size: 13,
+                                                  color: GT.onBrand,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              (person?.name?.isNotEmpty ??
+                                                      false)
+                                                  ? person!.name!
+                                                  : 'Your account',
+                                              style: T.heading(
+                                                color: GT.bandInk,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              person?.email ?? '',
+                                              style: T.secondary(
+                                                color: GT.bandInk.withValues(
+                                                  alpha: 0.7,
+                                                ),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            onTap: () => openWeb(Config.web('/privacy')),
                           ),
-                          RowTile(
-                            title: 'Terms',
-                            leading: Icon(
-                              Icons.description_outlined,
-                              color: GT.brand,
-                            ),
-                            onTap: () => openWeb(Config.web('/terms')),
+                          CardGroup(
+                            children: [
+                              RowTile(
+                                title: 'Settings',
+                                leading: Icon(
+                                  Icons.tune_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () => go(const SettingsScreen()),
+                              ),
+                              RowTile(
+                                title: 'Privacy',
+                                leading: Icon(
+                                  Icons.lock_outline_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () => openWeb(Config.web('/privacy')),
+                              ),
+                              RowTile(
+                                title: 'Terms',
+                                leading: Icon(
+                                  Icons.description_outlined,
+                                  color: GT.brand,
+                                ),
+                                onTap: () => openWeb(Config.web('/terms')),
+                              ),
+                              RowTile(
+                                title: 'Contact us',
+                                subtitle: Config.contactEmail,
+                                leading: Icon(
+                                  Icons.mail_outline_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () => launchUrl(
+                                  Uri.parse('mailto:${Config.contactEmail}'),
+                                ),
+                              ),
+                            ],
                           ),
-                          RowTile(
-                            title: 'Contact us',
-                            subtitle: Config.contactEmail,
-                            leading: Icon(
-                              Icons.mail_outline_rounded,
-                              color: GT.brand,
-                            ),
-                            onTap: () => launchUrl(
-                              Uri.parse('mailto:${Config.contactEmail}'),
-                            ),
+                          CardGroup(
+                            children: [
+                              RowTile(
+                                title: 'Sign out',
+                                titleColor: GT.danger,
+                                chevron: false,
+                                leading: Icon(
+                                  Icons.power_settings_new_rounded,
+                                  color: GT.danger,
+                                ),
+                                onTap: () async {
+                                  final ok = await confirmAction(
+                                    context,
+                                    title: 'Sign out?',
+                                    body: 'This phone stops showing your account and stops being reached when an agent needs you.',
+                                    action: 'Sign out',
+                                  );
+                                  if (!ok) return;
+                                  if (context.mounted) close();
+                                  await Auth.instance.signOut();
+                                },
+                              ),
+                              RowTile(
+                                title: 'Delete account',
+                                subtitle: 'Your account and everything in it',
+                                titleColor: GT.danger,
+                                chevron: false,
+                                leading: Icon(
+                                  Icons.person_remove_outlined,
+                                  color: GT.danger,
+                                ),
+                                onTap: () => deleteAccount(context),
+                              ),
+                            ],
                           ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              22,
+                              GT.gap,
+                              22,
+                              10,
+                            ),
+                            child: Text('THEME', style: T.label()),
+                          ),
+                          ThemeTiles(onPicked: close),
                         ],
                       ),
-                      CardGroup(
-                        children: [
-                          RowTile(
-                            title: 'Sign out',
-                            titleColor: GT.danger,
-                            chevron: false,
-                            leading: Icon(
-                              Icons.power_settings_new_rounded,
-                              color: GT.danger,
-                            ),
-                            onTap: () async {
-                              final ok = await confirmAction(
-                                context,
-                                title: 'Sign out?',
-                                body: 'This phone stops showing your account and stops being reached when an agent needs you.',
-                                action: 'Sign out',
-                              );
-                              if (!ok) return;
-                              if (context.mounted) close();
-                              await Auth.instance.signOut();
-                            },
-                          ),
-                          RowTile(
-                            title: 'Delete account',
-                            subtitle: 'Your account and everything in it',
-                            titleColor: GT.danger,
-                            chevron: false,
-                            leading: Icon(
-                              Icons.person_remove_outlined,
-                              color: GT.danger,
-                            ),
-                            onTap: () => deleteAccount(context),
-                          ),
-                        ],
+                    ),
+                    // The version and licence stay at the very bottom of the panel.
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        22,
+                        12,
+                        22,
+                        16 + MediaQuery.paddingOf(context).bottom,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(22, GT.gap, 22, 10),
-                        child: Text('THEME', style: T.label()),
-                      ),
-                      ThemeTiles(onPicked: close),
-                      const SizedBox(height: 20),
-                      FutureBuilder(
-                        future: PackageInfo.fromPlatform(),
-                        builder: (_, snap) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 22),
-                          child: Text(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FutureBuilder(
+                          future: PackageInfo.fromPlatform(),
+                          builder: (_, snap) => Text(
                             '${Config.appName} ${snap.data?.version ?? ''}\nOpen source under the MIT licence',
                             style: T.secondary(color: GT.ink3),
                           ),
                         ),
                       ),
-                    ],
-                  );
-                },
-              ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -229,5 +282,3 @@ class _Menu extends StatelessWidget {
     );
   }
 }
-
-/// Take, choose or remove the photo.
