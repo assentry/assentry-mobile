@@ -1,26 +1,15 @@
+import AVFoundation
 import Flutter
-import PushKit
 import UIKit
 import UserNotifications
-import flutter_callkit_incoming
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, PKPushRegistryDelegate {
-  private var voipRegistry: PKPushRegistry?
-
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
-
-    // Rings arrive as VoIP pushes. Only the Assentry service sends them, and only when an
-    // agent is still waiting on the person and their own rules allow ringing.
-    let registry = PKPushRegistry(queue: DispatchQueue.main)
-    registry.delegate = self
-    registry.desiredPushTypes = [.voIP]
-    voipRegistry = registry
-
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -30,41 +19,28 @@ import flutter_callkit_incoming
       AssentryPushPlugin.register(with: registrar)
     }
   }
+}
 
-  // MARK: PushKit
+/// Plays the ring while the request is on screen: on a loop, even with the phone on silent,
+/// until the person acts or closes it. Only the app's own request screen starts it.
+enum RingPlayer {
+  private static var player: AVAudioPlayer?
 
-  func pushRegistry(_ registry: PKPushRegistry, didUpdate credentials: PKPushCredentials, for type: PKPushType) {
-    let token = credentials.token.map { String(format: "%02x", $0) }.joined()
-    SwiftFlutterCallkitIncomingPlugin.sharedInstance?.setDevicePushTokenVoIP(token)
+  static func start(path: String) {
+    stop()
+    let session = AVAudioSession.sharedInstance()
+    try? session.setCategory(.playback, options: [.duckOthers])
+    try? session.setActive(true)
+    player = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
+    player?.numberOfLoops = -1
+    player?.play()
   }
 
-  func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
-    SwiftFlutterCallkitIncomingPlugin.sharedInstance?.setDevicePushTokenVoIP("")
-  }
-
-  /// iOS requires every VoIP push to show a call at once, so this reports it to CallKit straight away.
-  func pushRegistry(
-    _ registry: PKPushRegistry,
-    didReceiveIncomingPushWith payload: PKPushPayload,
-    for type: PKPushType,
-    completion: @escaping () -> Void
-  ) {
-    let ring = payload.dictionaryPayload["ring"] as? [String: Any] ?? [:]
-    let agent = ring["agentName"] as? String ?? "Your agent"
-    let title = ring["title"] as? String ?? "Your agent needs you"
-    let data = flutter_callkit_incoming.Data(id: UUID().uuidString, nameCaller: agent, handle: title, type: 0)
-    data.appName = "Assentry"
-    data.extra = ring as NSDictionary
-    data.duration = 45000
-    data.supportsVideo = false
-    data.supportsDTMF = false
-    data.supportsHolding = false
-    data.supportsGrouping = false
-    data.includesCallsInRecents = false
-    data.isShowMissedCallNotification = false
-    SwiftFlutterCallkitIncomingPlugin.sharedInstance?.showCallkitIncoming(data, fromPushKit: true) {
-      completion()
-    }
+  static func stop() {
+    guard player != nil else { return }
+    player?.stop()
+    player = nil
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 }
 
@@ -86,6 +62,20 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
     shared = instance
     registrar.addMethodCallDelegate(instance, channel: channel)
     registrar.addApplicationDelegate(instance)
+
+    let ring = FlutterMethodChannel(name: "io.assentry.app/ring", binaryMessenger: registrar.messenger())
+    ring.setMethodCallHandler { call, result in
+      switch call.method {
+      case "start":
+        if let path = (call.arguments as? [String: Any])?["path"] as? String { RingPlayer.start(path: path) }
+        result(nil)
+      case "stop":
+        RingPlayer.stop()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -135,12 +125,24 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
     NSLog("[push] couldn't register: \(error.localizedDescription)")
   }
 
-  // Show notifications as banners while the app is open too.
+  // While the app is open: a ring goes straight to the full-screen request (which rings);
+  // other notifications show as banners.
   func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    let info = notification.request.content.userInfo
+    let type = (info["assentry"] as? [String: Any])?["type"] as? String
+    if type == "ring" && dartReady {
+      var payload: [String: Any] = [:]
+      for (k, v) in info {
+        if let key = k as? String { payload[key] = v }
+      }
+      channel.invokeMethod("ring", arguments: payload)
+      completionHandler([])
+      return
+    }
     completionHandler([.banner, .list, .sound])
   }
 

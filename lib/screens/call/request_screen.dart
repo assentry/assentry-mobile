@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
+import '../../data/ring.dart';
 import '../../data/store.dart';
 import '../../ui/format.dart';
 import '../../ui/nav.dart';
@@ -23,6 +24,7 @@ class RequestScreen extends StatefulWidget {
     this.title,
     this.body,
     this.agentName,
+    this.ringing = false,
   });
 
   /// "site", "request" or "suggestion".
@@ -32,6 +34,9 @@ class RequestScreen extends StatefulWidget {
   final String? title;
   final String? body;
   final String? agentName;
+
+  /// Plays the ring while showing (a live ring, not one the person already tapped).
+  final bool ringing;
 
   static bool _open = false;
 
@@ -43,6 +48,7 @@ class RequestScreen extends StatefulWidget {
     String? title,
     String? body,
     String? agentName,
+    bool ringing = false,
   }) async {
     final nav = Nav.root.currentState;
     if (nav == null || _open) return;
@@ -60,6 +66,7 @@ class RequestScreen extends StatefulWidget {
             title: title,
             body: body,
             agentName: agentName,
+            ringing: ringing,
           ),
           transitionsBuilder: (_, a, _, child) => SlideTransition(
             position: Tween(
@@ -92,7 +99,14 @@ class _RequestScreenState extends State<RequestScreen> {
           .catchError((_) => <String, dynamic>{});
       HapticFeedback.heavyImpact();
     }
+    if (widget.ringing) Ringer.start();
     _load();
+  }
+
+  @override
+  void dispose() {
+    if (widget.ringing) Ringer.stop();
+    super.dispose();
   }
 
   Future<void> _load() async {

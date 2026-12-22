@@ -286,7 +286,13 @@ Same sections and words as the website's profile:
 
 ### Request screen (when the system reaches you)
 
-Full screen on the band colour: what the agent needs in one sentence, the site, and two buttons 56 high (Allow and Decline for a site; Approve and Remove for a suggestion; Share, Approve or Fill it in, and Dismiss, for a site's request). Answering a ring opens this screen; it never decides anything by itself. "Later" closes it and the item keeps waiting.
+Full screen on the band colour: what the agent needs in one sentence, the site, and two buttons 56 high (Allow and Decline for a site; Approve and Remove for a suggestion; Share, Approve or Fill it in, and Dismiss, for a site's request). It never decides anything by itself. "Later" closes it and the item keeps waiting.
+
+**A ring is never a real phone call.** It is a sound that behaves like one, with this screen:
+- **App open (both phones):** this screen slides up at once and plays the ring on a loop (even on silent) until the person acts or closes it, for at most 30 seconds.
+- **iPhone, app closed or phone locked:** a time-sensitive notification that plays the ring (up to 30 seconds) and can break through Focus. Tapping it opens this screen, quietly: it has rung already.
+- **Android, app in the background:** a full-screen ringing request over the lock screen, ringing until opened or for 45 seconds. Android 14 and later ask the person once to allow full-screen notifications (Settings, Notifications, Full-screen rings); without it, a loud high-priority notification.
+- The sound is Assentry's own chime.
 
 ## 10. Done means
 

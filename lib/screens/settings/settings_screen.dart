@@ -7,6 +7,7 @@ import '../../data/api.dart';
 import '../../data/auth.dart';
 import '../../data/models.dart';
 import '../../data/push.dart';
+import '../../data/ring.dart';
 import '../../data/settings.dart';
 import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
@@ -34,6 +35,14 @@ class _SettingsScreenState extends State<SettingsScreen>
     WidgetsBinding.instance.addObserver(this);
     _loadReach();
     Push.instance.refreshStatus();
+    _checkFullScreen();
+  }
+
+  /// Android 14 and later: whether rings may show full screen (the person's say-so, once).
+  bool _fullScreen = true;
+  Future<void> _checkFullScreen() async {
+    final ok = await Ringer.canFullScreen();
+    if (mounted) setState(() => _fullScreen = ok);
   }
 
   @override
@@ -47,6 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       Push.instance.refreshStatus().then((_) => Push.instance.register());
+      _checkFullScreen();
     }
   }
 
@@ -142,12 +152,20 @@ class _SettingsScreenState extends State<SettingsScreen>
   Widget _notifications() {
     final p = Push.instance;
     if (!Platform.isIOS) {
-      return const CardGroup(
+      return CardGroup(
         title: 'Notifications',
         children: [
           RowTile(
-            title: 'While Assentry is open',
-            subtitle: 'Assentry shows what your agents are waiting on while the app is open.',
+            title: 'Full-screen rings',
+            subtitle: _fullScreen
+                ? 'A ring shows what is needed over the lock screen.'
+                : 'Allow it once in your phone settings.',
+            chevron: !_fullScreen,
+            trailing: StatusChip(
+              _fullScreen ? 'On' : 'Off',
+              tone: _fullScreen ? Tone.success : Tone.neutral,
+            ),
+            onTap: _fullScreen ? null : Ringer.openFullScreenSettings,
           ),
         ],
       );

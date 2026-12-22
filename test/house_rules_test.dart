@@ -95,4 +95,25 @@ void main() {
       );
     }
   });
+
+  test('a ring is never a real call: no CallKit, PushKit or VoIP anywhere', () {
+    final roots = ['lib', 'ios/Runner', 'android/app/src/main'];
+    for (final root in roots) {
+      for (final f in Directory(
+        root,
+      ).listSync(recursive: true).whereType<File>()) {
+        if (!RegExp(r'\.(dart|swift|kt|plist|xml|entitlements)$')
+            .hasMatch(f.path))
+          continue;
+        final text = f.readAsStringSync().toLowerCase();
+        for (final word in ['callkit', 'pushkit', 'voip', 'pkpushregistry']) {
+          expect(
+            text.contains(word),
+            isFalse,
+            reason: '${f.path} mentions $word',
+          );
+        }
+      }
+    }
+  });
 }

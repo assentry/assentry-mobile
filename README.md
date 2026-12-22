@@ -23,7 +23,7 @@ Sometimes an agent can't go on until you act: allowing a new site, approving a s
   1. The request shows in the app.
   2. A notification.
   3. An urgent notification.
-  4. If you've turned it on and it's still waiting, your phone rings. The call screen says what the agent needs, with Approve and Decline right there.
+  4. If you've turned it on and it's still waiting, your phone rings, like a call but never a real one, and a full-screen request says what the agent needs, with the answers right there.
   5. If you've turned it on, an email.
 - **You're in control:**
   - how long before each step;
