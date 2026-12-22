@@ -692,9 +692,14 @@ void main() {
       expect(find.byTooltip('Revoke agent'), findsWidgets);
 
       // Tapping the permission: Update and Revoke, then its history.
+      // Its history was read ahead when the agent opened: tapping the permission
+      // shows it in the very next frame, with no spinner.
       await t.tap(find.byType(PermissionRow));
+      await t.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Permission granted'), findsOneWidget);
       await t.pumpAndSettle();
-      expect(asked.single, contains('/audit?grantId=g1'));
+      expect(asked.first, contains('/audit?grantId=g1'));
       // A pencil on the permission's line, not buttons.
       expect(find.byTooltip('Edit permission'), findsOneWidget);
       expect(find.widgetWithText(Button, 'Edit permission'), findsNothing);

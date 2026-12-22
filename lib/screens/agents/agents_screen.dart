@@ -336,9 +336,24 @@ class _PermissionRowState extends State<PermissionRow> {
     super.dispose();
   }
 
+  /// Histories already read, so opening one again shows it at once.
+  static final _historyCache = <String, List<AuditLog>>{};
+
+  @override
+  void initState() {
+    super.initState();
+    // Read ahead as soon as the agent opens, so the history is ready by the
+    // time the permission is tapped: no spinner.
+    _load();
+  }
+
   void _load() {
+    final id = widget.grant.id;
     // A failed load shows as a line in the history, so it never goes unhandled.
-    _history = Api.instance.permissionHistory(widget.grant.id)..ignore();
+    _history = Api.instance.permissionHistory(id).then((logs) {
+      _historyCache[id] = logs;
+      return logs;
+    })..ignore();
   }
 
   @override
@@ -377,6 +392,7 @@ class _PermissionRowState extends State<PermissionRow> {
               'Permission, $status, ${fields.isEmpty ? 'no details' : fields}',
           onTap: () => setState(() {
             _open = !_open;
+            // Opening reads it again in the background; what's known shows at once.
             if (_open) _load();
           }),
           child: Padding(
@@ -563,24 +579,18 @@ class _PermissionRowState extends State<PermissionRow> {
 
   Widget _historyList(Grant g, String status) => FutureBuilder<List<AuditLog>>(
     future: _history,
+    initialData: _historyCache[g.id],
     builder: (context, snap) {
-      if (snap.hasError) {
+      // A failed re-read keeps showing what was already read.
+      final logs = snap.hasError ? _historyCache[g.id] : snap.data;
+      if (snap.hasError && logs == null) {
         return Text(
           "Couldn't load its history. Pull to refresh.",
           style: T.secondary(color: GT.ink3),
         );
       }
-      final logs = snap.data;
-      if (logs == null) {
-        return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        );
-      }
+      // Still on its way (rare: it's read ahead): a quiet gap, never a spinner.
+      if (logs == null) return const SizedBox(height: 24);
       return _ownScroll(_historyBox, _historyScroll, [
         // Expiring isn't an action anyone takes, so it isn't
         // logged; it still belongs in the history.
