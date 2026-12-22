@@ -240,26 +240,25 @@ class _Menu extends StatelessWidget {
                               ),
                             ],
                           ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              22,
-                              GT.gap,
-                              22,
-                              10,
-                            ),
-                            child: Text('THEME', style: T.label()),
-                          ),
-                          ThemeTiles(onPicked: close),
                         ],
                       ),
                     ),
-                    // The version and licence stay at the very bottom of the panel.
+                    // Theme, then the version and licence, stay at the very bottom of the panel.
                     Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 12, 22, 10),
+                      child: Text('THEME', style: T.label()),
+                    ),
+                    ThemeTiles(onPicked: close),
+                    Padding(
+                      // Low, just clear of the home indicator (the safe area is taller than it needs).
                       padding: EdgeInsets.fromLTRB(
                         22,
                         12,
                         22,
-                        16 + MediaQuery.paddingOf(context).bottom,
+                        (MediaQuery.paddingOf(context).bottom - 14).clamp(
+                          10.0,
+                          double.infinity,
+                        ),
                       ),
                       child: Align(
                         alignment: Alignment.centerLeft,
