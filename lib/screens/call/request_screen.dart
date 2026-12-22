@@ -6,7 +6,7 @@ import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/ring.dart';
 import '../../data/store.dart';
-import '../../ui/format.dart';
+import '../../ui/brand.dart';
 import '../../ui/nav.dart';
 import '../../ui/texture.dart';
 import '../../ui/toast.dart';
@@ -144,6 +144,9 @@ class _RequestScreenState extends State<RequestScreen> {
       listenable: Store.instance,
       builder: (context, _) {
         final view = _loading ? null : _view();
+        final who = view?.who ?? widget.agentName ?? 'Your agent';
+        final what =
+            view?.what ?? (_loading ? '' : 'This is no longer waiting.');
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light,
           child: Scaffold(
@@ -153,92 +156,127 @@ class _RequestScreenState extends State<RequestScreen> {
                 const Positioned.fill(child: GridTexture()),
                 SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: _close,
+                        Row(
+                          children: [
+                            BrandMark(
+                              size: 16,
+                              color: GT.bandInk.withValues(alpha: 0.7),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: _close,
+                              child: Text(
+                                'Later',
+                                style: T.body(
+                                  color: GT.bandInk,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        // Like an incoming call: who, pulsing, then one line on what they want.
+                        _Pulse(
+                          child: Container(
+                            width: 108,
+                            height: 108,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: GT.bandInk.withValues(alpha: 0.14),
+                              shape: BoxShape.circle,
+                            ),
                             child: Text(
-                              'Later',
-                              style: T.body(
+                              who.isEmpty
+                                  ? 'A'
+                                  : who.characters.first.toUpperCase(),
+                              style: T
+                                  .display(color: GT.bandInk)
+                                  .copyWith(fontSize: 44),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        Text(
+                          who,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: T
+                              .display(color: GT.bandInk)
+                              .copyWith(fontSize: 30),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          what,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: T
+                              .body(color: GT.bandInk.withValues(alpha: 0.8))
+                              .copyWith(fontSize: 17),
+                        ),
+                        if (view?.extra != null) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: GT.bandInk.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              view!.extra!,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.secondary(
                                 color: GT.bandInk,
                                 weight: FontWeight.w600,
                               ),
                             ),
                           ),
-                        ),
-                        const Spacer(),
-                        Center(
-                          child: Container(
-                            width: 88,
-                            height: 88,
-                            decoration: BoxDecoration(
-                              color: GT.bandInk.withValues(alpha: 0.12),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              widget.kind == 'site'
-                                  ? Icons.login_rounded
-                                  : Icons.smart_toy_outlined,
-                              size: 40,
-                              color: GT.bandInk,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          view?.title ?? widget.title ?? 'Your agent needs you',
-                          textAlign: TextAlign.center,
-                          style: T
-                              .display(color: GT.bandInk)
-                              .copyWith(fontSize: 26),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          view?.body ??
-                              (_loading
-                                  ? widget.body ?? ''
-                                  : 'This is no longer waiting. It may have been dealt with already.'),
-                          textAlign: TextAlign.center,
-                          style: T.body(
-                            color: GT.bandInk.withValues(alpha: 0.75),
-                          ),
-                        ),
-                        if (view?.value != null) ...[
-                          const SizedBox(height: 18),
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: GT.bandInk.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(GT.control),
-                            ),
-                            child: Text(
-                              view!.value!,
-                              textAlign: TextAlign.center,
-                              style: T.heading(color: GT.bandInk),
-                            ),
-                          ),
                         ],
                         const Spacer(flex: 2),
                         if (_loading)
-                          Center(
-                            child: CircularProgressIndicator(color: GT.bandInk),
+                          SizedBox(
+                            height: 108,
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: GT.bandInk,
+                              ),
+                            ),
                           )
                         else if (view == null)
-                          _BigButton('Close', filled: true, onTap: _close)
-                        else ...[
-                          _BigButton(
-                            view.yes,
-                            filled: true,
-                            busy: _busy,
-                            onTap: view.onYes,
+                          _RoundButton(
+                            'Close',
+                            icon: Icons.close_rounded,
+                            color: GT.bandInk.withValues(alpha: 0.2),
+                            onTap: _close,
+                          )
+                        else
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              _RoundButton(
+                                view.no,
+                                icon: Icons.close_rounded,
+                                color: GT.danger,
+                                onTap: _busy ? null : view.onNo,
+                              ),
+                              _RoundButton(
+                                view.yes,
+                                icon: view.yesIcon,
+                                color: GT.success,
+                                busy: _busy,
+                                onTap: view.onYes,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 12),
-                          _BigButton(view.no, onTap: _busy ? null : view.onNo),
-                        ],
                       ],
                     ),
                   ),
@@ -261,15 +299,11 @@ class _RequestScreenState extends State<RequestScreen> {
             .firstOrNull;
         if (row == null) return _gone();
         return _View(
-          title:
-              '${row.agent?.name ?? 'Your agent'} wants to sign in to ${row.site.name}',
-          body: [
-            if (row.site.domain != null)
-              '${row.site.domain} · ${ago(row.requestedAt)}',
-            row.asksFor.isEmpty
-                ? "It doesn't ask for any of your details."
-                : 'It asks for: ${row.asksFor.map((f) => f.label + (f.required ? ' (required)' : '')).join(', ')}. It only gets what you allow.',
-          ].join('\n'),
+          who: row.agent?.name ?? 'Your agent',
+          what: 'wants to sign in to ${row.site.name}',
+          extra: row.asksFor.isEmpty
+              ? null
+              : 'Asks for: ${row.asksFor.map((f) => f.label).join(', ')}',
           yes: 'Allow',
           no: 'Decline',
           onYes: () => _do(
@@ -291,9 +325,9 @@ class _RequestScreenState extends State<RequestScreen> {
         final key = Api.enc(widget.itemId);
         final label = data.labelFor(widget.itemId);
         return _View(
-          title: 'Your agent suggested your $label',
-          body: 'Approve it to keep it, or remove it.',
-          value: field == null
+          who: 'Your agent',
+          what: 'suggested your $label',
+          extra: field == null
               ? '${entry.value}'
               : describeValue(field, entry.value),
           yes: 'Approve',
@@ -318,9 +352,10 @@ class _RequestScreenState extends State<RequestScreen> {
         );
         return switch (r.action) {
           'share' => _View(
-            title: '${r.site.name} asks for your ${r.label}',
-            body: "You've filled this in, but your permission doesn't include it. Share it with this site?",
-            yes: 'Share with ${r.site.name}',
+            who: r.site.name,
+            what: 'asks for your ${r.label}',
+            yes: 'Share',
+            yesIcon: Icons.ios_share_rounded,
             no: 'Dismiss',
             onYes: () => _do(
               () => Api.instance.post('/me/requests/${r.id}/share'),
@@ -329,8 +364,8 @@ class _RequestScreenState extends State<RequestScreen> {
             onNo: dismiss,
           ),
           'approve' => _View(
-            title: '${r.site.name} asks for your ${r.label}',
-            body: "You've filled this in but marked it Not approved, so no site gets it. Approve it to share it with sites that ask?",
+            who: r.site.name,
+            what: 'asks for your ${r.label}',
             yes: 'Approve',
             no: 'Dismiss',
             onYes: () => _do(
@@ -343,10 +378,10 @@ class _RequestScreenState extends State<RequestScreen> {
             onNo: dismiss,
           ),
           _ => _View(
-            title: '${r.site.name} asks for your ${r.label}',
-            body:
-                'Fill it in and set it to Approved to share it with this site.',
-            yes: 'Fill it in',
+            who: r.site.name,
+            what: 'asks for your ${r.label}',
+            yes: 'Fill in',
+            yesIcon: Icons.edit_rounded,
             no: 'Dismiss',
             onYes: () {
               _close();
@@ -364,61 +399,140 @@ class _RequestScreenState extends State<RequestScreen> {
 
 class _View {
   const _View({
-    required this.title,
-    required this.body,
+    required this.who,
+    required this.what,
     required this.yes,
     required this.no,
     required this.onYes,
     required this.onNo,
-    this.value,
+    this.extra,
+    this.yesIcon = Icons.check_rounded,
   });
-  final String title;
-  final String body;
-  final String? value;
+
+  /// Who is asking, shown like a caller's name.
+  final String who;
+
+  /// What they want, in one short line.
+  final String what;
+
+  /// Only what's needed to decide: the details a site asks for, or the suggested value.
+  final String? extra;
   final String yes;
   final String no;
+  final IconData yesIcon;
   final VoidCallback onYes;
   final VoidCallback onNo;
 }
 
-class _BigButton extends StatelessWidget {
-  const _BigButton(
+/// A round answer button like a phone call's, with its word underneath.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton(
     this.label, {
+    required this.icon,
+    required this.color,
     required this.onTap,
-    this.filled = false,
     this.busy = false,
   });
   final String label;
+  final IconData icon;
+  final Color color;
   final VoidCallback? onTap;
-  final bool filled;
   final bool busy;
+
   @override
   Widget build(BuildContext context) => Pressable(
     semantics: label,
     onTap: busy ? null : onTap,
-    child: Container(
-      height: 56,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: filled ? GT.bandInk : Colors.transparent,
-        borderRadius: BorderRadius.circular(GT.control + 4),
-        border: Border.all(
-          color: GT.bandInk.withValues(alpha: filled ? 1 : 0.5),
-          width: 1.5,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 76,
+          height: 76,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: busy
+              ? const SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: Colors.white,
+                  ),
+                )
+              : Icon(icon, size: 36, color: Colors.white),
         ),
-      ),
-      child: busy
-          ? SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2, color: GT.band),
-            )
-          : Text(
-              label,
-              style: T
-                  .button(color: filled ? GT.band : GT.bandInk)
-                  .copyWith(fontSize: 17),
+        const SizedBox(height: 10),
+        Text(
+          label,
+          style: T.body(color: GT.bandInk, weight: FontWeight.w600),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Soft rings spreading out from the caller, like a phone ringing. Still when the phone
+/// asks for less motion.
+class _Pulse extends StatefulWidget {
+  const _Pulse({required this.child});
+  final Widget child;
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 200,
+    height: 200,
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final offset in const [0.0, 0.5])
+            Builder(
+              builder: (_) {
+                final t = (_c.value + offset) % 1.0;
+                return Container(
+                  width: 108 + 92 * t,
+                  height: 108 + 92 * t,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: GT.bandInk.withValues(alpha: 0.35 * (1 - t)),
+                      width: 2,
+                    ),
+                  ),
+                );
+              },
             ),
+          child!,
+        ],
+      ),
+      child: widget.child,
     ),
   );
 }

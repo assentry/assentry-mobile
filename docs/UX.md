@@ -296,7 +296,13 @@ While something is waiting (the same items as the Overview's waiting card), it s
 
 ### Request screen (when the system reaches you)
 
-Full screen on the band colour: what the agent needs in one sentence, the site, and two buttons 56 high (Allow and Decline for a site; Approve and Remove for a suggestion; Share, Approve or Fill it in, and Dismiss, for a site's request). It never decides anything by itself. "Later" closes it and the item keeps waiting.
+Like an incoming call, with as little text as possible, full screen on the band colour:
+- Top: the Assentry mark (small, left) and "Later" (right). "Later" closes it and the item keeps waiting.
+- Middle: who is asking (the agent, or the site for a site's request) as a large initial in a circle with soft rings pulsing out of it (still when the phone asks for less motion), their name large, and one short line on what they want ("wants to sign in to Demo Shop", "suggested your Email", "asks for your Phone").
+- Only when it matters for the decision, one small pill: "Asks for: Email, Phone" for a site that wants details, or the suggested value.
+- Bottom: two round buttons like a call's, each with one word under it: Decline (red, a cross) on the left, Allow (green, a tick) on the right. For a suggestion: Remove and Approve; for a site's request: Dismiss and Share, Approve or Fill in.
+
+It never decides anything by itself. "Later" closes it and the item keeps waiting.
 
 **A ring is never a real phone call.** It is a sound that behaves like one, with this screen:
 - **App open (both phones):** this screen slides up at once and plays the ring on a loop (even on silent) until the person acts or closes it, for at most 30 seconds.
