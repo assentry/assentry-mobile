@@ -218,35 +218,15 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Segmented<AuthMode>(
-                      options: const [
-                        (AuthMode.login, 'Log in', null),
-                        (AuthMode.signup, 'Sign up', null),
-                      ],
-                      value: _mode,
-                      onChanged: (m) => setState(() {
-                        _mode = m;
-                        _error = null;
-                      }),
-                    ),
-                    const SizedBox(height: 20),
                     Text(
                       login ? 'Welcome back' : 'Create your account',
                       style: T.title(),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      login
-                          ? 'Log in to manage your connected agents and permissions.'
-                          : 'Set up your identity before connecting an agent.',
-                      style: T.secondary(),
                     ),
                     const SizedBox(height: 20),
                     if (!login) ...[
                       Field(
                         label: 'Name',
                         controller: _name,
-                        hint: 'Jane Doe',
                         autofill: const [AutofillHints.name],
                         action: TextInputAction.next,
                         capitalization: TextCapitalization.words,
@@ -265,7 +245,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     Field(
                       label: 'Password',
                       controller: _password,
-                      hint: 'At least 8 characters',
+                      hint: login ? null : 'At least 8 characters',
                       obscure: !_show,
                       autofill: [
                         login
@@ -302,8 +282,36 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            const LegalLinks(onBand: true),
+            const SizedBox(height: 18),
+            // Swap between logging in and creating an account, quietly, under the form.
+            Pressable(
+              semantics: login ? 'Create an account' : 'Log in',
+              onTap: () => setState(() {
+                _mode = login ? AuthMode.signup : AuthMode.login;
+                _error = null;
+              }),
+              child: Text.rich(
+                TextSpan(
+                  text: login
+                      ? 'New to Assentry? '
+                      : 'Already have an account? ',
+                  style: T.secondary(color: GT.bandInk.withValues(alpha: 0.7)),
+                  children: [
+                    TextSpan(
+                      text: login ? 'Create an account' : 'Log in',
+                      style: T.secondary(
+                        color: GT.bandInk,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!login) ...[
+              const SizedBox(height: 18),
+              const LegalLinks(onBand: true),
+            ],
           ],
         ),
       ),

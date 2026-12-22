@@ -13,6 +13,7 @@ import 'package:assentry/ui/template/app_shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:assentry/screens/auth/auth_screens.dart';
 import 'package:assentry/ui/template/menu_sheet.dart';
 import 'package:assentry/ui/theme_tiles.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -523,5 +524,30 @@ void main() {
     await gesture.up();
     await t.pumpAndSettle();
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the log in form is clean and swaps to creating an account', (
+    t,
+  ) async {
+    await small(t);
+    GT.current = Palette.navy;
+    await t.pumpWidget(app(const AuthScreen(mode: AuthMode.login)));
+    await t.pump();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign up'), findsNothing);
+    expect(find.text('Name'), findsNothing);
+    expect(find.text('Privacy'), findsNothing);
+    await t.tap(find.textContaining('Create an account', findRichText: true));
+    await t.pump();
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('Name'), findsOneWidget);
+    expect(find.text('At least 8 characters'), findsOneWidget);
+    expect(find.text('Privacy'), findsOneWidget);
+    final back = find.textContaining('Already have an account', findRichText: true);
+    await t.ensureVisible(back);
+    await t.tap(back);
+    await t.pump();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }
