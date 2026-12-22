@@ -242,7 +242,7 @@ Same sections and words as the website's profile:
 
 - **Header:** "Your agents", subtitle "The AIs that act for you".
 - **Agents list:** the agents in one plain card, with no card title or explanation (the page title already says it), right under the header.
-  - Each row shows the AI tile, the agent's name, "Claude · 1 permission", a chip (Active or Revoked) and a down chevron. Tapping drops it down in place (no new page): the permissions it holds now, soonest to expire first, each with a green shield, the details it covers, "Until {date and time}" and Revoke (asks first); "No permissions right now." when it has none; then "Manage agent", which opens the agent page (granting, revoking or deleting the agent). Tapping again closes it.
+  - Each row shows the AI tile, the agent's name, "Claude · 1 permission", a chip (Active or Revoked) and a down chevron. Tapping drops it down in place (no new page): the permissions it holds now, soonest to expire first, each with a green shield, the details it covers, "Until {date and time}" and Revoke (asks first); "No permissions right now." when it has none; then the agent's actions across the card's full width: Add permission (secondary, with a plus; opens the grant form in a bottom sheet titled "Add permission", "For {agent}", which closes with "Permission added") beside Revoke agent (red, asks first). A revoked agent shows Delete agent (red, asks first) instead. Tapping again closes it.
   - Revoked agents also show Delete.
   - Empty state: "No agents connected yet."
 - **Connect an agent:** a full-width primary button fixed at the bottom of the page, above the tabs (it stays put while the list scrolls), that opens a sheet.

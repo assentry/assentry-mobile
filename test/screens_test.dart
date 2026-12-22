@@ -321,7 +321,7 @@ void main() {
   });
 
   testWidgets(
-    'Agents: tapping an agent drops down to its permissions; Connect an agent stays put',
+    'Agents: tapping an agent drops down to its permissions and actions; Connect an agent stays put',
     (t) async {
       Nav.reset();
       fill();
@@ -363,11 +363,39 @@ void main() {
       expect(find.byType(AgentScreen), findsNothing);
       expect(find.textContaining('Until '), findsOneWidget);
       expect(find.text('Revoke'), findsOneWidget);
-      expect(find.text('Manage agent'), findsOneWidget);
+      expect(find.text('Manage agent'), findsNothing);
+      // The agent's actions are in the dropdown.
+      expect(find.widgetWithText(Button, 'Add permission'), findsOneWidget);
+      expect(find.widgetWithText(Button, 'Revoke agent'), findsOneWidget);
+
+      // Add permission opens the grant form in a sheet.
+      await t.tap(find.widgetWithText(Button, 'Add permission'));
+      await t.pumpAndSettle();
+      expect(find.text('For Claude'), findsOneWidget);
+      expect(find.text('Details it may share'), findsOneWidget);
+      expect(find.text('GRANT PERMISSION'), findsNothing);
+      await t.tapAt(const Offset(200, 60));
+      await t.pumpAndSettle();
+      expect(find.text('For Claude'), findsNothing);
+
+      // Revoke agent asks first.
+      await t.tap(find.widgetWithText(Button, 'Revoke agent'));
+      await t.pumpAndSettle();
+      expect(find.text('Revoke Claude?'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+
+      // A revoked agent offers Delete agent instead.
+      await t.tap(find.text('Work assistant with a long name'));
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(Button, 'Delete agent'), findsOneWidget);
+      await t.tap(find.text('Work assistant with a long name'));
+      await t.pumpAndSettle();
+
       // Tapping again closes it.
       await t.tap(find.text('Claude'));
       await t.pumpAndSettle();
-      expect(find.text('Manage agent'), findsNothing);
+      expect(find.widgetWithText(Button, 'Add permission'), findsNothing);
 
       // Connect an agent stays on screen while the list scrolls.
       final button = find.widgetWithText(Button, 'Connect an agent');
@@ -379,6 +407,32 @@ void main() {
       fill();
     },
   );
+
+  testWidgets('an opened agent fits the smallest phone with large text', (
+    t,
+  ) async {
+    Nav.reset();
+    await small(t);
+    await t.pumpWidget(
+      app(
+        const AppShell(
+          tabs: [
+            OverviewScreen(),
+            ProfileScreen(),
+            AgentsScreen(),
+            ActivityScreen(),
+          ],
+        ),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 300));
+    Nav.goTab(Nav.agents);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Claude'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(Button, 'Add permission'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('a page never opens twice', (t) async {
     Nav.reset();

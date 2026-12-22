@@ -84,8 +84,8 @@ class _AgentsScreenState extends State<AgentsScreen> with ScrollToTop {
   }
 }
 
-/// One agent. Tapping it drops down in place to show the permissions it holds now,
-/// each with Revoke, and "Manage agent" for the rest (granting, revoking the agent).
+/// One agent. Tapping it drops down in place to show the permissions it holds now, each
+/// with Revoke, then Add permission and Revoke agent (Delete agent once it's revoked).
 class _AgentRow extends StatefulWidget {
   const _AgentRow({super.key, required this.agent, required this.summary});
   final Agent agent;
@@ -159,13 +159,15 @@ class _AgentRowState extends State<_AgentRow> {
           child: !_open
               ? const SizedBox(width: double.infinity)
               : Padding(
-                  padding: const EdgeInsets.fromLTRB(68, 0, 16, 8),
+                  // The buttons use the card's full width; the permissions line up
+                  // with the agent's name above.
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (held.isEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.only(left: 52, bottom: 6),
                           child: Text(
                             a.active
                                 ? 'No permissions right now.'
@@ -173,26 +175,45 @@ class _AgentRowState extends State<_AgentRow> {
                             style: T.secondary(color: GT.ink3),
                           ),
                         ),
-                      for (final g in held) _HeldPermission(grant: g),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(0, 36),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      for (final g in held)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 52),
+                          child: _HeldPermission(grant: g),
                         ),
-                        onPressed: () => Nav.open(
-                          context,
-                          AgentScreen(agentId: a.id),
-                          id: 'agent:${a.id}',
+                      const SizedBox(height: 8),
+                      // The agent's actions, right where its permissions are.
+                      if (a.active)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Button(
+                                'Add permission',
+                                icon: Icons.add_rounded,
+                                kind: ButtonKind.secondary,
+                                expand: true,
+                                onTap: () =>
+                                    AddPermissionSheet.show(context, a),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Button(
+                                'Revoke agent',
+                                kind: ButtonKind.danger,
+                                expand: true,
+                                onTap: () => revokeAgent(context, a),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Button(
+                          'Delete agent',
+                          kind: ButtonKind.danger,
+                          expand: true,
+                          onTap: () => deleteAgent(context, a),
                         ),
-                        child: Text(
-                          'Manage agent',
-                          style: T.body(
-                            color: GT.brand,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),

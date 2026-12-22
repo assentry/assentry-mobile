@@ -117,20 +117,9 @@ class AgentScreen extends StatelessWidget {
                         kind: ButtonKind.danger,
                         expand: true,
                         onTap: () async {
-                          final ok = await confirmAction(
-                            context,
-                            title: 'Delete this agent?',
-                            body: 'It and its past permissions are removed. Your activity history stays.',
-                            action: 'Delete',
-                          );
-                          if (!ok) return;
-                          try {
-                            await Api.instance.del('/agents/${agent.id}');
-                            if (context.mounted) Navigator.of(context).pop();
-                            await Store.instance.refreshDashboard();
-                            Toast.show('${agent.name} deleted');
-                          } on ApiError catch (e) {
-                            Toast.show(e.message, error: true);
+                          if (await deleteAgent(context, agent) &&
+                              context.mounted) {
+                            Navigator.of(context).pop();
                           }
                         },
                       ),
@@ -198,10 +187,82 @@ class _GrantRow extends StatelessWidget {
   }
 }
 
+/// Delete a revoked agent, after asking; true once it's gone. Used on the agent page and
+/// the agents list.
+Future<bool> deleteAgent(BuildContext context, Agent agent) async {
+  final ok = await confirmAction(
+    context,
+    title: 'Delete this agent?',
+    body:
+        'It and its past permissions are removed. Your activity history stays.',
+    action: 'Delete',
+  );
+  if (!ok) return false;
+  try {
+    await Api.instance.del('/agents/${agent.id}');
+    await Store.instance.refreshDashboard();
+    Toast.show('${agent.name} deleted');
+    return true;
+  } on ApiError catch (e) {
+    Toast.show(e.message, error: true);
+    return false;
+  }
+}
+
+/// "Add permission" from the agents list: the agent page's grant form in a bottom sheet.
+/// Granting closes it.
+abstract final class AddPermissionSheet {
+  static Future<void> show(BuildContext context, Agent agent) =>
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: GT.dark ? const Color(0xFF111111) : GT.page,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(GT.sheet)),
+        ),
+        builder: (c) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(0, 20, 0, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: GT.margin),
+                  child: Text('Add permission', style: T.title()),
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: GT.margin),
+                  child: Text('For ${agent.name}', style: T.secondary()),
+                ),
+                _GrantForm(
+                  agent: agent,
+                  grants: (Store.instance.grants ?? const <Grant>[])
+                      .where((g) => g.agentId == agent.id)
+                      .toList(),
+                  inSheet: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
 class _GrantForm extends StatefulWidget {
-  const _GrantForm({required this.agent, required this.grants});
+  const _GrantForm({
+    required this.agent,
+    required this.grants,
+    this.inSheet = false,
+  });
   final Agent agent;
   final List<Grant> grants;
+
+  /// In the Add permission sheet: no section label, and granting closes the sheet.
+  final bool inSheet;
   @override
   State<_GrantForm> createState() => _GrantFormState();
 }
@@ -236,6 +297,11 @@ class _GrantFormState extends State<_GrantForm> {
       Haptics.press();
       _done = true;
       await Store.instance.refreshDashboard();
+      if (widget.inSheet && mounted) {
+        Navigator.of(context).pop();
+        Toast.show('Permission added');
+        return;
+      }
     } on ApiError catch (e) {
       _error = e.message;
     } finally {
@@ -254,10 +320,11 @@ class _GrantFormState extends State<_GrantForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 6, bottom: 8),
-            child: Text('GRANT PERMISSION', style: T.label()),
-          ),
+          if (!widget.inSheet)
+            Padding(
+              padding: const EdgeInsets.only(left: 6, bottom: 8),
+              child: Text('GRANT PERMISSION', style: T.label()),
+            ),
           CardBox(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
