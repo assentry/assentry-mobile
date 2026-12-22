@@ -234,9 +234,9 @@ List<Grant> agentPermissions(String agentId) {
   return [own.first];
 }
 
-/// The agent's permission. Tapping it drops down to Edit permission (a menu: Update or
-/// Revoke permission; Renew once it has ended), then everything logged against it,
-/// newest first.
+/// The agent's permission, with a pencil at the end of its line (a menu: Update or Revoke
+/// permission; Renew once it has ended). Tapping the line drops down to everything
+/// logged against it, newest first.
 class PermissionRow extends StatefulWidget {
   const PermissionRow({
     super.key,
@@ -329,6 +329,8 @@ class _PermissionRowState extends State<PermissionRow> {
                 ),
                 const SizedBox(width: 6),
                 StatusChip(status.toLowerCase(), tone: tone),
+                // A pencil at the end of the line; its menu holds what can be done.
+                if (a.active) _EditPermission(grant: g, agent: a),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
                   duration: Duration(milliseconds: reduce ? 0 : 200),
@@ -349,8 +351,6 @@ class _PermissionRowState extends State<PermissionRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // One button; its menu holds what can be done to it.
-                      if (a.active) _EditPermission(grant: g, agent: a),
                       const SizedBox(height: 12),
                       Text('HISTORY', style: T.label()),
                       const SizedBox(height: 6),
@@ -412,8 +412,9 @@ class _PermissionRowState extends State<PermissionRow> {
   }
 }
 
-/// "Edit permission": a menu dropping down under it with Update permission and Revoke
-/// permission (Renew permission once it has ended; there's nothing left to revoke).
+/// The pencil at the end of the permission's line ("Edit permission"): a menu dropping
+/// down under it with Update permission and Revoke permission (Renew permission once it
+/// has ended; there's nothing left to revoke).
 class _EditPermission extends StatelessWidget {
   const _EditPermission({required this.grant, required this.agent});
   final Grant grant;
@@ -472,12 +473,11 @@ class _EditPermission extends StatelessWidget {
             () => PermissionSheet.show(context, agent, existing: g),
           ),
       ],
-      builder: (context, menu, _) => Button(
-        'Edit permission',
-        icon: Icons.tune_rounded,
-        kind: ButtonKind.secondary,
-        expand: true,
-        onTap: () => menu.isOpen ? menu.close() : menu.open(),
+      builder: (context, menu, _) => IconButton(
+        tooltip: 'Edit permission',
+        visualDensity: VisualDensity.compact,
+        icon: Icon(Icons.edit_outlined, size: 20, color: GT.ink2),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
   }

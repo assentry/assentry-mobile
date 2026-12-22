@@ -428,8 +428,9 @@ void main() {
       await t.tap(find.byType(PermissionRow));
       await t.pumpAndSettle();
       expect(asked.single, contains('/audit?grantId=g1'));
-      // One button, not two side by side.
-      expect(find.widgetWithText(Button, 'Edit permission'), findsOneWidget);
+      // A pencil on the permission's line, not buttons.
+      expect(find.byTooltip('Edit permission'), findsOneWidget);
+      expect(find.widgetWithText(Button, 'Edit permission'), findsNothing);
       expect(find.widgetWithText(Button, 'Update'), findsNothing);
       expect(find.widgetWithText(Button, 'Revoke'), findsNothing);
       expect(find.text('HISTORY'), findsOneWidget);
@@ -437,7 +438,7 @@ void main() {
       expect(find.text('Permission granted'), findsOneWidget);
 
       // Its menu: Update permission and Revoke permission.
-      await t.tap(find.widgetWithText(Button, 'Edit permission'));
+      await t.tap(find.byTooltip('Edit permission'));
       await t.pumpAndSettle();
       expect(find.text('Update permission'), findsOneWidget);
       expect(find.text('Revoke permission'), findsOneWidget);
@@ -449,7 +450,7 @@ void main() {
       await t.pumpAndSettle();
 
       // Update permission opens the sheet with its details already chosen.
-      await t.tap(find.widgetWithText(Button, 'Edit permission'));
+      await t.tap(find.byTooltip('Edit permission'));
       await t.pumpAndSettle();
       await t.tap(find.text('Update permission'));
       await t.pumpAndSettle();
@@ -523,8 +524,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byType(PermissionRow));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(Button, 'Edit permission'), findsOneWidget);
-    await t.tap(find.widgetWithText(Button, 'Edit permission'));
+    expect(find.byTooltip('Edit permission'), findsOneWidget);
+    await t.tap(find.byTooltip('Edit permission'));
     await t.pumpAndSettle();
     expect(find.text('Revoke permission'), findsOneWidget);
     expect(find.text('Nothing logged yet.'), findsOneWidget);
