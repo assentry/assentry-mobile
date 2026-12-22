@@ -188,7 +188,11 @@ class _SettingsScreenState extends State<SettingsScreen>
   // ---- Reaching you ----
 
   static const _notifyChoices = [1, 2, 5, 10];
-  static const _ringChoices = [10, 20, 30, 60];
+
+  /// Ringing: a minute in, then every 1, 2, 3 or 5 minutes until 10 minutes.
+  static const _ringEveryChoices = [1, 2, 3, 5];
+  static int _ringsFor(int every) => (10 - 1) ~/ every + 1;
+  static String _every(int m) => m == 1 ? 'Every minute' : 'Every $m minutes';
   static const _emailChoices = [30, 60, 120, 240];
 
   static String _mins(int m) => m < 60
@@ -285,20 +289,33 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
             SwitchRow(
               title: 'Ring this phone',
-              subtitle: 'Like a call, if still waiting. Max 3 a day per agent.',
+              subtitle: 'Like a call, if still waiting.',
               value: r.ring,
               onChanged: (v) => _setReach({'ring': v}),
             ),
             if (r.ring)
               RowTile(
                 title: 'Ring',
-                subtitle: 'After ${_mins(r.ringAfter)}',
-                onTap: () => _pickMinutes(
-                  'Ring',
-                  'ringAfter',
-                  r.ringAfter,
-                  _ringChoices,
-                ),
+                subtitle:
+                    '${_every(r.ringEvery)}, ${_ringsFor(r.ringEvery)} rings in 10 minutes',
+                onTap: () async {
+                  final v = await pickOne<int>(
+                    context,
+                    title: 'Ring',
+                    selected: r.ringEvery,
+                    options: [
+                      for (final m in _ringEveryChoices)
+                        PickOption(
+                          m,
+                          _every(m),
+                          subtitle: 'From a minute in, ${_ringsFor(m)} rings',
+                        ),
+                    ],
+                  );
+                  if (v != null && v != r.ringEvery) {
+                    await _setReach({'ringEvery': v});
+                  }
+                },
               ),
             SwitchRow(
               title: 'Email me',

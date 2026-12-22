@@ -284,7 +284,7 @@ Same sections and words as the website's profile:
 
 - **Haptics** and **Reduce motion:** switches.
 - **Notifications:** a switch. On asks the phone for permission (or opens the phone's settings if notifications are blocked there); off stops Assentry sending notifications to this phone.
-- **Reaching you:** when to notify (an info icon on it explains how Assentry reaches you, and that only Assentry rings), Ring this phone (and after how long), Email me (and after how long).
+- **Reaching you:** when to notify (an info icon on it explains how Assentry reaches you, and that only Assentry rings), Ring this phone ("Like a call, if still waiting."), then Ring: how often, every 1, 2, 3 (the default) or 5 minutes. The first ring comes a minute in and the rest follow until 10 minutes, which is as long as a site's sign-in page waits, so answering any ring lets the agent carry on: 10, 5, 4 or 2 rings, shown on the row ("Every 3 minutes, 4 rings in 10 minutes"). The same goes for sign-ins, a site asking for a detail, and an agent's suggestion. There is no daily limit. Email me (and after how long).
 - **Quiet hours:** from and to. Nothing urgent and no rings in quiet hours.
 - **Each agent:** Notifies and may ring, Notifies only, or Muted.
 - **Account:** Sign out, and Delete account (asks for the password; deletes the account and everything in it).

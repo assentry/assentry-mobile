@@ -530,7 +530,7 @@ class ReachSettings {
     required this.notifyAfter,
     required this.urgentAfter,
     required this.ring,
-    required this.ringAfter,
+    required this.ringEvery,
     required this.email,
     required this.emailAfter,
     this.quietStart,
@@ -540,7 +540,9 @@ class ReachSettings {
   final int notifyAfter;
   final int urgentAfter;
   final bool ring;
-  final int ringAfter;
+
+  /// Rings a minute in, then every this many minutes until 10 minutes: 1, 2, 3 or 5.
+  final int ringEvery;
   final bool email;
   final int emailAfter;
   final String? quietStart;
@@ -551,7 +553,7 @@ class ReachSettings {
     notifyAfter: (j['notifyAfter'] as num?)?.toInt() ?? 1,
     urgentAfter: (j['urgentAfter'] as num?)?.toInt() ?? 10,
     ring: j['ring'] == true,
-    ringAfter: (j['ringAfter'] as num?)?.toInt() ?? 20,
+    ringEvery: (j['ringEvery'] as num?)?.toInt() ?? 3,
     email: j['email'] == true,
     emailAfter: (j['emailAfter'] as num?)?.toInt() ?? 60,
     quietStart: j['quietStart'] as String?,
