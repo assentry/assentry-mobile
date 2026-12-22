@@ -28,19 +28,46 @@ Object? parseTyped(String type, String typed) {
     case 'decimal':
       return num.tryParse(s) ?? s;
     case 'phone':
-      try {
-        if (s.startsWith('+')) return PhoneNumber.parse(s).international;
-        final region = ui.PlatformDispatcher.instance.locale.countryCode;
-        final home =
-            IsoCode.values.where((c) => c.name == region).firstOrNull ??
-            IsoCode.GB;
-        return PhoneNumber.parse(s, destinationCountry: home).international;
-      } catch (_) {
-        return s;
-      }
+      // Kept as typed when it can't be read as a real number.
+      return parsePhone(s, homeCountry()) ?? s;
     default:
       return s;
   }
+}
+
+/// The phone's own country (its region setting), for a phone number's country code.
+String homeCountry() {
+  final region = ui.PlatformDispatcher.instance.locale.countryCode;
+  return IsoCode.values.any((c) => c.name == region) ? region! : 'GB';
+}
+
+/// A country's calling code, like "44", or null when there isn't one.
+String? dialCode(String country) {
+  final iso = IsoCode.values.where((c) => c.name == country).firstOrNull;
+  return iso == null ? null : PhoneNumber(isoCode: iso, nsn: '').countryCode;
+}
+
+/// A phone number typed after a chosen country's code, in international form, or null
+/// when it isn't a real number for that country. A number typed with its own + wins.
+String? parsePhone(String typed, String country) {
+  final s = typed.trim();
+  if (s.isEmpty) return null;
+  String? real(String n) {
+    try {
+      final p = PhoneNumber.parse(n);
+      return p.isValid() ? p.international : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  if (s.startsWith('+')) return real(s);
+  final code = dialCode(country);
+  if (code == null) return null;
+  final digits = s.replaceAll(RegExp(r'[^0-9]'), '');
+  // As people write it at home (07911 ...) or without the 0 (7911 ...).
+  return real('+$code$digits') ??
+      (digits.startsWith('0') ? real('+$code${digits.substring(1)}') : null);
 }
 
 /// The keyboard for typing a detail of this type.

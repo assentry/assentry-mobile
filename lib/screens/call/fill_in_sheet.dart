@@ -99,6 +99,7 @@ class _TypeItState extends State<_TypeIt> {
       'v': TextEditingController(),
   };
   String? _country;
+  late String _dial = homeCountry();
   String? _error;
 
   @override
@@ -118,6 +119,13 @@ class _TypeItState extends State<_TypeIt> {
         'country': ?_country,
       };
       v = a.isEmpty ? null : a;
+    } else if (widget.field.type == 'phone') {
+      final typed = _c['v']!.text;
+      v = parsePhone(typed, _dial);
+      if (v == null && typed.trim().isNotEmpty) {
+        setState(() => _error = 'Enter a valid phone number.');
+        return;
+      }
     } else {
       v = parseTyped(widget.field.type, _c['v']!.text);
     }
@@ -190,10 +198,52 @@ class _TypeItState extends State<_TypeIt> {
                     if (c != null) setState(() => _country = c);
                   },
                 ),
-              ] else
+              ] else if (f.type == 'phone')
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _CountryCode(
+                      country: _dial,
+                      onTap: () async {
+                        final c = await pickOne<String>(
+                          context,
+                          title: 'Country code',
+                          selected: _dial,
+                          options: [
+                            for (final (code, name) in countries)
+                              if (dialCode(code) case final d?)
+                                PickOption(
+                                  code,
+                                  name,
+                                  leading: flag(code),
+                                  subtitle: '+$d',
+                                ),
+                          ],
+                        );
+                        if (c != null) setState(() => _dial = c);
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Field(
+                        controller: _c['v']!,
+                        hint: 'Phone number',
+                        keyboard: TextInputType.phone,
+                        autofocus: true,
+                        autofill: const [AutofillHints.telephoneNumberNational],
+                        action: TextInputAction.done,
+                        onSubmitted: (_) => _save(),
+                        error: _error,
+                        onChanged: (_) {
+                          if (_error != null) setState(() => _error = null);
+                        },
+                      ),
+                    ),
+                  ],
+                )
+              else
                 Field(
                   controller: _c['v']!,
-                  hint: f.type == 'phone' ? '+44 7700 900123' : null,
                   keyboard: keyboardFor(f.type),
                   maxLines: long ? 4 : 1,
                   autofocus: true,
@@ -220,4 +270,38 @@ class _TypeItState extends State<_TypeIt> {
       ),
     );
   }
+}
+
+/// The country code in front of a phone number: its flag and code, like 🇬🇧 +44.
+/// Tapping it picks another country.
+class _CountryCode extends StatelessWidget {
+  const _CountryCode({required this.country, required this.onTap});
+  final String country;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    semantics: 'Country code, ${countryName(country)}',
+    onTap: onTap,
+    child: Container(
+      height: 50,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        // The same box as the number beside it.
+        color: GT.dark ? const Color(0x0DFFFFFF) : GT.card,
+        border: Border.all(color: GT.cardBorder),
+        borderRadius: BorderRadius.circular(GT.control),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(flag(country), style: const TextStyle(fontSize: 20)),
+          const SizedBox(width: 6),
+          Text('+${dialCode(country) ?? ''}', style: T.body(color: GT.ink)),
+          const SizedBox(width: 2),
+          Icon(Icons.expand_more_rounded, size: 18, color: GT.ink3),
+        ],
+      ),
+    ),
+  );
 }
