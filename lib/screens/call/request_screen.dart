@@ -11,6 +11,7 @@ import '../../ui/nav.dart';
 import '../../ui/texture.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
+import 'fill_in_sheet.dart';
 import '../profile/value_input.dart';
 
 /// What an agent is waiting on, full screen: who, what, and two large buttons. Shown when the
@@ -383,14 +384,33 @@ class _RequestScreenState extends State<RequestScreen> {
             yes: 'Fill in',
             yesIcon: Icons.edit_rounded,
             no: 'Dismiss',
-            onYes: () {
-              _close();
-              Nav.goTab(Nav.profile);
-              Nav.profileField.value = r.key;
-            },
+            onYes: () => _fillIn(r.key, r.label),
             onNo: dismiss,
           ),
         };
+    }
+  }
+
+  /// Fill in on the spot: the detail's input in a sheet over the ring, saved to Profile
+  /// with approval on, which answers the site. Details Profile doesn't know about yet
+  /// still open on Profile.
+  Future<void> _fillIn(String key, String label) async {
+    if (widget.ringing) Ringer.stop();
+    final field = Store.instance.profile?.allFields
+        .where((f) => f.key == key)
+        .firstOrNull;
+    if (field == null) {
+      _close();
+      Nav.goTab(Nav.profile);
+      Nav.profileField.value = key;
+      return;
+    }
+    try {
+      final saved = await fillInDetail(context, field);
+      if (!saved || !mounted) return;
+      await _do(() async {}, '$label saved and approved');
+    } on ApiError catch (e) {
+      Toast.show(e.message, error: true);
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
@@ -6,6 +8,54 @@ import '../../core/theme.dart';
 import '../../data/countries.dart';
 import '../../data/models.dart';
 import '../../ui/widgets.dart';
+
+/// The parts of an address, in the order they are typed.
+const addressParts = [
+  ('street_address', 'Street and number'),
+  ('locality', 'Town or city'),
+  ('region', 'County, state or region'),
+  ('postal_code', 'Postcode'),
+];
+
+/// What was typed, as the value to save for a detail of this type: phone numbers in
+/// international form (the phone's own country when there is no +), numbers as numbers.
+Object? parseTyped(String type, String typed) {
+  final s = typed.trim();
+  if (s.isEmpty) return null;
+  switch (type) {
+    case 'integer':
+      return int.tryParse(s) ?? s;
+    case 'decimal':
+      return num.tryParse(s) ?? s;
+    case 'phone':
+      try {
+        if (s.startsWith('+')) return PhoneNumber.parse(s).international;
+        final region = ui.PlatformDispatcher.instance.locale.countryCode;
+        final home =
+            IsoCode.values.where((c) => c.name == region).firstOrNull ??
+            IsoCode.GB;
+        return PhoneNumber.parse(s, destinationCountry: home).international;
+      } catch (_) {
+        return s;
+      }
+    default:
+      return s;
+  }
+}
+
+/// The keyboard for typing a detail of this type.
+TextInputType keyboardFor(String type) => switch (type) {
+  'email' => TextInputType.emailAddress,
+  'url' => TextInputType.url,
+  'phone' => TextInputType.phone,
+  'integer' => const TextInputType.numberWithOptions(signed: true),
+  'decimal' => const TextInputType.numberWithOptions(
+    signed: true,
+    decimal: true,
+  ),
+  'long_text' => TextInputType.multiline,
+  _ => TextInputType.text,
+};
 
 /// True when a value counts as not filled in, as the website's `isEmpty`.
 bool isEmptyValue(Object? v) {

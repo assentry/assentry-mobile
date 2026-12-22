@@ -1,7 +1,4 @@
-import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 import 'package:intl/intl.dart';
-
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -259,12 +256,6 @@ const _typed = {
   'phone',
   'address',
 };
-const _addressParts = [
-  ('street_address', 'Street and number'),
-  ('locality', 'Town or city'),
-  ('region', 'County, state or region'),
-  ('postal_code', 'Postcode'),
-];
 
 class _DetailRowState extends State<_DetailRow> {
   final _group = FocusNode();
@@ -307,7 +298,7 @@ class _DetailRowState extends State<_DetailRow> {
           ? Map<String, dynamic>.from(v)
           : const <String, dynamic>{};
       _c = {
-        for (final (k, _) in _addressParts)
+        for (final (k, _) in addressParts)
           k: TextEditingController(text: '${a[k] ?? ''}'),
       };
       _country = a['country'] as String?;
@@ -332,33 +323,13 @@ class _DetailRowState extends State<_DetailRow> {
   Object? _typedValue() {
     if (_f.type == 'address') {
       final a = <String, dynamic>{
-        for (final (k, _) in _addressParts)
+        for (final (k, _) in addressParts)
           if (_c[k]!.text.trim().isNotEmpty) k: _c[k]!.text.trim(),
         'country': ?_country,
       };
       return a.isEmpty ? null : a;
     }
-    final s = _c['v']!.text.trim();
-    if (s.isEmpty) return null;
-    switch (_f.type) {
-      case 'integer':
-        return int.tryParse(s) ?? s;
-      case 'decimal':
-        return num.tryParse(s) ?? s;
-      case 'phone':
-        try {
-          if (s.startsWith('+')) return PhoneNumber.parse(s).international;
-          final region = ui.PlatformDispatcher.instance.locale.countryCode;
-          final home =
-              IsoCode.values.where((c) => c.name == region).firstOrNull ??
-              IsoCode.GB;
-          return PhoneNumber.parse(s, destinationCountry: home).international;
-        } catch (_) {
-          return s;
-        }
-      default:
-        return s;
-    }
+    return parseTyped(_f.type, _c['v']!.text);
   }
 
   /// Saves a value as the website's "Save your data" does for this row.
@@ -497,18 +468,7 @@ class _DetailRowState extends State<_DetailRow> {
       textInputAction: long
           ? TextInputAction.newline
           : (last ? TextInputAction.done : TextInputAction.next),
-      keyboardType: switch (_f.type) {
-        'email' => TextInputType.emailAddress,
-        'url' => TextInputType.url,
-        'phone' => TextInputType.phone,
-        'integer' => const TextInputType.numberWithOptions(signed: true),
-        'decimal' => const TextInputType.numberWithOptions(
-          signed: true,
-          decimal: true,
-        ),
-        'long_text' => TextInputType.multiline,
-        _ => TextInputType.text,
-      },
+      keyboardType: keyboardFor(_f.type),
       textCapitalization: switch (_f.type) {
         'text' || 'long_text' => TextCapitalization.sentences,
         'address' => TextCapitalization.words,
@@ -529,7 +489,7 @@ class _DetailRowState extends State<_DetailRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (i, (k, label)) in _addressParts.indexed) ...[
+        for (final (i, (k, label)) in addressParts.indexed) ...[
           _input(k, label, first: i == 0, last: false),
           const SizedBox(height: 6),
         ],
