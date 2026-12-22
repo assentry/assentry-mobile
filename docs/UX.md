@@ -275,8 +275,8 @@ Same sections and words as the website's profile:
   - a 34 round icon for the kind of action, tinted green when allowed and red when denied;
   - the action in plain words ("Permission granted", "Details shared", "Site allowed"…);
   - the agent and the site as the second line ("denied" added when it was);
-  - the reason, when there is one, as a third line;
-  - the time on the right.
+  - the time on the right, then a chevron.
+- Tapping an entry opens it in place, like a site's row on Sign-ins (the chevron turns; tapping again closes it). It lists, as name and value lines, only what that entry has: When (full date and time), Result, Why (the reason, when it isn't simply "ok"), By (You, when you did it), Agent, Site (name and web address), Asked for, Shared and Missing (details by their names), Detail, File (name and size), Message (what a reach message said), Device, and Expires or Expired.
 - Loads more as you scroll.
 - Empty state: "No activity recorded yet."
 

@@ -129,6 +129,9 @@ class AuditLog {
     required this.createdAt,
     this.partnerName,
     this.agentName,
+    this.partnerDomain,
+    this.grantExpiresAt,
+    this.metadata = const {},
   });
   final String id;
   final String action;
@@ -137,6 +140,15 @@ class AuditLog {
   final DateTime createdAt;
   final String? partnerName;
   final String? agentName;
+
+  /// The site's web address, when a site was involved.
+  final String? partnerDomain;
+
+  /// When the permission this entry is about runs out, if it does.
+  final DateTime? grantExpiresAt;
+
+  /// What else was recorded: details asked for and shared, the file, the device, and so on.
+  final Map<String, dynamic> metadata;
 
   factory AuditLog.fromJson(Map<String, dynamic> j) {
     final agent = j['agent'] == null
@@ -150,6 +162,11 @@ class AuditLog {
       createdAt: _dateOr(j['createdAt']),
       partnerName: (j['partner'] as Map?)?['name'] as String?,
       agentName: agent?.name,
+      partnerDomain: (j['partner'] as Map?)?['domain'] as String?,
+      grantExpiresAt: _date((j['grant'] as Map?)?['expiresAt']),
+      metadata: j['metadata'] is Map
+          ? Map<String, dynamic>.from(j['metadata'] as Map)
+          : const {},
     );
   }
 }

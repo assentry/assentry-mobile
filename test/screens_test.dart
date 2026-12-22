@@ -663,4 +663,40 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('an activity entry opens in place to show what was recorded', (
+    t,
+  ) async {
+    Nav.reset();
+    Nav.activityTab.value = 1;
+    Store.instance.logs = [
+      AuditLog(
+        id: 'l1',
+        action: 'profile_access',
+        result: 'allowed',
+        reason: 'ok',
+        createdAt: DateTime(2026, 12, 22, 12, 40),
+        partnerName: 'Demo Shop',
+        partnerDomain: 'demo-shop.localhost',
+        agentName: 'Claude',
+        metadata: const {
+          'requestedFields': ['name', 'phone_number'],
+          'disclosedFields': ['name'],
+          'missing': ['phone_number'],
+        },
+      ),
+    ];
+    await t.pumpWidget(app(const ActivityScreen()));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Asked for'), findsNothing);
+    await t.tap(find.text('Claude · Demo Shop'));
+    await t.pumpAndSettle();
+    expect(find.text('Demo Shop · demo-shop.localhost'), findsOneWidget);
+    expect(find.text('Asked for'), findsOneWidget);
+    expect(find.text('Missing'), findsOneWidget);
+    await t.tap(find.text('Claude · Demo Shop'));
+    await t.pumpAndSettle();
+    expect(find.text('Asked for'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
 }
