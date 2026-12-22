@@ -414,6 +414,11 @@ void main() {
       expect(find.byType(AgentScreen), findsNothing);
       expect(find.byType(PermissionRow), findsOneWidget);
       expect(find.textContaining('Until '), findsOneWidget);
+      // The count of details it holds, on the permission and on the agent's line.
+      expect(find.text('2 details'), findsOneWidget);
+      expect(find.text('Claude · 2 details'), findsOneWidget);
+      expect(find.text('Helper 0'), findsOneWidget);
+      expect(find.text('Other · no permission'), findsWidgets);
       expect(find.text('Add permission'), findsNothing);
       expect(find.widgetWithText(Button, 'Revoke agent'), findsOneWidget);
 

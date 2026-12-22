@@ -31,13 +31,13 @@ class _AgentsScreenState extends State<AgentsScreen> with ScrollToTop {
   @override
   int get tabIndex => Nav.agents;
 
+  /// How many details its permission covers: "2 details"; "no permission" without an
+  /// active one.
   String _permissionCount(String agentId) {
-    final n = (Store.instance.grants ?? const <Grant>[])
-        .where((g) => g.agentId == agentId && g.active)
-        .length;
-    return n == 0
-        ? 'no permissions'
-        : (n == 1 ? '1 permission' : '$n permissions');
+    final active = agentPermissions(agentId).where((g) => g.active).toList();
+    if (active.isEmpty) return 'no permission';
+    final n = {for (final g in active) ...g.consentedFields}.length;
+    return detailCount(n);
   }
 
   @override
@@ -213,6 +213,11 @@ class _AgentRowState extends State<_AgentRow> {
   }
 }
 
+/// "1 detail", "3 details", "no details" (or "No details" to start a line).
+String detailCount(int n, {bool capital = false}) => n == 0
+    ? (capital ? 'No details' : 'no details')
+    : (n == 1 ? '1 detail' : '$n details');
+
 /// The permission an agent has, one per agent: the active one (more than one only for
 /// permissions made before this rule), or else the one that ended last. None at all
 /// means it never had one.
@@ -311,9 +316,14 @@ class _PermissionRowState extends State<PermissionRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        fields.isEmpty ? 'No details' : fields,
-                        style: T.secondary(color: GT.ink),
+                        detailCount(g.consentedFields.length, capital: true),
+                        style: T.secondary(
+                          color: GT.ink,
+                          weight: FontWeight.w600,
+                        ),
                       ),
+                      if (fields.isNotEmpty)
+                        Text(fields, style: T.secondary(color: GT.ink)),
                       Text(line, style: T.secondary(color: GT.ink3)),
                     ],
                   ),
