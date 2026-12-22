@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Starting up: the band navy with the Assentry mark in the middle. -->
+<!-- Starting up: the band navy with the full Assentry logo and its tagline in the middle. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
     <item>
         <bitmap
             android:gravity="center"
-            android:src="@drawable/splash_mark" />
+            android:src="@drawable/splash_logo" />
     </item>
 </layer-list>

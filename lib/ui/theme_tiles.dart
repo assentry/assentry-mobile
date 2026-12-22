@@ -30,9 +30,11 @@ class ThemeTiles extends StatelessWidget {
           itemBuilder: (_, i) {
             final (id, name, p) = options[i];
             final on = Settings.instance.theme == id;
-            // Match phone shows both of its themes, side by side.
-            final (left, right) = id == Palette.autoId
-                ? (Palette.navy.band, Palette.midnight.page)
+            // Match phone is the day and night symbol (light page, black page, the auto
+            // icon on top), so it never looks like Navy; the others show their header and accent.
+            final auto = id == Palette.autoId;
+            final (left, right) = auto
+                ? (Palette.navy.page, Palette.midnight.page)
                 : (p.band, p.accent);
             return Pressable(
               semantics: on ? '$name theme, chosen' : '$name theme',
@@ -62,11 +64,24 @@ class ThemeTiles extends StatelessWidget {
                           border: Border.all(color: GT.cardBorder),
                         ),
                         // Stretch, or the halves have no height and the swatch looks empty.
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        child: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Expanded(child: ColoredBox(color: left)),
-                            Expanded(child: ColoredBox(color: right)),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: ColoredBox(color: left)),
+                                Expanded(child: ColoredBox(color: right)),
+                              ],
+                            ),
+                            if (auto)
+                              const Center(
+                                child: Icon(
+                                  Icons.brightness_auto_rounded,
+                                  size: 18,
+                                  color: Color(0xFF8A8F98),
+                                ),
+                              ),
                           ],
                         ),
                       ),

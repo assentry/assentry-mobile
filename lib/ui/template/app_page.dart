@@ -163,7 +163,6 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     // A back button only on pages opened on top of something, never on a tab's own page.
-    final canPop = !(ModalRoute.of(context)?.isFirst ?? true);
     return Container(
       color: GT.band,
       child: Stack(
@@ -173,17 +172,9 @@ class _Header extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(16, top + 10, 16, 20),
             child: Row(
               children: [
-                // Back first on pages opened on top of something, then the Assentry mark in
+                // No back button: swiping (or the phone's back) goes back. The Assentry mark in
                 // front of the title on every page; the page's actions and the one menu
                 // button on the right.
-                if (canPop) ...[
-                  RoundIcon(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'Back',
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                  const SizedBox(width: 12),
-                ],
                 Semantics(
                   label: 'Assentry',
                   child: const ExcludeSemantics(child: BrandMark(size: 30)),

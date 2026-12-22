@@ -94,7 +94,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
 
 **Header band**
 - Padding: status bar height + 10 at the top, 16 at the sides, 20 at the bottom (or the lead's overlap, see below).
-- Left: on a page opened on top of another, a 40 round back button (white at 12%, white arrow), then 12 to the mark. Then, on every page, the Assentry mark (the double A only, white, 30 tall), then 12 to the title.
+- Left: the Assentry mark (the double A only, white, 30 tall), then 12 to the title, on every page. No back button on any page: swiping from the left edge (or the phone's back) goes back.
 - Middle: the title (Title style, one line, ellipsis) and the subtitle 2 pt below (Subtitle style, one line, ellipsis). Both are required on every page.
 - Right, 40 round: **the menu button**, a menu icon in a white-at-12% circle. It opens the menu. It is part of the page template, so every page has the same one; no page adds its own or hides it. Optional page actions (also 40 round) sit to its left, 8 apart.
 
@@ -136,7 +136,7 @@ One rounded outline set at 22 (24 in the bottom navigation); the filled version 
   1. **The person,** fixed at the top (it never scrolls), on a header band like every page's (band colour and grid, up behind the status bar): photo or initials (56, tap to change the photo), name and email in the band's text colours.
   2. **Two cards of rows:** Connect an agent (opens the connect sheet), Your profile, Settings (Notifications lives on the Settings page, not in the menu); then Share Assentry (the share sheet with the website's address), Privacy, Terms, Contact us. The list stops at its ends: no rubber band, and it doesn't move when everything fits.
   3. **Sign out** and **Delete account**, in danger colour. Sign out asks first; Delete account asks for the password.
-  4. **Theme** (in the footer, no label): small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand. Match phone is Navy by day and Midnight at night. Picking one changes the theme at once, keeping the menu and the page open.
+  4. **Theme** (in the footer, no label): small round swatches (34, each showing the theme's header colour and accent, a ring around the chosen one, the name in 11.5 under it) for Match phone, Navy, Midnight, Graphite, Dusk and Sand. Match phone is Navy by day and Midnight at night; its swatch is the day and night symbol (half light, half black, the auto icon on top) so it never looks like Navy's. Picking one changes the theme at once, keeping the menu and the page open.
   5. **Footer,** pinned to the bottom of the panel, just clear of the home indicator (the rest scrolls above it): the theme swatches, then one line: "Open source. Version: {version}".
 - Rows that open a website page open it in the in-app browser sheet, not by leaving the app.
 
@@ -205,7 +205,7 @@ The app has exactly what the people's side of the website has. Nothing on the de
 
 ### Starting up (splash)
 
-Never white: the band navy (#15293D) with the white Assentry mark (the double A, 96 wide) in the middle, on iPhone (the launch screen) and Android (the launch background, and Android 12's own splash screen). The window behind the app is navy too, so there's no white flash before the first screen.
+Never white: the band navy (#15293D) with the full white Assentry logo (the double A with "ssentry", 210 wide) in the middle and the tagline "open source delegated sign-in for AI agents" (white at 72%) under it, on iPhone (the launch screen) and Android (the launch background). Android 12 and later draw their own splash screen: the logo in the middle and the tagline at the bottom. The window behind the app is navy too, so there's no white flash before the first screen.
 
 ### Before signing in (outside the tabs, no menu)
 
