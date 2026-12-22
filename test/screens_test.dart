@@ -25,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/screens/auth/auth_screens.dart';
 import 'package:assentry/ui/log_row.dart';
 import 'package:assentry/ui/sheets.dart';
+import 'package:assentry/ui/swipe_panels.dart';
 import 'package:assentry/ui/widgets.dart';
 import 'package:assentry/ui/template/menu_sheet.dart';
 import 'package:assentry/ui/theme_tiles.dart';
@@ -405,6 +406,59 @@ void main() {
     },
   );
 
+  testWidgets(
+    'each granted detail ends with a mark for active, expired or revoked',
+    (t) async {
+      GT.current = Palette.navy;
+      Net.client = MockClient((_) async => http.Response('{"logs": []}', 200));
+      addTearDown(() => Net.client = http.Client());
+      final now = DateTime.now().toUtc();
+      Grant grant({String? expires, String? revoked}) => Grant.fromJson({
+        'id': 'gx',
+        'agentId': 'a1',
+        'consentedFields': ['email'],
+        'expiresAt':
+            expires ?? now.add(const Duration(hours: 1)).toIso8601String(),
+        'revokedAt': revoked,
+        'createdAt': now.toIso8601String(),
+      });
+      final past = now.subtract(const Duration(minutes: 5)).toIso8601String();
+      for (final (g, icon) in [
+        (grant(), Icons.check_circle_rounded),
+        (grant(expires: past), Icons.timer_off_outlined),
+        (grant(revoked: past), Icons.block_rounded),
+      ]) {
+        await t.pumpWidget(
+          app(
+            Scaffold(
+              body: ListView(
+                children: [
+                  PermissionRow(
+                    key: UniqueKey(),
+                    grant: g,
+                    agent: Store.instance.agents!.first,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await t.tap(find.byType(PermissionRow));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Granted permission'));
+        await t.pumpAndSettle();
+        final line = find
+            .ancestor(of: find.text('Email'), matching: find.byType(Row))
+            .first;
+        expect(
+          find.descendant(of: line, matching: find.byIcon(icon)),
+          findsOneWidget,
+          reason: g.status,
+        );
+      }
+    },
+  );
+
   testWidgets('a long permission history scrolls on its own, not the page', (
     t,
   ) async {
@@ -586,36 +640,62 @@ void main() {
       expect(find.widgetWithText(Button, 'Edit permission'), findsNothing);
       expect(find.widgetWithText(Button, 'Update'), findsNothing);
       expect(find.widgetWithText(Button, 'Revoke'), findsNothing);
-      expect(find.text('HISTORY'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
       expect(find.text('Permission updated'), findsOneWidget);
       expect(find.text('Permission granted'), findsOneWidget);
 
-      // HISTORY | GRANTED PERMISSION on one line; the open one is underlined.
+      // History | Granted permission on one line; the open one has an indicator bar.
+      // The open one has the indicator bar under it; the other's is clear.
       bool underlined(String text) =>
-          t.widget<Text>(find.text(text)).style?.decoration ==
-          TextDecoration.underline;
+          ((t
+                          .widget<AnimatedContainer>(
+                            find.byKey(ValueKey('indicator $text')),
+                          )
+                          .decoration
+                      as BoxDecoration?)
+                  ?.color ==
+              GT.brand) &&
+          t.widget<Text>(find.text(text)).style?.decoration !=
+              TextDecoration.underline;
       expect(find.text('|'), findsOneWidget);
-      expect(underlined('HISTORY'), isTrue);
-      expect(underlined('GRANTED PERMISSION'), isFalse);
+      // Granted permission sits on the far right, History on the left.
+      final rowRight = t.getTopRight(find.byType(PermissionRow).first).dx;
+      expect(
+        t.getTopRight(find.text('Granted permission')).dx,
+        closeTo(rowRight, 1),
+      );
+      expect(
+        t.getTopLeft(find.text('History')).dx,
+        lessThan(t.getTopLeft(find.text('|')).dx),
+      );
+      expect(underlined('History'), isTrue);
+      expect(underlined('Granted permission'), isFalse);
       expect(find.text('Full name'), findsNothing);
 
-      // Swiping the history shows what the permission grants, by name.
+      // Swiping the history shows what the permission grants, by name, in a card
+      // the same height: a shorter list doesn't shrink it.
+      final panels = find.descendant(
+        of: find.byType(PermissionRow).first,
+        matching: find.byType(SwipePanels),
+      );
+      final historyHeight = t.getSize(panels).height;
       await t.fling(
         find.text('Permission granted'),
         const Offset(-300, 0),
         1000,
       );
       await t.pumpAndSettle();
-      expect(underlined('GRANTED PERMISSION'), isTrue);
-      expect(underlined('HISTORY'), isFalse);
+      expect(underlined('Granted permission'), isTrue);
+      expect(underlined('History'), isFalse);
       expect(find.text('Full name'), findsOneWidget);
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Permission granted'), findsNothing);
+      expect(t.getSize(panels).height, closeTo(historyHeight, 1));
 
       // Tapping a name opens its panel too.
-      await t.tap(find.text('HISTORY'));
+      await t.tap(find.text('History'));
       await t.pumpAndSettle();
-      expect(underlined('HISTORY'), isTrue);
+      expect(underlined('History'), isTrue);
       expect(find.text('Permission granted'), findsOneWidget);
 
       // Its menu: Update permission and Revoke permission.
