@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../data/auth.dart';
+import '../../screens/agents/agents_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../avatar.dart';
 import '../nav.dart';
@@ -78,6 +80,8 @@ class _Menu extends StatelessWidget {
                   children: [
                     Expanded(
                       child: ListView(
+                        // No rubber band: the header never pulls away, and a list that fits doesn't move.
+                        physics: const ClampingScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 24),
                         children: [
                           // The header band, as on every page: band colour and grid, behind the status bar.
@@ -169,12 +173,83 @@ class _Menu extends StatelessWidget {
                           CardGroup(
                             children: [
                               RowTile(
+                                title: 'Connect an agent',
+                                leading: Icon(
+                                  Icons.add_link_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () {
+                                  final page = Nav.current?.context;
+                                  close();
+                                  if (page != null && page.mounted) {
+                                    ConnectSheet.show(page);
+                                  }
+                                },
+                              ),
+                              RowTile(
+                                title: 'Your profile',
+                                leading: Icon(
+                                  Icons.person_outline_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () {
+                                  close();
+                                  Nav.goTab(Nav.profile);
+                                },
+                              ),
+                              RowTile(
+                                title: 'Sign-ins',
+                                leading: Icon(
+                                  Icons.login_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () {
+                                  close();
+                                  Nav.activityTab.value = 0;
+                                  Nav.goTab(Nav.activity);
+                                },
+                              ),
+                              RowTile(
                                 title: 'Settings',
                                 leading: Icon(
                                   Icons.tune_rounded,
                                   color: GT.brand,
                                 ),
                                 onTap: () => go(const SettingsScreen()),
+                              ),
+                            ],
+                          ),
+                          CardGroup(
+                            children: [
+                              Builder(
+                                builder: (c) => RowTile(
+                                  title: 'Share Assentry',
+                                  leading: Icon(
+                                    Icons.ios_share_rounded,
+                                    color: GT.brand,
+                                  ),
+                                  onTap: () {
+                                    final box =
+                                        c.findRenderObject() as RenderBox?;
+                                    SharePlus.instance.share(
+                                      ShareParams(
+                                        text: Config.web('/'),
+                                        sharePositionOrigin: box == null
+                                            ? null
+                                            : box.localToGlobal(Offset.zero) &
+                                                  box.size,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              RowTile(
+                                title: 'Source code',
+                                leading: Icon(
+                                  Icons.code_rounded,
+                                  color: GT.brand,
+                                ),
+                                onTap: () => openWeb(Config.sourceUrl),
                               ),
                               RowTile(
                                 title: 'Privacy',
@@ -244,10 +319,7 @@ class _Menu extends StatelessWidget {
                       ),
                     ),
                     // Theme, then the version and licence, stay at the very bottom of the panel.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 12, 22, 10),
-                      child: Text('THEME', style: T.label()),
-                    ),
+                    const SizedBox(height: 10),
                     const ThemeTiles(),
                     Padding(
                       // Low, just clear of the home indicator (the safe area is taller than it needs).

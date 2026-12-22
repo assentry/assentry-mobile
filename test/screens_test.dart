@@ -10,6 +10,7 @@ import 'package:assentry/screens/overview/overview_screen.dart';
 import 'package:assentry/screens/profile/profile_screen.dart';
 import 'package:assentry/ui/nav.dart';
 import 'package:assentry/ui/template/app_shell.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/ui/template/menu_sheet.dart';
@@ -478,5 +479,41 @@ void main() {
       reason: 'the menu is still open',
     );
     await Settings.instance.setTheme('auto');
+  });
+
+  testWidgets('the menu list does not pull away from its header', (t) async {
+    GT.current = Palette.navy;
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (c) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => MenuSheet.show(c),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    final settings = find.text('Settings');
+    final before = t.getTopLeft(settings).dy;
+    final gesture = await t.startGesture(t.getCenter(find.text('Ada Lovelace')));
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, 15));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      t.getTopLeft(settings).dy,
+      before,
+      reason: 'dragging down moved the list',
+    );
+    await gesture.up();
+    await t.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
   });
 }

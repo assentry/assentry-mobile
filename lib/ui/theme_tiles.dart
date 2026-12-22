@@ -23,6 +23,7 @@ class ThemeTiles extends StatelessWidget {
         height: 70,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: GT.margin),
           itemCount: options.length,
           separatorBuilder: (_, _) => const SizedBox(width: 4),
