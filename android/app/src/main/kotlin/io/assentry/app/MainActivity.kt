@@ -24,6 +24,8 @@ import io.flutter.plugin.common.MethodChannel
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+    private var live: MethodChannel? = null
+    private var pendingOpen: String? = null
     private var pendingRing: Map<String, String>? = null
     private var player: MediaPlayer? = null
 
@@ -33,15 +35,37 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         takeRing(intent)
+        takeOpen(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takeRing(intent)
+        takeOpen(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val lc = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.assentry.app/live")
+        live = lc
+        lc.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "update" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val a = call.arguments as Map<String, Any?>
+                    @Suppress("UNCHECKED_CAST")
+                    showWaiting(
+                        (a["total"] as? Number)?.toInt() ?: 0,
+                        (a["lines"] as? List<String>) ?: emptyList(),
+                        (a["opens"] as? String) ?: "activity",
+                    )
+                    result.success(null)
+                }
+                "end" -> { manager().cancel(WAITING_ID); result.success(null) }
+                "initialOpen" -> { result.success(pendingOpen); pendingOpen = null }
+                else -> result.notImplemented()
+            }
+        }
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.assentry.app/ring")
         channel = ch
         ch.setMethodCallHandler { call, result ->
@@ -100,6 +124,54 @@ class MainActivity : FlutterActivity() {
         manager().cancel(RING_ID)
         val ch = channel
         if (ch != null) ch.invokeMethod("ringTap", ring) else pendingRing = ring
+    }
+
+    /** A tap on the waiting notification: tell Dart where to go. */
+    private fun takeOpen(intent: Intent?) {
+        val place = intent?.getStringExtra("open") ?: return
+        intent.removeExtra("open")
+        val lc = live
+        if (lc != null) lc.invokeMethod("open", place) else pendingOpen = place
+    }
+
+    /**
+     * What's waiting, pinned while there is something. On Android 16 it asks to be a Live Update:
+     * a chip in the status bar with a short text, like a ride or a delivery. Silent: the ring and
+     * the notifications do the alerting; this only keeps it in view.
+     */
+    private fun showWaiting(total: Int, lines: List<String>, opens: String) {
+        if (lines.isEmpty()) { manager().cancel(WAITING_ID); return }
+        val nm = manager()
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(WAITING_CHANNEL) == null) {
+            val c = NotificationChannel(WAITING_CHANNEL, "Waiting for you", NotificationManager.IMPORTANCE_DEFAULT)
+            c.description = "What your agents are waiting on, kept in view until it's done"
+            c.setSound(null, null)
+            c.enableVibration(false)
+            c.setShowBadge(false)
+            nm.createNotificationChannel(c)
+        }
+        val open = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra("open", opens)
+        val pi = PendingIntent.getActivity(
+            this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        @Suppress("DEPRECATION")
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, WAITING_CHANNEL) else Notification.Builder(this)
+        b.setSmallIcon(applicationInfo.icon)
+            .setContentTitle(lines.first())
+            .setContentText(if (lines.size > 1) lines.drop(1).joinToString("\n") else "Tap to open Assentry")
+            .setContentIntent(pi)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setCategory(Notification.CATEGORY_STATUS)
+        if (Build.VERSION.SDK_INT >= 36) {
+            // Ask to be shown as a Live Update (the status bar chip); Android decides.
+            b.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+            b.setShortCriticalText("$total waiting")
+        }
+        nm.notify(WAITING_ID, b.build())
     }
 
     private fun show(ring: Map<String, String>) {
@@ -169,5 +241,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "ring"
         private const val RING_ID = 4711
+        private const val WAITING_CHANNEL = "waiting"
+        private const val WAITING_ID = 4712
     }
 }

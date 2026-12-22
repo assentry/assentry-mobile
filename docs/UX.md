@@ -286,6 +286,14 @@ Same sections and words as the website's profile:
 - **Account:** Sign out, and Delete account (asks for the password; deletes the account and everything in it).
 - Every setting applies immediately. There is no test ring: only the Assentry service rings, and only for something really waiting.
 
+### In the phone's status area (what's waiting)
+
+While something is waiting (the same items as the Overview's waiting card), it stays in view at the top of the phone, even in other apps:
+- **iPhone:** a Live Activity. In the Dynamic Island: an amber hourglass on the left and the count on the right; held open, the Assentry mark, the count, each line ("1 site is waiting for you", "1 detail needs your attention") and "Tap to open Assentry". On the lock screen: the same on the band navy. Phones without a Dynamic Island show it on the lock screen and in the banner area.
+- **Android:** a quiet pinned notification with the same lines. Android 16 shows it as a Live Update: a chip in the status bar reading "1 waiting".
+- A tap opens Activity (sites waiting) or Profile (details needing attention).
+- It follows the app's own data: it updates when the app refreshes and ends at once when nothing is waiting or the person signs out. It never alerts by itself; notifications and rings do that.
+
 ### Request screen (when the system reaches you)
 
 Full screen on the band colour: what the agent needs in one sentence, the site, and two buttons 56 high (Allow and Decline for a site; Approve and Remove for a suggestion; Share, Approve or Fill it in, and Dismiss, for a site's request). It never decides anything by itself. "Later" closes it and the item keeps waiting.

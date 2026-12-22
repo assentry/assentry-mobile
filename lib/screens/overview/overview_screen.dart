@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../data/live.dart';
 import '../../data/auth.dart';
 import '../../data/store.dart';
 import '../../ui/activity_label.dart';
@@ -189,9 +190,7 @@ class _NeedsYou extends StatelessWidget {
           if (n.sites > 0)
             _NeedRow(
               icon: Icons.hourglass_top_rounded,
-              text: n.sites == 1
-                  ? '1 site is waiting for you'
-                  : '${n.sites} sites are waiting for you',
+              text: sitesWaitingLine(n.sites),
               onTap: () {
                 Nav.activityTab.value = 0;
                 Nav.goTab(Nav.activity);
@@ -200,9 +199,7 @@ class _NeedsYou extends StatelessWidget {
           if (n.count > 0)
             _NeedRow(
               icon: Icons.person_outline_rounded,
-              text: n.count == 1
-                  ? '1 detail needs your attention'
-                  : '${n.count} details need your attention',
+              text: detailsWaitingLine(n.count),
               onTap: () => Nav.goTab(Nav.profile),
             ),
         ];

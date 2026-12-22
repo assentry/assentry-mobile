@@ -1,3 +1,4 @@
+import ActivityKit
 import AVFoundation
 import Flutter
 import UIKit
@@ -17,6 +18,9 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AssentryPushPlugin") {
       AssentryPushPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AssentryLivePlugin") {
+      AssentryLivePlugin.register(with: registrar)
     }
   }
 }
@@ -161,5 +165,93 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
       pendingTap = info
     }
     completionHandler()
+  }
+}
+
+/// What's waiting on the person, in the Dynamic Island and on the lock screen (a Live Activity).
+/// Dart says what's waiting; this starts, updates or ends the one activity. A tap on it opens
+/// assentry://activity or assentry://profile, which comes back to Dart as "open".
+class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+  private let channel: FlutterMethodChannel
+  private var pendingOpen: String?
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+  }
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "io.assentry.app/live", binaryMessenger: registrar.messenger())
+    let instance = AssentryLivePlugin(channel: channel)
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    if #available(iOS 13.0, *) { registrar.addSceneDelegate(instance) }
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "update":
+      let a = call.arguments as? [String: Any] ?? [:]
+      if #available(iOS 16.2, *) {
+        LiveWaiting.update(
+          total: a["total"] as? Int ?? 0,
+          lines: a["lines"] as? [String] ?? [],
+          opens: a["opens"] as? String ?? "activity"
+        )
+      }
+      result(nil)
+    case "end":
+      if #available(iOS 16.2, *) { LiveWaiting.end() }
+      result(nil)
+    case "initialOpen":
+      result(pendingOpen)
+      pendingOpen = nil
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func take(_ contexts: Set<UIOpenURLContext>) -> Bool {
+    guard let url = contexts.map(\.url).first(where: { $0.scheme == "assentry" }) else { return false }
+    let place = url.host ?? "activity"
+    pendingOpen = place
+    channel.invokeMethod("open", arguments: place)
+    return true
+  }
+
+  @available(iOS 13.0, *)
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool {
+    take(URLContexts)
+  }
+
+  @available(iOS 13.0, *)
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    guard let contexts = connectionOptions?.urlContexts else { return false }
+    return take(contexts)
+  }
+}
+
+/// The single "waiting" Live Activity: started when something waits, updated as it changes,
+/// ended (at once) when nothing is waiting any more or the person signs out.
+@available(iOS 16.2, *)
+enum LiveWaiting {
+  static func update(total: Int, lines: [String], opens: String) {
+    guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    let state = WaitingAttributes.ContentState(total: total, lines: lines, opens: opens)
+    let content = ActivityContent(state: state, staleDate: nil)
+    let running = Activity<WaitingAttributes>.activities
+    if let current = running.first {
+      Task { await current.update(content) }
+      // Never more than one.
+      for extra in running.dropFirst() { Task { await extra.end(nil, dismissalPolicy: .immediate) } }
+    } else {
+      _ = try? Activity.request(attributes: WaitingAttributes(), content: content, pushType: nil)
+    }
+  }
+
+  static func end() {
+    for a in Activity<WaitingAttributes>.activities {
+      Task { await a.end(nil, dismissalPolicy: .immediate) }
+    }
   }
 }

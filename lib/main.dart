@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart' show GoogleFonts;
 
 import 'core/config.dart';
 import 'core/theme.dart';
+import 'data/live.dart';
 import 'data/auth.dart';
 import 'data/push.dart';
 import 'data/settings.dart';
@@ -98,6 +99,16 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
     });
   }
 
+  /// A tap on the waiting status in the phone's status area or lock screen.
+  void _openFromLive(String place) {
+    if (place == 'profile') {
+      Nav.goTab(Nav.profile);
+    } else {
+      Nav.activityTab.value = 0;
+      Nav.goTab(Nav.activity);
+    }
+  }
+
   void _onAuth() {
     final id = Auth.instance.signedIn ? Auth.instance.person?.id : null;
     if (id == _personId) return;
@@ -107,7 +118,9 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
       Nav.reset();
       Store.instance.start();
       Push.instance.start().then((_) => Push.instance.register());
+      LiveStatus.start(_openFromLive);
     } else {
+      LiveStatus.stop();
       Store.instance.stop();
       Nav.root.currentState?.popUntil((r) => r.isFirst);
     }
