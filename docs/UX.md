@@ -251,7 +251,7 @@ Same sections and words as the website's profile:
 - **Connect an agent:** a full-width primary button fixed at the bottom of the page, above the tabs (it stays put while the list scrolls), that opens a sheet.
   - The sheet is the list of AIs (Claude, ChatGPT, Grok, Another AI) in one card, rows exactly like the agents on the page: the AI's tile, its name, and a grey down arrow at the end. All start closed. Connected ones are greyed out as "(Already connected)", with no arrow, and can't be opened.
   - Tapping an AI drops it open in place under its name, like an agent (the arrow turns over); tapping it again closes it, and opening another closes the first. Nothing sits under the list.
-  - It always drops down, never up: the sheet is as tall as the list with its tallest AI open, so the title and the list stay where they are and the opening fills the space below.
+  - It always drops down, never up, and the sheet never grows or moves: it is as tall as the closed list (no empty space under it). An AI's steps open inside it, pushing the AIs below down; if they'd go past the bottom, the list scrolls just enough to show them (no scroll bar).
   - Inside: one line on what to do, then how to connect. Claude gets a "Connect with Claude" button (opens Claude with everything filled in); the others get the Assentry address in a box with a copy icon at its end (turns into a green tick once copied), then, for ChatGPT and Grok, a forward arrow that opens their connector page. No Copy or Open buttons.
   - Back on the list, the new agent appears by itself once the AI connects.
 - **Agent page** (opened on top, from Active activities): the same permission row; the grant form shows only while the agent has no permission.

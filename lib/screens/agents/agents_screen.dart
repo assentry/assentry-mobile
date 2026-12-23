@@ -833,6 +833,38 @@ class _Connect extends StatefulWidget {
 class _ConnectState extends State<_Connect> {
   String? _chosen;
   bool _copied = false;
+  final _scroll = ScrollController();
+  final _rowKeys = {for (final p in _providers) p: GlobalKey()};
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Opens one AI (closing any other) or closes it; once it has dropped open, the
+  /// list scrolls just enough to show all of it.
+  void _toggle(String p) {
+    setState(() {
+      _chosen = _chosen == p ? null : p;
+      _copied = false;
+    });
+    if (_chosen == null) return;
+    final wait = Settings.instance.reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    Future.delayed(wait, () {
+      if (!mounted || _chosen != p) return;
+      final row = _rowKeys[p]!.currentContext;
+      if (row == null || !row.mounted) return;
+      Scrollable.ensureVisible(
+        row,
+        duration: wait,
+        curve: Curves.easeOut,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
 
   Set<String> get _connected => {
     for (final a in Store.instance.agents ?? const <Agent>[])
@@ -940,15 +972,13 @@ class _ConnectState extends State<_Connect> {
           children: [
             for (final p in _providers)
               _ProviderRow(
+                key: live ? _rowKeys[p] : null,
                 platform: p,
                 label: _providerLabels[p]!,
                 open: p == open,
                 disabled: connected.contains(p),
                 animate: live,
-                onTap: () => setState(() {
-                  _chosen = _chosen == p ? null : p;
-                  _copied = false;
-                }),
+                onTap: () => _toggle(p),
                 child: actions(p),
               ),
           ],
@@ -981,24 +1011,32 @@ class _ConnectState extends State<_Connect> {
                 const SizedBox(height: 16),
                 // Each AI opens under its own name when tapped (one at a time);
                 // an AI already connected can't be opened. The sheet is as tall as
-                // the list with its tallest AI open (laid out hidden underneath), so
-                // the list stays put and a card always drops down, never up.
+                // the closed list (laid out hidden underneath), so it fits; an AI's
+                // steps drop down inside it, pushing the AIs below down and scrolling
+                // the list just enough to show them. The sheet never grows or moves.
                 Stack(
                   children: [
-                    for (final p in _providers)
-                      if (!connected.contains(p))
-                        IgnorePointer(
-                          child: ExcludeSemantics(
-                            child: Visibility(
-                              visible: false,
-                              maintainSize: true,
-                              maintainAnimation: true,
-                              maintainState: true,
-                              child: list(p, live: false),
-                            ),
-                          ),
+                    IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: Visibility(
+                          visible: false,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: list(null, live: false),
                         ),
-                    list(_chosen, live: true),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: ScrollConfiguration(
+                        behavior: ScrollConfiguration.of(context)
+                            .copyWith(scrollbars: false),
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          child: list(_chosen, live: true),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -1013,6 +1051,7 @@ class _ConnectState extends State<_Connect> {
 /// One AI in the Connect sheet: its name, and under it (when open) how to connect it.
 class _ProviderRow extends StatelessWidget {
   const _ProviderRow({
+    super.key,
     required this.platform,
     required this.label,
     required this.open,
