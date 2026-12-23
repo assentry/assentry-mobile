@@ -1189,6 +1189,83 @@ void main() {
   });
 
   testWidgets(
+    'Notifications stack like an iPhone: one ask is one stack, tap opens it, a closed stack clears as one',
+    (t) async {
+      GT.current = Palette.navy;
+      final now = DateTime.now().toUtc();
+      Map<String, Object?> sent(String id, String step, int minsAgo) => {
+        'id': id,
+        'action': 'reached_you',
+        'result': 'allowed',
+        'createdAt': now.subtract(Duration(minutes: minsAgo)).toIso8601String(),
+        'metadata': {
+          'step': step,
+          'kind': 'permission',
+          'itemId': 'pr1',
+          'about': 'Claude needs its permission renewed',
+        },
+      };
+      Net.client = MockClient((req) async {
+        if (req.url.path == '/audit') {
+          return http.Response(
+            jsonEncode({
+              'logs': [
+                sent('n3', 'ring2', 1),
+                sent('n2', 'ring', 4),
+                sent('n1', 'notify', 5),
+                {
+                  'id': 'o1',
+                  'action': 'reached_you',
+                  'result': 'allowed',
+                  'createdAt': now
+                      .subtract(const Duration(minutes: 2))
+                      .toIso8601String(),
+                  'metadata': {
+                    'step': 'notify',
+                    'kind': 'site',
+                    'itemId': 's1',
+                    'about': 'Claude wants to sign in to Demo Shop',
+                  },
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{"error": "not here"}', 500);
+      });
+      addTearDown(() => Net.client = http.Client());
+      ActionLog.instance.clear();
+
+      await t.pumpWidget(app(const NotificationsScreen()));
+      await t.pump(const Duration(milliseconds: 300));
+      // Closed: the newest of the three shows, with how many more.
+      expect(find.byType(NotificationStack), findsNWidgets(2));
+      expect(find.byType(NotificationRow), findsNWidgets(2));
+      expect(find.textContaining('Rang your phone'), findsOneWidget);
+      expect(find.text('2 more'), findsOneWidget);
+
+      // Tap: it opens out; Show less folds it back.
+      await t.tap(find.text('2 more'));
+      await t.pumpAndSettle();
+      expect(find.byType(NotificationRow), findsNWidgets(4));
+      expect(find.text('Show less'), findsOneWidget);
+      await t.tap(find.text('Show less'));
+      await t.pumpAndSettle();
+      expect(find.byType(NotificationRow), findsNWidgets(2));
+
+      // Swiping the closed stack clears all three; the other stays.
+      await t.drag(find.text('2 more'), const Offset(-500, 0));
+      await t.pumpAndSettle();
+      expect(find.text('Claude needs its permission renewed'), findsNothing);
+      expect(find.text('Claude wants to sign in to Demo Shop'), findsOneWidget);
+      for (final id in ['n1', 'n2', 'n3']) {
+        expect(ActionLog.instance.isCleared('sent:$id'), isTrue);
+      }
+    },
+  );
+
+  testWidgets(
     'Notifications: swipe right to read, left to clear, and Clear all asks first',
     (t) async {
       GT.current = Palette.navy;
