@@ -101,7 +101,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   value: Settings.instance.haptics,
                   onChanged: (v) {
                     Settings.instance.setHaptics(v);
-                    Toast.show(v ? 'Haptics on' : 'Haptics off');
+                    Toast.show(v ? 'Haptics on' : 'Haptics off', log: false);
                   },
                 ),
                 SwitchRow(
@@ -110,7 +110,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                   value: Settings.instance.reduceMotion,
                   onChanged: (v) {
                     Settings.instance.setReduceMotion(v);
-                    Toast.show(v ? 'Reduce motion on' : 'Reduce motion off');
+                    Toast.show(
+                      v ? 'Reduce motion on' : 'Reduce motion off',
+                      log: false,
+                    );
                   },
                 ),
               ],

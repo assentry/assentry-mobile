@@ -180,6 +180,7 @@ Build these once in the shared folder; screens only compose them.
   - One at a time: a new one replaces the old.
   - 3 seconds, or 5 with Undo; tap or swipe up to dismiss.
   - Never at the bottom.
+  - Every action that changes something shows one: what was done on success ("Saved", "Permission renewed", "Shared with Demo Shop"), the reason on failure. Successes that change the person's data are also kept on the Notifications page.
 - **Confirmation popup:** title (Title), what will happen in plain words (Body, Secondary), then Cancel and the action. The action is in danger colour when it can't be undone, e.g. "Delete agent", "Remove site", "Sign out".
 - **Empty state:** a Title-style line, one or two lines of Body explaining what will appear here and how, and at most one Secondary button. Left aligned, 24 from the sides.
 - **Loader (ALoader):** the A mark in brand colour (or the surface's own: band text on the ring screen, white on round buttons, the button's text colour inside a button), gently pulsing in size (0.88 to 1.06) and brightness (40% to 100%) every 0.9 seconds; still and a little faded with Reduce motion. It's the only loading sign in the app: no spinners anywhere.
@@ -288,9 +289,10 @@ Same sections and words as the website's profile:
 
 ### Notifications (from the menu)
 
-- **Header:** "Notifications", subtitle "What Assentry sent you". Pull to refresh.
+- **Header:** "Notifications", subtitle "What Assentry sent you, and what you did". Pull to refresh.
 - **List,** newest first, one row each time Assentry reached you: an icon for how (bell for a notification, bell with a mark for an urgent alert, ringing phone for a ring, envelope for an email; urgent and rings in warn colour, the rest brand), what it was about as the title ("Claude needs its permission renewed"), and "How · Agent · when" under it. Tapping one opens the request it was about, or says it's no longer waiting.
-- **Loading:** the loader. **Empty:** "Nothing yet. When an agent needs you, what Assentry sends you shows here." **Error:** "Couldn't load your notifications. Pull to refresh."
+- **What you did,** mixed in by time: every change you make in the app that shows a success toast (a permission set up, a detail saved, a site allowed, a sign-in ended, and so on) is kept as a row with a green tick, the toast's words as the title and "You · when" under it. Kept on this phone, per account, the latest 200. Toasts that change nothing of yours (a theme, Haptics, Reduce motion, "Address copied", hints) and failures aren't kept.
+- **Loading:** the loader. **Empty:** "Nothing yet. What Assentry sends you, and what you change here, shows up here." **Error:** "Couldn't load your notifications. Pull to refresh."
 
 ### Settings (from the menu)
 

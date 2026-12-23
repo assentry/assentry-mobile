@@ -26,6 +26,8 @@ import 'package:assentry/screens/auth/auth_screens.dart';
 import 'package:assentry/ui/activity_label.dart';
 import 'package:assentry/ui/brand.dart';
 import 'package:assentry/screens/notifications/notifications_screen.dart';
+import 'package:assentry/data/action_log.dart';
+import 'package:assentry/ui/toast.dart';
 import 'package:assentry/ui/log_row.dart';
 import 'package:assentry/ui/sheets.dart';
 import 'package:assentry/ui/swipe_panels.dart';
@@ -1078,7 +1080,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Notifications'), findsOneWidget);
 
-    // Nothing sent yet.
+    // Nothing sent or done yet.
+    ActionLog.instance.clear();
     await t.pumpWidget(app(const NotificationsScreen()));
     await t.pump(const Duration(milliseconds: 50));
     expect(find.byType(ALoader), findsOneWidget); // while it loads
@@ -1139,6 +1142,21 @@ void main() {
     await t.pumpWidget(app(const NotificationsScreen()));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byType(NotificationRow), findsNWidgets(2));
+
+    // What the person does shows here too, from its toast; a display-only toast
+    // (a theme) doesn't.
+    Toast.show('Permission renewed');
+    Toast.show('Navy theme', log: false);
+    await t.pump();
+    expect(find.byType(ActionRow), findsOneWidget);
+    expect(find.text('Permission renewed'), findsOneWidget);
+    expect(find.textContaining('You ·'), findsOneWidget);
+    expect(find.text('Navy theme'), findsNothing);
+    // Failures aren't changes, so they aren't kept.
+    Toast.show("Couldn't save.", error: true);
+    await t.pump();
+    expect(find.byType(ActionRow), findsOneWidget);
+    Toast.hide();
   });
 
   testWidgets('the menu opens with a header band at the top', (t) async {

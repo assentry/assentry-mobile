@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../data/action_log.dart';
 import '../data/settings.dart';
 
 /// Short messages ("Saved", "Agent deleted") at the TOP of the screen, under the status bar.
@@ -12,12 +13,16 @@ abstract final class Toast {
   static Timer? _timer;
   static final overlayKey = GlobalKey<OverlayState>();
 
+  /// A success message is also kept on the Notifications page, as something the
+  /// person did; `log: false` for ones that change nothing of theirs (a theme, a hint).
   static void show(
     String message, {
     String? action,
     VoidCallback? onAction,
     bool error = false,
+    bool log = true,
   }) {
+    if (!error && log) ActionLog.instance.add(message);
     hide();
     final overlay = overlayKey.currentState;
     if (overlay == null) return;

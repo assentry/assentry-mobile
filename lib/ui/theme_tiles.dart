@@ -43,7 +43,7 @@ class ThemeTiles extends StatelessWidget {
               onTap: () {
                 Haptics.select();
                 Settings.instance.setTheme(id);
-                Toast.show('$name theme');
+                Toast.show('$name theme', log: false);
               },
               child: SizedBox(
                 width: 64,

@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart' show GoogleFonts;
 import 'core/config.dart';
 import 'core/theme.dart';
 import 'data/live.dart';
+import 'data/action_log.dart';
 import 'data/auth.dart';
 import 'data/push.dart';
 import 'data/settings.dart';
@@ -34,6 +35,7 @@ Future<void> main() async {
   } catch (_) {}
   // Open straight into the account from the saved copy: people stay signed in.
   await Auth.instance.restore();
+  await ActionLog.instance.load();
   Store.instance.onRings = Push.instance.onRings;
   runApp(const AssentryApp());
 }

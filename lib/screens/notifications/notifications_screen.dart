@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../data/action_log.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../ui/format.dart';
@@ -8,9 +9,9 @@ import '../../ui/template/app_page.dart';
 import '../../ui/widgets.dart';
 import '../call/request_screen.dart';
 
-/// Everything Assentry sent the person to get their attention, newest first: each
-/// notification, urgent alert, ring and email, what it was about and when. Tapping
-/// one opens the request it was about (or says it's no longer waiting).
+/// Everything Assentry sent the person to get their attention (each notification,
+/// urgent alert, ring and email: what it was about and when; tapping one opens the
+/// request it was about), and everything they changed in the app, newest first.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
   @override
@@ -38,49 +39,72 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _items;
-    return AppPage(
-      title: 'Notifications',
-      subtitle: 'What Assentry sent you',
-      onRefresh: _load,
-      slivers: [
-        if (items == null && _error == null)
-          const Box(Skeleton(rows: 4))
-        else if (items == null)
-          Box(
-            CardBox(
-              child: Text(
-                "Couldn't load your notifications. Pull to refresh.",
-                style: T.secondary(color: GT.ink3),
-              ),
-            ),
-          )
-        else if (items.isEmpty)
-          Box(
-            CardBox(
-              child: Row(
-                children: [
-                  Icon(Icons.notifications_none_rounded, color: GT.ink3),
-                  const SizedBox(width: 12),
-                  Expanded(
+    return ListenableBuilder(
+      listenable: ActionLog.instance,
+      builder: (context, _) {
+        final sent = _items;
+        // What Assentry sent and what the person did, together, newest first.
+        final rows = <(DateTime, Widget)>[
+          for (final l in sent ?? const <AuditLog>[])
+            (l.createdAt, NotificationRow(log: l)),
+          for (final a in ActionLog.instance.items)
+            (a.at, ActionRow(action: a)),
+        ]..sort((a, b) => b.$1.compareTo(a.$1));
+        return AppPage(
+          title: 'Notifications',
+          subtitle: 'What Assentry sent you, and what you did',
+          onRefresh: _load,
+          slivers: [
+            if (sent == null && _error == null)
+              const Box(Skeleton(rows: 4))
+            else ...[
+              if (_error != null)
+                Box(
+                  CardBox(
                     child: Text(
-                      'Nothing yet. When an agent needs you, what Assentry sends you shows here.',
-                      style: T.secondary(color: GT.ink2),
+                      "Couldn't load what Assentry sent you. Pull to refresh.",
+                      style: T.secondary(color: GT.ink3),
                     ),
                   ),
-                ],
-              ),
-            ),
-          )
-        else
-          Box(
-            CardGroup(
-              children: [for (final l in items) NotificationRow(log: l)],
-            ),
-          ),
-      ],
+                ),
+              if (rows.isEmpty && _error == null)
+                Box(
+                  CardBox(
+                    child: Row(
+                      children: [
+                        Icon(Icons.notifications_none_rounded, color: GT.ink3),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Nothing yet. What Assentry sends you, and what you change here, shows up here.',
+                            style: T.secondary(color: GT.ink2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (rows.isNotEmpty)
+                Box(CardGroup(children: [for (final r in rows) r.$2])),
+            ],
+          ],
+        );
+      },
     );
   }
+}
+
+/// Something the person did in the app: what it was, and when.
+class ActionRow extends StatelessWidget {
+  const ActionRow({super.key, required this.action});
+  final LoggedAction action;
+  @override
+  Widget build(BuildContext context) => RowTile(
+    leading: Icon(Icons.check_circle_outline_rounded, color: GT.success),
+    title: action.message,
+    subtitle: 'You · ${when(action.at)}',
+    chevron: false,
+  );
 }
 
 /// One notification: how it reached the person, what it was about, who, and when.

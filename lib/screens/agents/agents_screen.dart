@@ -886,6 +886,7 @@ class _ConnectState extends State<_Connect> {
                     Navigator.of(context).pop();
                     Toast.show(
                       'Your agent shows up here once Claude connects.',
+                      log: false,
                     );
                   },
                 )
@@ -924,7 +925,7 @@ class _ConnectState extends State<_Connect> {
                           );
                           Haptics.select();
                           setState(() => _copied = true);
-                          Toast.show('Address copied');
+                          Toast.show('Address copied', log: false);
                         },
                       ),
                       // Then straight to where it's pasted, for the AIs that have one.
