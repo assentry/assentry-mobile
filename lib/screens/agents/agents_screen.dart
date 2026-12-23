@@ -968,20 +968,26 @@ class _ConnectState extends State<_Connect> {
 
         // The AIs, with one (or none) open.
         // The AIs in one card, like the agents on the page: each drops open in place.
-        Widget list(String? open, {required bool live}) => CardGroup(
-          children: [
-            for (final p in _providers)
-              _ProviderRow(
-                key: live ? _rowKeys[p] : null,
-                platform: p,
-                label: _providerLabels[p]!,
-                open: p == open,
-                disabled: connected.contains(p),
-                animate: live,
-                onTap: () => _toggle(p),
-                child: actions(p),
-              ),
-          ],
+        // The card spans the sheet, in line with its title (no page margins of its own).
+        Widget list(String? open, {required bool live}) => CardBox(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < _providers.length; i++) ...[
+                if (i > 0) Divider(indent: 16, height: 1, color: GT.rule),
+                _ProviderRow(
+                  key: live ? _rowKeys[_providers[i]] : null,
+                  platform: _providers[i],
+                  label: _providerLabels[_providers[i]]!,
+                  open: _providers[i] == open,
+                  disabled: connected.contains(_providers[i]),
+                  animate: live,
+                  onTap: () => _toggle(_providers[i]),
+                  child: actions(_providers[i]),
+                ),
+              ],
+            ],
+          ),
         );
 
         return SingleChildScrollView(
