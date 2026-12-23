@@ -934,6 +934,26 @@ class _ConnectState extends State<_Connect> {
           );
         }
 
+        // The AIs, with one (or none) open.
+        // The AIs in one card, like the agents on the page: each drops open in place.
+        Widget list(String? open, {required bool live}) => CardGroup(
+          children: [
+            for (final p in _providers)
+              _ProviderRow(
+                platform: p,
+                label: _providerLabels[p]!,
+                open: p == open,
+                disabled: connected.contains(p),
+                animate: live,
+                onTap: () => setState(() {
+                  _chosen = _chosen == p ? null : p;
+                  _copied = false;
+                }),
+                child: actions(p),
+              ),
+          ],
+        );
+
         return SingleChildScrollView(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -960,21 +980,27 @@ class _ConnectState extends State<_Connect> {
                 Text('Connect an agent', style: T.title()),
                 const SizedBox(height: 16),
                 // Each AI opens under its own name when tapped (one at a time);
-                // an AI already connected can't be opened.
-                for (final p in _providers) ...[
-                  _ProviderRow(
-                    platform: p,
-                    label: _providerLabels[p]!,
-                    open: p == _chosen,
-                    disabled: connected.contains(p),
-                    onTap: () => setState(() {
-                      _chosen = _chosen == p ? null : p;
-                      _copied = false;
-                    }),
-                    child: actions(p),
-                  ),
-                  const SizedBox(height: 8),
-                ],
+                // an AI already connected can't be opened. The sheet is as tall as
+                // the list with its tallest AI open (laid out hidden underneath), so
+                // the list stays put and a card always drops down, never up.
+                Stack(
+                  children: [
+                    for (final p in _providers)
+                      if (!connected.contains(p))
+                        IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: Visibility(
+                              visible: false,
+                              maintainSize: true,
+                              maintainAnimation: true,
+                              maintainState: true,
+                              child: list(p, live: false),
+                            ),
+                          ),
+                        ),
+                    list(_chosen, live: true),
+                  ],
+                ),
               ],
             ),
           ),
@@ -993,83 +1019,71 @@ class _ProviderRow extends StatelessWidget {
     required this.disabled,
     required this.onTap,
     required this.child,
+    this.animate = true,
   });
   final String platform;
   final String label;
   final bool open;
   final bool disabled;
+  final bool animate;
   final VoidCallback onTap;
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final speed = reduce ? Duration.zero : const Duration(milliseconds: 220);
+    final reduce = Settings.instance.reduceMotion || !animate;
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: child,
+    );
+    // The same row as an agent's on the page: its tile, its name, a grey arrow that
+    // turns over, and what it holds dropping open in place underneath.
     return Opacity(
       opacity: disabled ? 0.45 : 1,
-      child: AnimatedContainer(
-        duration: speed,
-        decoration: BoxDecoration(
-          color: GT.dark ? const Color(0x0DFFFFFF) : GT.card,
-          borderRadius: BorderRadius.circular(GT.control),
-          border: Border.all(
-            color: open ? GT.brand : GT.cardBorder,
-            width: open ? 2 : 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Pressable(
-              semantics: disabled
-                  ? '$label, already connected'
-                  : (open ? '$label, open' : label),
-              onTap: disabled
-                  ? null
-                  : () {
-                      Haptics.select();
-                      onTap();
-                    },
-              child: SizedBox(
-                height: 56,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      AgentTile(platform: platform, size: 34),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          disabled ? '$label (Already connected)' : label,
-                          style: T.rowTitle(),
-                        ),
-                      ),
-                      if (!disabled)
-                        AnimatedRotation(
-                          turns: open ? 0.5 : 0,
-                          duration: speed,
-                          child: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: open ? GT.brand : GT.ink3,
-                          ),
-                        ),
-                    ],
+      child: Column(
+        children: [
+          Pressable(
+            semantics: disabled
+                ? '$label, already connected'
+                : (open ? '$label, open' : label),
+            onTap: disabled
+                ? null
+                : () {
+                    Haptics.select();
+                    onTap();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Row(
+                children: [
+                  AgentTile(platform: platform),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      disabled ? '$label (Already connected)' : label,
+                      style: T.rowTitle(),
+                    ),
                   ),
-                ),
+                  if (!disabled)
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: Duration(milliseconds: reduce ? 0 : 200),
+                      child: Icon(Icons.expand_more_rounded, color: GT.ink3),
+                    ),
+                ],
               ),
             ),
+          ),
+          // The hidden copies that size the sheet just show it, no animation.
+          if (!animate)
+            open ? body : const SizedBox(width: double.infinity)
+          else
             AnimatedSize(
-              duration: speed,
+              duration: Duration(milliseconds: reduce ? 0 : 220),
               curve: Curves.easeOut,
               alignment: Alignment.topCenter,
-              child: open
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: child,
-                    )
-                  : const SizedBox(width: double.infinity),
+              child: open ? body : const SizedBox(width: double.infinity),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
