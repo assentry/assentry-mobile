@@ -799,7 +799,7 @@ const _providerLabels = {
   'claude': 'Claude',
   'chatgpt': 'ChatGPT',
   'grok': 'Grok',
-  'other': 'Another AI',
+  'other': 'Other AI',
 };
 const _settingsUrls = {
   'chatgpt': 'https://chatgpt.com/',
@@ -810,7 +810,7 @@ String _claudeUrl(String mcp) =>
     'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Assentry&connectorUrl=${Uri.encodeComponent(mcp)}';
 
 /// "Connect an agent": choose your AI, then connect. Each AI can be connected once
-/// ("Another AI" covers many, so it's never taken).
+/// ("Other AI" covers many, so it's never taken).
 abstract final class ConnectSheet {
   static Future<void> show(BuildContext context) => showModalBottomSheet(
     context: context,

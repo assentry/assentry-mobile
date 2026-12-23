@@ -955,13 +955,13 @@ void main() {
       final title = text('Connect an agent');
       final top = t.getTopLeft(title).dy;
       // It fits the closed list: no empty space under the last AI.
-      final lastBottom = t.getBottomLeft(text('Another AI')).dy;
+      final lastBottom = t.getBottomLeft(text('Other AI')).dy;
       expect(600 - lastBottom, lessThan(60));
       expect(shown('Copy address'), findsNothing);
       expect(text('Connect with Claude'), findsNothing);
 
       String? open;
-      for (final ai in ['ChatGPT', 'Grok', 'Another AI', 'Claude']) {
+      for (final ai in ['ChatGPT', 'Grok', 'Other AI', 'Claude']) {
         // Close the last one first: an open AI pushes the ones below out of view.
         if (open != null) {
           await t.tap(text(open));
@@ -989,8 +989,8 @@ void main() {
             greaterThan(t.getCenter(text(ai)).dy),
           );
           final arrow = shown('Open $ai');
-          expect(arrow, ai == 'Another AI' ? findsNothing : findsOneWidget);
-          if (ai != 'Another AI') {
+          expect(arrow, ai == 'Other AI' ? findsNothing : findsOneWidget);
+          if (ai != 'Other AI') {
             expect(
               t.getCenter(arrow).dx,
               greaterThan(t.getCenter(shown('Copy address')).dx),
