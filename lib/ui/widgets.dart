@@ -216,6 +216,7 @@ class CardGroup extends StatelessWidget {
     this.note,
     this.border,
     this.trailing,
+    this.gap = GT.gap,
   });
   final String? title;
   final String? intro;
@@ -224,9 +225,13 @@ class CardGroup extends StatelessWidget {
   final Color? border;
   final Widget? trailing;
 
+  /// The room above the group. Nil when something else already stands off the
+  /// card above it, as a swiped panel's name does.
+  final double gap;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(GT.margin, GT.gap, GT.margin, 0),
+    padding: EdgeInsets.fromLTRB(GT.margin, gap, GT.margin, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

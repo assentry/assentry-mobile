@@ -10,7 +10,6 @@ import 'package:assentry/data/models.dart';
 import 'package:assentry/data/settings.dart';
 import 'package:assentry/data/store.dart';
 import 'package:assentry/screens/activity/activity_screen.dart';
-import 'package:assentry/screens/agents/agent_screen.dart';
 import 'package:assentry/screens/agents/agents_screen.dart';
 import 'package:assentry/screens/overview/active_activities.dart';
 import 'package:assentry/screens/overview/overview_screen.dart';
@@ -25,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:assentry/screens/auth/auth_screens.dart';
 import 'package:assentry/ui/activity_label.dart';
 import 'package:assentry/ui/brand.dart';
+import 'package:assentry/screens/call/request_screen.dart';
 import 'package:assentry/screens/notifications/notifications_screen.dart';
 import 'package:assentry/data/action_log.dart';
 import 'package:assentry/ui/toast.dart';
@@ -248,6 +248,13 @@ void main() {
     fill();
   });
 
+  // The Needs you stack keeps what it has been told outside any one page, so
+  // each test starts it afresh.
+  setUp(() {
+    needsYouCleared.value = const {};
+    needsYouOpen.value = false;
+  });
+
   // The smallest current phone, with text at 130%.
   Future<void> small(WidgetTester t) async {
     t.view.physicalSize = const Size(320 * 3, 640 * 3);
@@ -292,19 +299,6 @@ void main() {
       Nav.activityTab.value = 0;
     });
   }
-
-  testWidgets('agent pages draw without overflowing', (t) async {
-    await small(t);
-    GT.current = Palette.midnight;
-    for (final page in <Widget>[
-      const AgentScreen(agentId: 'a1'),
-      const AgentScreen(agentId: 'a2'),
-    ]) {
-      await t.pumpWidget(app(page));
-      await t.pump(const Duration(milliseconds: 300));
-      expect(t.takeException(), isNull, reason: '$page');
-    }
-  });
 
   testWidgets('the Needs you card shows what is waiting and goes there', (
     t,
@@ -709,7 +703,6 @@ void main() {
       // one; the expired one isn't listed beside it) and no Add permission.
       await t.tap(find.text('Claude'));
       await t.pumpAndSettle();
-      expect(find.byType(AgentScreen), findsNothing);
       expect(find.byType(PermissionRow), findsOneWidget);
       expect(find.textContaining('Until '), findsOneWidget);
       // The count of details it holds, on the permission and on the agent's line.
@@ -912,14 +905,14 @@ void main() {
     Nav.goTab(Nav.agents);
     await t.pump(const Duration(milliseconds: 300));
     final ctx = Nav.tabNavigators[Nav.agents].currentContext!;
-    Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
-    Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
+    Nav.open(ctx, const NotificationsScreen(), id: 'agent:a1');
+    Nav.open(ctx, const NotificationsScreen(), id: 'agent:a1');
     await t.pump(const Duration(milliseconds: 600));
     expect(
       Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length,
       1,
     );
-    Nav.open(ctx, const AgentScreen(agentId: 'a1'), id: 'agent:a1');
+    Nav.open(ctx, const NotificationsScreen(), id: 'agent:a1');
     await t.pump(const Duration(milliseconds: 600));
     expect(
       Nav.stacks[Nav.agents].names.where((n) => n == 'agent:a1').length,
@@ -1189,7 +1182,7 @@ void main() {
   });
 
   testWidgets(
-    'Notifications stack like an iPhone: one ask is one stack, tap opens it, a closed stack clears as one',
+    'Notifications are listed one by one, newest first; each clears on its own',
     (t) async {
       GT.current = Palette.navy;
       final now = DateTime.now().toUtc();
@@ -1239,29 +1232,23 @@ void main() {
 
       await t.pumpWidget(app(const NotificationsScreen()));
       await t.pump(const Duration(milliseconds: 300));
-      // Closed: the newest of the three shows, with how many more.
-      expect(find.byType(NotificationStack), findsNWidgets(2));
-      expect(find.byType(NotificationRow), findsNWidgets(2));
-      expect(find.textContaining('Rang your phone'), findsOneWidget);
-      expect(find.text('2 more'), findsOneWidget);
-
-      // Tap: it opens out; Show less folds it back.
-      await t.tap(find.text('2 more'));
-      await t.pumpAndSettle();
+      // Every one of the four stands on its own: nothing is folded away, and
+      // there is no stack to open.
       expect(find.byType(NotificationRow), findsNWidgets(4));
-      expect(find.text('Show less'), findsOneWidget);
-      await t.tap(find.text('Show less'));
-      await t.pumpAndSettle();
-      expect(find.byType(NotificationRow), findsNWidgets(2));
+      // Both rings are listed: neither is folded into the other.
+      expect(find.textContaining('Rang your phone'), findsNWidgets(2));
+      expect(find.text('2 more'), findsNothing);
+      expect(find.text('Show less'), findsNothing);
 
-      // Swiping the closed stack clears all three; the other stays.
-      await t.drag(find.text('2 more'), const Offset(-500, 0));
+      // Swiping one clears only that one; the rest stay.
+      await t.drag(find.byType(NotificationRow).first, const Offset(-500, 0));
       await t.pumpAndSettle();
-      expect(find.text('Claude needs its permission renewed'), findsNothing);
-      expect(find.text('Claude wants to sign in to Demo Shop'), findsOneWidget);
-      for (final id in ['n1', 'n2', 'n3']) {
-        expect(ActionLog.instance.isCleared('sent:$id'), isTrue);
+      expect(find.byType(NotificationRow), findsNWidgets(3));
+      expect(ActionLog.instance.isCleared('sent:n3'), isTrue);
+      for (final id in ['n1', 'n2', 'o1']) {
+        expect(ActionLog.instance.isCleared('sent:$id'), isFalse);
       }
+      expect(find.text('Claude wants to sign in to Demo Shop'), findsOneWidget);
     },
   );
 
@@ -1720,6 +1707,127 @@ void main() {
   );
 
   testWidgets(
+    'Overview: what needs you stacks like an iPhone; tapping the top opens them all; a permission drops open with its details and buttons, never the call screen',
+    (t) async {
+      Nav.reset();
+      Store.instance.logs = const [];
+      Store.instance.signIns = const [];
+      PermissionAsk ask(String id, String agentId, String label) =>
+          PermissionAsk.fromJson({
+            'id': id,
+            'agent': {'id': agentId, 'platform': 'claude', 'label': label},
+            'site': {'name': 'oppX', 'domain': 'oppx.app'},
+            'requestedAt': DateTime.now().toUtc().toIso8601String(),
+            'grant': {
+              'id': 'g-$agentId',
+              'agentId': agentId,
+              'consentedFields': ['name'],
+              'expiresAt': DateTime(2026, 12, 1).toIso8601String(),
+              'createdAt': DateTime(2026, 11, 1).toIso8601String(),
+            },
+          });
+      Store.instance.notices = Notices(
+        sites: 1,
+        permissions: [
+          ask('p1', 'a1', 'Work Claude'),
+          ask('p2', 'a2', 'Home Claude'),
+        ],
+      );
+      addTearDown(() => Store.instance.notices = const Notices());
+      t.view.physicalSize = const Size(430 * 3, 2000 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        app(
+          const AppShell(
+            tabs: [
+              OverviewScreen(),
+              ProfileScreen(),
+              AgentsScreen(),
+              ActivityScreen(),
+            ],
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      // Stacked: the newest shows, with how many more; recent activity keeps its place.
+      expect(
+        find.text('Work Claude needs its permission renewed'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Home Claude needs its permission renewed'),
+        findsNothing,
+      );
+      expect(find.text('2 more'), findsOneWidget);
+      expect(find.text('Recent activity'), findsOneWidget);
+
+      // Tapping the top opens them all.
+      // Dragging it down opens it out, the same as tapping it.
+      final folded = t.widgetList(find.byType(CardBox)).length;
+      final blurs = t.widgetList(find.byType(BackdropFilter)).length;
+      await t.fling(find.text('2 more'), const Offset(0, 200), 1000);
+      await t.pumpAndSettle();
+      expect(find.text('2 more'), findsNothing);
+      // The page behind blurs back while they are open: one more filter than
+      // the page carries of its own.
+      expect(t.widgetList(find.byType(BackdropFilter)).length, blurs + 1);
+      // Opened, each ask stands alone in its own card: the one stacked card
+      // becomes one per ask.
+      expect(
+        t.widgetList(find.byType(CardBox)).length,
+        greaterThan(folded + 1),
+      );
+      // Fold it back and open it by tapping instead: both ways work.
+      await t.fling(
+        find.text('Home Claude needs its permission renewed'),
+        const Offset(0, -200),
+        1000,
+      );
+      await t.pumpAndSettle();
+      expect(find.text('2 more'), findsOneWidget);
+      await t.tap(find.text('2 more'));
+      await t.pumpAndSettle();
+      // No button to fold it back: the swipe is the way.
+      expect(find.text('Show less'), findsNothing);
+      expect(
+        find.text('Home Claude needs its permission renewed'),
+        findsOneWidget,
+      );
+
+      // A permission drops open in place: details and buttons, no call screen.
+      await t.tap(find.text('Home Claude needs its permission renewed'));
+      await t.pumpAndSettle();
+      expect(find.byType(RequestScreen), findsNothing);
+      expect(find.text('oppX · oppx.app'), findsOneWidget);
+      expect(find.text('Not now'), findsOneWidget);
+      expect(find.text('Renew'), findsOneWidget);
+
+      // Each opened card swipes away on its own, either way. Clearing does not
+      // answer it: the ask is still there, only the card is gone.
+      final showing = t.widgetList(find.byType(Dismissible)).length;
+      expect(showing, greaterThan(1));
+      await t.drag(find.byType(Dismissible).last, const Offset(500, 0));
+      await t.pumpAndSettle();
+      expect(t.widgetList(find.byType(Dismissible)).length, showing - 1);
+
+      // Swiping the open stack up folds it back, one card the fewer.
+      await t.fling(
+        find.text('Home Claude needs its permission renewed'),
+        const Offset(0, -200),
+        1000,
+      );
+      await t.pumpAndSettle();
+      expect(find.text('1 more'), findsOneWidget);
+
+      // Shut, one swipe clears the whole stack.
+      await t.drag(find.byType(Dismissible).first, const Offset(-500, 0));
+      await t.pumpAndSettle();
+      expect(find.textContaining('All set'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'Overview: Recent activity first, Active activities one swipe away, listing active sign-ins and permissions',
     (t) async {
       Nav.reset();
@@ -1759,12 +1867,22 @@ void main() {
       await t.pumpWidget(shell());
       await t.pump(const Duration(milliseconds: 300));
       // Recent activity is always first, even with sign-ins active; swipe left for Active.
-      expect(find.text('RECENT ACTIVITY'), findsOneWidget);
-      expect(find.text('ACTIVE ACTIVITIES'), findsNothing);
-      await t.fling(find.text('RECENT ACTIVITY'), const Offset(-300, 0), 1000);
+      // Both names show from the start, like History and Granted permission on
+      // a permission: the panel you are not on is never hidden. Only which one
+      // is open changes.
+      expect(find.text('Recent activity'), findsOneWidget);
+      expect(find.text('Active activities'), findsOneWidget);
+      expect(find.textContaining("Nothing's happened yet"), findsOneWidget);
+      expect(find.byType(ActiveSignInRow), findsNothing);
+      await t.fling(
+        find.textContaining("Nothing's happened yet"),
+        const Offset(-300, 0),
+        1000,
+      );
       await t.pumpAndSettle();
-      expect(find.text('ACTIVE ACTIVITIES'), findsOneWidget);
-      expect(find.text('RECENT ACTIVITY'), findsNothing);
+      expect(find.textContaining("Nothing's happened yet"), findsNothing);
+      expect(find.text('Recent activity'), findsOneWidget);
+      expect(find.text('Active activities'), findsOneWidget);
       expect(find.byType(ActiveSignInRow), findsNWidgets(3));
       // Newest first; the oldest active one and the ended one are left out.
       expect(find.text('Delta'), findsOneWidget);
@@ -1804,15 +1922,27 @@ void main() {
       expect(find.text('See all 3 sign-ins'), findsNothing);
 
       // Swipe right goes back to Recent activity.
-      await t.fling(find.text('ACTIVE ACTIVITIES'), const Offset(300, 0), 1000);
+      await t.fling(find.text('Alpha'), const Offset(300, 0), 1000);
       await t.pumpAndSettle();
-      expect(find.text('RECENT ACTIVITY'), findsOneWidget);
+      expect(find.textContaining("Nothing's happened yet"), findsOneWidget);
+
+      // Tapping a name opens its panel too, without a swipe.
+      await t.tap(find.text('Active activities'));
+      await t.pumpAndSettle();
+      expect(find.textContaining("Nothing's happened yet"), findsNothing);
+      await t.tap(find.text('Recent activity'));
+      await t.pumpAndSettle();
+      expect(find.textContaining("Nothing's happened yet"), findsOneWidget);
 
       // With no sign-ins active, the active permission still shows: not "nothing active".
       Store.instance.signIns = [si('s5', 'Ended', 5, active: false)];
       Store.instance.notifyListeners();
       await t.pumpAndSettle();
-      await t.fling(find.text('RECENT ACTIVITY'), const Offset(-300, 0), 1000);
+      await t.fling(
+        find.textContaining("Nothing's happened yet"),
+        const Offset(-300, 0),
+        1000,
+      );
       await t.pumpAndSettle();
       expect(find.byType(ActiveSignInRow), findsNothing);
       expect(find.byType(ActivePermissionRow), findsOneWidget);
@@ -1830,12 +1960,15 @@ void main() {
       expect(find.byType(ActivePermissionRow), findsNothing);
       Store.instance.grants = grants;
 
-      // Tapping a permission opens its agent.
+      // Tapping a permission drops it open in place, like a sign-in beside it.
       Store.instance.notifyListeners();
       await t.pumpAndSettle();
       await t.tap(find.byType(ActivePermissionRow));
       await t.pumpAndSettle();
-      expect(find.byType(AgentScreen), findsOneWidget);
+      // Everything the permission has is in the drop-down: its own row, with
+      // the menu and, a tap further, its history. No page opens.
+      expect(find.byType(PermissionRow), findsOneWidget);
+      expect(find.textContaining('Total permissions:'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

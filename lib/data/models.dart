@@ -129,6 +129,7 @@ class AuditLog {
     required this.createdAt,
     this.partnerName,
     this.agentName,
+    this.agentId,
     this.partnerDomain,
     this.grantExpiresAt,
     this.metadata = const {},
@@ -140,6 +141,9 @@ class AuditLog {
   final DateTime createdAt;
   final String? partnerName;
   final String? agentName;
+
+  /// The agent's id, when an agent was involved.
+  final String? agentId;
 
   /// The site's web address, when a site was involved.
   final String? partnerDomain;
@@ -162,6 +166,7 @@ class AuditLog {
       createdAt: _dateOr(j['createdAt']),
       partnerName: (j['partner'] as Map?)?['name'] as String?,
       agentName: agent?.name,
+      agentId: agent?.id,
       partnerDomain: (j['partner'] as Map?)?['domain'] as String?,
       grantExpiresAt: _date((j['grant'] as Map?)?['expiresAt']),
       metadata: j['metadata'] is Map
@@ -296,9 +301,13 @@ class PermissionAsk {
     this.siteName,
     this.siteDomain,
     this.grant,
+    this.requestedAt,
   });
   final String id;
   final Agent agent;
+
+  /// When this ask started (the agent's latest attempt).
+  final DateTime? requestedAt;
   final String? siteName;
   final String? siteDomain;
 
@@ -317,6 +326,7 @@ class PermissionAsk {
       grant: j['grant'] is Map
           ? Grant.fromJson(Map<String, dynamic>.from(j['grant'] as Map))
           : null,
+      requestedAt: _date(j['requestedAt']),
     );
   }
 }

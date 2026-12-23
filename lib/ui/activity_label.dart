@@ -15,6 +15,11 @@ const _labels = {
   'sign_in_ended': ('Sign-in ended', Icons.power_settings_new_rounded),
   'site_allowed': ('Site allowed', Icons.public_rounded),
   'site_declined': ('Site declined', Icons.public_off_rounded),
+  'permission_request_declined': (
+    'Permission request declined',
+    Icons.do_not_disturb_on_outlined,
+  ),
+  'permission_requested': ('Permission requested', Icons.shield_outlined),
   'site_removed': ('Site removed', Icons.public_off_rounded),
   'detail_suggested': ('Detail suggested', Icons.smart_toy_outlined),
   'file_download': ('File downloaded', Icons.download_rounded),
@@ -87,3 +92,23 @@ String logTitle(AuditLog l) {
 /// The icon for an entry: an hourglass while an attempt waits on the person.
 IconData logIcon(AuditLog l) =>
     isWaiting(l) ? Icons.hourglass_top_rounded : activityIcon(l.action);
+
+/// What a waiting attempt is asking for, as a key: two rows that would read the
+/// same, for the same agent and site, are one ask. Null for anything that isn't waiting.
+String? askKey(AuditLog l) => isWaiting(l)
+    ? [logTitle(l), l.agentId, l.partnerDomain].join('|')
+    : null;
+
+/// The entries to show, newest first. An agent that keeps trying while it waits on
+/// you is one ask, so its repeats fold into the newest entry: one notification, one
+/// entry. Everything else is listed as it happened.
+List<AuditLog> foldRepeats(Iterable<AuditLog> logs) {
+  final seen = <String>{};
+  final out = <AuditLog>[];
+  for (final l in logs) {
+    final key = askKey(l);
+    if (key != null && !seen.add(key)) continue;
+    out.add(l);
+  }
+  return out;
+}

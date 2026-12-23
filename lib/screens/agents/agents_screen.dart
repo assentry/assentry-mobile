@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/store.dart';
 import '../../data/settings.dart';
 import '../../ui/activity_label.dart';
+import '../../ui/log_row.dart' show isDeclined;
 import '../../ui/format.dart';
 import '../../ui/nav.dart';
 import '../../ui/scroll_to_top.dart';
@@ -19,7 +20,7 @@ import '../../ui/toast.dart';
 import '../../ui/swipe_panels.dart';
 import '../../ui/brand.dart';
 import '../../ui/widgets.dart';
-import 'agent_screen.dart';
+import 'permission_sheet.dart';
 
 /// The website's Agents: the agents list (each drops down to its permissions), with
 /// Connect an agent fixed at the bottom.
@@ -121,58 +122,88 @@ class _AgentRowState extends State<_AgentRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // The chip and the chevron ride on the name's own line, so
+                      // the label reads as the agent's and not as part of the line
+                      // under it. The name and its buttons keep the room they need.
                       Row(
                         children: [
-                          Flexible(
-                            child: Text(
-                              a.name,
-                              style: T.rowTitle(
-                                color: a.active ? null : GT.ink2,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          Expanded(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    a.name,
+                                    style: T.rowTitle(
+                                      color: a.active ? null : GT.ink2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                // Right by the agent's name: revoke while it's active,
+                                // reactivate once it's revoked. Both ask first.
+                                IconButton(
+                                  tooltip: a.active
+                                      ? 'Revoke agent'
+                                      : 'Reactivate agent',
+                                  padding: EdgeInsets.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 28,
+                                  ),
+                                  icon: Icon(
+                                    a.active
+                                        ? Icons.block_rounded
+                                        : Icons.restart_alt_rounded,
+                                    size: 22,
+                                    color: a.active ? GT.danger : GT.success,
+                                  ),
+                                  onPressed: () => a.active
+                                      ? revokeAgent(context, a)
+                                      : reactivateAgent(context, a),
+                                ),
+                                // Once revoked it can be deleted too: a bin just after.
+                                if (!a.active)
+                                  IconButton(
+                                    tooltip: 'Delete agent',
+                                    padding: EdgeInsets.zero,
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 36,
+                                      minHeight: 28,
+                                    ),
+                                    icon: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 22,
+                                      color: GT.danger,
+                                    ),
+                                    onPressed: () => deleteAgent(context, a),
+                                  ),
+                              ],
                             ),
                           ),
-                          // Right by the agent's name: revoke while it's active,
-                          // reactivate once it's revoked. Both ask first.
-                          IconButton(
-                            tooltip: a.active
-                                ? 'Revoke agent'
-                                : 'Reactivate agent',
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints(
-                              minWidth: 36,
-                              minHeight: 28,
+                          // On the narrowest phones a revoked agent's two icons need
+                          // the room, so its chip goes: the faded tile, its subtitle
+                          // and the reactivate icon already say it's revoked.
+                          if (a.active ||
+                              MediaQuery.sizeOf(context).width >= 360) ...[
+                            const SizedBox(width: 8),
+                            StatusChip(
+                              a.active ? 'Active' : 'Revoked',
+                              tone: a.active ? Tone.success : Tone.neutral,
                             ),
-                            icon: Icon(
-                              a.active
-                                  ? Icons.block_rounded
-                                  : Icons.restart_alt_rounded,
-                              size: 22,
-                              color: a.active ? GT.danger : GT.success,
+                          ],
+                          const SizedBox(width: 2),
+                          AnimatedRotation(
+                            turns: _open ? 0.5 : 0,
+                            duration: Duration(milliseconds: reduce ? 0 : 200),
+                            child: Icon(
+                              Icons.expand_more_rounded,
+                              color: GT.ink3,
                             ),
-                            onPressed: () => a.active
-                                ? revokeAgent(context, a)
-                                : reactivateAgent(context, a),
                           ),
-                          // Once revoked it can be deleted too: a bin just after.
-                          if (!a.active)
-                            IconButton(
-                              tooltip: 'Delete agent',
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                              constraints: const BoxConstraints(
-                                minWidth: 36,
-                                minHeight: 28,
-                              ),
-                              icon: Icon(
-                                Icons.delete_outline_rounded,
-                                size: 22,
-                                color: GT.danger,
-                              ),
-                              onPressed: () => deleteAgent(context, a),
-                            ),
                         ],
                       ),
                       const SizedBox(height: 2),
@@ -184,22 +215,6 @@ class _AgentRowState extends State<_AgentRow> {
                       ),
                     ],
                   ),
-                ),
-                // On the narrowest phones a revoked agent's two icons need the
-                // room, so its chip goes: the faded tile, its subtitle and the
-                // reactivate icon already say it's revoked.
-                if (a.active || MediaQuery.sizeOf(context).width >= 360) ...[
-                  const SizedBox(width: 8),
-                  StatusChip(
-                    a.active ? 'Active' : 'Revoked',
-                    tone: a.active ? Tone.success : Tone.neutral,
-                  ),
-                ],
-                const SizedBox(width: 2),
-                AnimatedRotation(
-                  turns: _open ? 0.5 : 0,
-                  duration: Duration(milliseconds: reduce ? 0 : 200),
-                  child: Icon(Icons.expand_more_rounded, color: GT.ink3),
                 ),
               ],
             ),
@@ -218,6 +233,8 @@ class _AgentRowState extends State<_AgentRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Between the agent and its permission: ── Permissions ──.
+                      const _Separator('Permissions'),
                       if (held.isEmpty)
                         a.active
                             ? RowTile(
@@ -252,6 +269,29 @@ class _AgentRowState extends State<_AgentRow> {
   }
 }
 
+/// A thin line either side of a small label, across the card: ── Permissions ──.
+class _Separator extends StatelessWidget {
+  const _Separator(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 2, bottom: 8),
+    child: Row(
+      children: [
+        Expanded(child: Divider(height: 1, color: GT.rule)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            text,
+            style: T.secondary(color: GT.ink3).copyWith(fontSize: 12.5),
+          ),
+        ),
+        Expanded(child: Divider(height: 1, color: GT.rule)),
+      ],
+    ),
+  );
+}
+
 /// "1 detail", "3 details", "no details" (or "No details" to start a line).
 String detailCount(int n, {bool capital = false}) => n == 0
     ? (capital ? 'No details' : 'no details')
@@ -276,6 +316,14 @@ List<Grant> agentPermissions(String agentId) {
 /// The agent's permission, with a pencil at the end of its line (a menu: Update or Revoke
 /// permission; Renew once it has ended). Tapping the line drops down to everything
 /// logged against it, newest first.
+/// The shield's width and the gap after it, before a permission's label.
+const _iconGutter = 28.0;
+
+/// The height of a row's first line. The shield, the chip, the pencil and the
+/// chevron all ride in this band, so they stay level with the title instead of
+/// drifting towards the line under it.
+const _titleLine = 28.0;
+
 class PermissionRow extends StatefulWidget {
   const PermissionRow({
     super.key,
@@ -397,40 +445,70 @@ class _PermissionRowState extends State<PermissionRow> {
             if (_open) _load();
           }),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(widget.indent, 6, 0, 6),
+            // The shield sits to the left, so the label itself lines up with the
+            // agent's name above (and with the history that opens under it).
+            padding: EdgeInsets.fromLTRB(
+              widget.indent >= _iconGutter
+                  ? widget.indent - _iconGutter
+                  : widget.indent,
+              6,
+              0,
+              6,
+            ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  status == 'Active'
-                      ? Icons.verified_user_outlined
-                      : Icons.gpp_maybe_outlined,
-                  size: 18,
-                  color: status == 'Active' ? GT.success : GT.ink3,
+                SizedBox(
+                  height: _titleLine,
+                  child: Center(
+                    child: Icon(
+                      status == 'Active'
+                          ? Icons.verified_user_outlined
+                          : Icons.gpp_maybe_outlined,
+                      size: 18,
+                      color: status == 'Active' ? GT.success : GT.ink3,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        detailCount(g.consentedFields.length, capital: true),
-                        style: T.secondary(
-                          color: GT.ink,
-                          weight: FontWeight.w600,
+                      SizedBox(
+                        height: _titleLine,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Total permissions: ${g.consentedFields.length}',
+                                style: T.secondary(
+                                  color: GT.ink,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            StatusChip(status.toLowerCase(), tone: tone),
+                            // A pencil at the end of the line; its menu holds
+                            // what can be done.
+                            if (a.active) _EditPermission(grant: g, agent: a),
+                            AnimatedRotation(
+                              turns: _open ? 0.5 : 0,
+                              duration: Duration(
+                                milliseconds: reduce ? 0 : 200,
+                              ),
+                              child: Icon(
+                                Icons.expand_more_rounded,
+                                color: GT.ink3,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       Text(line, style: T.secondary(color: GT.ink3)),
                     ],
                   ),
-                ),
-                const SizedBox(width: 6),
-                StatusChip(status.toLowerCase(), tone: tone),
-                // A pencil at the end of the line; its menu holds what can be done.
-                if (a.active) _EditPermission(grant: g, agent: a),
-                AnimatedRotation(
-                  turns: _open ? 0.5 : 0,
-                  duration: Duration(milliseconds: reduce ? 0 : 200),
-                  child: Icon(Icons.expand_more_rounded, color: GT.ink3),
                 ),
               ],
             ),
@@ -453,41 +531,11 @@ class _PermissionRowState extends State<PermissionRow> {
                       SwipePanels(
                         labels: const ['History', 'Granted permission'],
                         // History on the left edge, Granted permission on the
-                        // right edge, the pipe between them.
-                        header: (index, go) => Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          // Spaced evenly, so the pipe sits in the middle of the gap
-                          // between them; on a narrow screen a name wraps rather
-                          // than overflowing.
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: _PanelTab(
-                                  'History',
-                                  open: index == 0,
-                                  onTap: () => go(0),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                child: Text(
-                                  '|',
-                                  style: T.secondary(color: GT.ink3),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                child: _PanelTab(
-                                  'Granted permission',
-                                  open: index == 1,
-                                  onTap: () => go(1),
-                                ),
-                              ),
-                            ],
-                          ),
+                        // right edge, the pipe between them. Granted permission
+                        // is the longer name, so it takes the wider share.
+                        header: panelTabs(
+                          const ['History', 'Granted permission'],
+                          flex: const [1, 2],
                         ),
                         pages: [
                           _panel(_historyList(g, status)),
@@ -611,7 +659,7 @@ class _PermissionRowState extends State<PermissionRow> {
             icon: logIcon(l),
             title: historyTitle(l),
             detail: historyDetail(l),
-            denied: l.result != 'allowed',
+            denied: l.result != 'allowed' || isDeclined(l),
           ),
         if (logs.isEmpty && status != 'Expired')
           Text('Nothing logged yet.', style: T.secondary(color: GT.ink3)),
@@ -683,7 +731,9 @@ class _EditPermission extends StatelessWidget {
       ],
       builder: (context, menu, _) => IconButton(
         tooltip: 'Edit permission',
+        padding: EdgeInsets.zero,
         visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: _titleLine),
         icon: Icon(Icons.edit_outlined, size: 20, color: GT.ink2),
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
@@ -709,57 +759,16 @@ String historyDetail(AuditLog l) {
   } else if (l.partnerName != null) {
     parts.add(l.partnerName!);
   }
-  if (l.result != 'allowed') parts.add('denied');
+  if (isDeclined(l)) {
+    parts.add('declined');
+  } else if (l.result != 'allowed') {
+    parts.add('denied');
+  }
   return parts.join(' · ');
 }
 
 /// One name on a permission's tab line. The open one is darker, with a rounded bar
 /// under it in the brand colour, as wide as the name.
-class _PanelTab extends StatelessWidget {
-  const _PanelTab(this.text, {required this.open, required this.onTap});
-  final String text;
-  final bool open;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final move = Duration(
-      milliseconds: Settings.instance.reduceMotion ? 0 : 200,
-    );
-    return Pressable(
-      semantics: open ? '$text, open' : text,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 2),
-        child: IntrinsicWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: T.secondary(
-                  color: open ? GT.ink : GT.ink3,
-                  weight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 5),
-              AnimatedContainer(
-                key: ValueKey('indicator $text'),
-                duration: move,
-                curve: Curves.easeOut,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: open ? GT.brand : Colors.transparent,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _HistoryLine extends StatelessWidget {
   const _HistoryLine({
@@ -801,6 +810,19 @@ const _providerLabels = {
   'grok': 'Grok',
   'other': 'Other AI',
 };
+
+/// How each AI is connected, in a line. It is the tooltip on that AI's row in the
+/// Connect sheet, so the way in is there to read before the row is even opened.
+const _providerHints = {
+  'claude':
+      'Opens Claude with Assentry already filled in: review it and confirm.',
+  'chatgpt':
+      "Copy Assentry's address, then add it in ChatGPT as a new connector.",
+  'grok': "Copy Assentry's address, then add it in Grok, under Connectors.",
+  'other':
+      "Copy Assentry's address, then paste it into your AI as a new connector.",
+};
+
 const _settingsUrls = {
   'chatgpt': 'https://chatgpt.com/',
   'grok': 'https://grok.com/connectors',
@@ -979,6 +1001,7 @@ class _ConnectState extends State<_Connect> {
                   key: live ? _rowKeys[_providers[i]] : null,
                   platform: _providers[i],
                   label: _providerLabels[_providers[i]]!,
+                  hint: _providerHints[_providers[i]]!,
                   open: _providers[i] == open,
                   disabled: connected.contains(_providers[i]),
                   animate: live,
@@ -1060,6 +1083,7 @@ class _ProviderRow extends StatelessWidget {
     super.key,
     required this.platform,
     required this.label,
+    required this.hint,
     required this.open,
     required this.disabled,
     required this.onTap,
@@ -1068,6 +1092,10 @@ class _ProviderRow extends StatelessWidget {
   });
   final String platform;
   final String label;
+
+  /// How this AI is connected, in a line: its tooltip, and what a screen reader
+  /// reads out after its name.
+  final String hint;
   final bool open;
   final bool disabled;
   final bool animate;
@@ -1086,35 +1114,40 @@ class _ProviderRow extends StatelessWidget {
       opacity: disabled ? 0.45 : 1,
       child: Column(
         children: [
-          Pressable(
-            semantics: disabled
-                ? '$label, already connected'
-                : (open ? '$label, open' : label),
-            onTap: disabled
-                ? null
-                : () {
-                    Haptics.select();
-                    onTap();
-                  },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-              child: Row(
-                children: [
-                  AgentTile(platform: platform),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      disabled ? '$label (Already connected)' : label,
-                      style: T.rowTitle(),
+          Tooltip(
+            message: disabled ? '$label is already connected.' : hint,
+            triggerMode: TooltipTriggerMode.longPress,
+            showDuration: const Duration(seconds: 5),
+            child: Pressable(
+              semantics: disabled
+                  ? '$label, already connected'
+                  : '${open ? '$label, open' : label}. $hint',
+              onTap: disabled
+                  ? null
+                  : () {
+                      Haptics.select();
+                      onTap();
+                    },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Row(
+                  children: [
+                    AgentTile(platform: platform),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        disabled ? '$label (Already connected)' : label,
+                        style: T.rowTitle(),
+                      ),
                     ),
-                  ),
-                  if (!disabled)
-                    AnimatedRotation(
-                      turns: open ? 0.5 : 0,
-                      duration: Duration(milliseconds: reduce ? 0 : 200),
-                      child: Icon(Icons.expand_more_rounded, color: GT.ink3),
-                    ),
-                ],
+                    if (!disabled)
+                      AnimatedRotation(
+                        turns: open ? 0.5 : 0,
+                        duration: Duration(milliseconds: reduce ? 0 : 200),
+                        child: Icon(Icons.expand_more_rounded, color: GT.ink3),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

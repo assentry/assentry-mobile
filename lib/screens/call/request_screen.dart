@@ -12,7 +12,7 @@ import '../../ui/nav.dart';
 import '../../ui/texture.dart';
 import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
-import '../agents/agent_screen.dart';
+import '../agents/permission_sheet.dart';
 import 'fill_in_sheet.dart';
 import '../profile/value_input.dart';
 
@@ -164,7 +164,8 @@ class _RequestScreenState extends State<RequestScreen> {
                       children: [
                         Row(
                           children: [
-                            BrandMark(
+                            // The full logo, not just the A.
+                            Wordmark(
                               size: 16,
                               color: GT.bandInk.withValues(alpha: 0.7),
                             ),
