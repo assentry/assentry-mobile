@@ -6,7 +6,7 @@ import '../../data/models.dart';
 import '../../data/settings.dart';
 import '../../data/store.dart';
 import '../../ui/format.dart';
-import '../agents/agent_screen.dart';
+import '../agents/agents_screen.dart';
 import '../../ui/log_row.dart';
 import '../../ui/nav.dart';
 import '../../ui/sheets.dart';
@@ -45,8 +45,10 @@ class ActiveActivities extends StatelessWidget {
   Widget _build() {
     final active = activeSignIns();
     final permissions = activePermissions();
+    // Named on the line above the panels, so the card carries no title, and
+    // the room above it stands above that name instead.
     return CardGroup(
-      title: 'Active activities',
+      gap: 0,
       children: [
         if (active.isEmpty && permissions.isEmpty)
           const EmptyLine(
@@ -241,36 +243,108 @@ class _ActiveSignInRowState extends State<ActiveSignInRow> {
 }
 
 /// One active permission: the agent, the details it may use and when it expires.
-/// Tapping it opens the agent, where the permission can be revoked.
-class ActivePermissionRow extends StatelessWidget {
+/// It drops open in place, like a sign-in beside it: the details in full, and a
+/// way through to the agent, where it can be revoked. It never opens a page by
+/// itself.
+class ActivePermissionRow extends StatefulWidget {
   const ActivePermissionRow({super.key, required this.grant});
   final Grant grant;
   @override
+  State<ActivePermissionRow> createState() => _ActivePermissionRowState();
+}
+
+class _ActivePermissionRowState extends State<ActivePermissionRow> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
-    final g = grant;
+    final g = widget.grant;
     final agent = (Store.instance.agents ?? const <Agent>[])
         .where((a) => a.id == g.agentId)
         .firstOrNull;
     final fields = g.consentedFields.map(Store.instance.labelOf).join(', ');
-    return RowTile(
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: GT.success.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
+    final name = agent?.name ?? 'An agent';
+    final line =
+        '${fields.isEmpty ? 'No details' : fields} · until ${when(g.expiresAt)}';
+    final reduce = Settings.instance.reduceMotion;
+    return Column(
+      children: [
+        Pressable(
+          semantics: '$name, $line',
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: GT.success.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.verified_user_outlined,
+                    size: 20,
+                    color: GT.success,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: T.rowTitle(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        line,
+                        style: T.secondary(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const StatusChip('permitted', tone: Tone.success),
+                const SizedBox(width: 4),
+                AnimatedRotation(
+                  turns: _open ? 0.5 : 0,
+                  duration: Duration(milliseconds: reduce ? 0 : 200),
+                  child: Icon(Icons.expand_more_rounded, color: GT.ink3),
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Icon(Icons.verified_user_outlined, size: 20, color: GT.success),
-      ),
-      title: agent?.name ?? 'An agent',
-      subtitle:
-          '${fields.isEmpty ? 'No details' : fields} · until ${when(g.expiresAt)}',
-      trailing: const StatusChip('permitted', tone: Tone.success),
-      onTap: () => Nav.open(
-        context,
-        AgentScreen(agentId: g.agentId),
-        id: 'agent:${g.agentId}',
-      ),
+        AnimatedSize(
+          duration: Duration(milliseconds: reduce ? 0 : 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  // The permission itself, the same row as on Agents: its menu
+                  // (update, revoke, renew) and, a tap further, its history and
+                  // the details it grants. Everything is here, so there is no
+                  // agent page to go to.
+                  child: agent == null
+                      ? const EmptyLine('This agent is no longer here.')
+                      : PermissionRow(
+                          key: ValueKey(g.id),
+                          grant: g,
+                          agent: agent,
+                          indent: 0,
+                        ),
+                ),
+        ),
+      ],
     );
   }
 }

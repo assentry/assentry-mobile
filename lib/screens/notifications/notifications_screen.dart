@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
-import '../../data/settings.dart';
 import '../../data/action_log.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
@@ -16,9 +15,8 @@ import '../call/request_screen.dart';
 /// Everything Assentry sent the person to get their attention (each notification,
 /// urgent alert, ring and email: what it was about and when; tapping one opens the
 /// request it was about), and everything they changed in the app, newest first.
-/// Like an iPhone's, they stack: everything about the same ask is one stack, and
-/// everything the person did is another. A stack shows its newest with the rest
-/// peeking out beneath; tapping it opens it out.
+/// A card each, newest first: every notification stands on its own, never folded
+/// into another.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
   @override
@@ -28,7 +26,6 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   List<AuditLog>? _items;
   String? _error;
-  final _open = <String>{};
 
   @override
   void initState() {
@@ -53,23 +50,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final sent = _items;
         // What Assentry sent and what the person did, together, newest first.
         final log = ActionLog.instance;
-        final rows = <(DateTime, String, String, Widget)>[
+        final rows = <(DateTime, String, Widget)>[
           for (final l in sent ?? const <AuditLog>[])
             if (!log.isCleared('sent:${l.id}'))
-              (
-                l.createdAt,
-                'sent:${l.id}',
-                stackKey(l),
-                NotificationRow(log: l),
-              ),
+              (l.createdAt, 'sent:${l.id}', NotificationRow(log: l)),
           for (final a in log.items)
-            if (!log.isCleared(a.id)) (a.at, a.id, 'you', ActionRow(action: a)),
+            if (!log.isCleared(a.id)) (a.at, a.id, ActionRow(action: a)),
         ]..sort((a, b) => b.$1.compareTo(a.$1));
-        // Stacks, newest first, each newest first inside.
-        final stacks = <String, List<(String, Widget)>>{};
-        for (final r in rows) {
-          (stacks[r.$3] ??= []).add((r.$2, r.$4));
-        }
         return AppPage(
           title: 'Notifications',
           subtitle: 'What Assentry sent you, and what you did',
@@ -133,19 +120,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       GT.margin,
                       0,
                     ),
+                    // A card each: every notification stands on its own, with
+                    // room between them. None is folded into another, and each
+                    // swipes by itself.
                     child: Column(
                       children: [
-                        for (final e in stacks.entries)
+                        for (final r in rows)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: NotificationStack(
-                              key: ValueKey('stack:${e.key}'),
-                              rows: e.value,
-                              open: _open.contains(e.key),
-                              onToggle: () => setState(
-                                () => _open.contains(e.key)
-                                    ? _open.remove(e.key)
-                                    : _open.add(e.key),
+                            child: CardBox(
+                              padding: EdgeInsets.zero,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(GT.radius),
+                                child: _Swipe(
+                                  key: ValueKey(r.$2),
+                                  rowIds: [r.$2],
+                                  child: r.$3,
+                                ),
                               ),
                             ),
                           ),
@@ -157,139 +148,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ],
         );
       },
-    );
-  }
-}
-
-/// Which stack a notification goes in: everything about the same ask together.
-String stackKey(AuditLog l) {
-  final m = l.metadata;
-  final kind = m['kind'], itemId = m['itemId'];
-  return kind != null && itemId != null
-      ? 'ask:$kind:$itemId'
-      : 'about:${m['about'] ?? l.id}';
-}
-
-/// One stack, iPhone style. A single notification is just its card. Closed, a
-/// stack shows its newest with the edges of the rest beneath and how many more;
-/// tapping opens it out, and "Show less" folds it back. Swiping a closed stack
-/// reads or clears all of it; open, each one swipes on its own.
-class NotificationStack extends StatelessWidget {
-  const NotificationStack({
-    super.key,
-    required this.rows,
-    required this.open,
-    required this.onToggle,
-  });
-  final List<(String, Widget)> rows;
-  final bool open;
-  final VoidCallback onToggle;
-
-  Widget _card(Widget child) => CardBox(
-    padding: EdgeInsets.zero,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(GT.radius),
-      child: child,
-    ),
-  );
-
-  Widget _edge(double inset) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: inset),
-    child: Container(
-      height: 7,
-      decoration: BoxDecoration(
-        color: GT.card,
-        border: Border(
-          left: BorderSide(color: GT.cardBorder),
-          right: BorderSide(color: GT.cardBorder),
-          bottom: BorderSide(color: GT.cardBorder),
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(GT.radius)),
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final ids = [for (final r in rows) r.$1];
-    if (rows.length == 1) {
-      return _card(_Swipe(rowIds: ids, child: rows.first.$2));
-    }
-    final more = rows.length - 1;
-    return AnimatedSize(
-      duration: Settings.instance.reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: open
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: onToggle,
-                    icon: const Icon(Icons.expand_less_rounded, size: 18),
-                    label: const Text('Show less'),
-                  ),
-                ),
-                _card(
-                  Column(
-                    children: [
-                      for (var i = 0; i < rows.length; i++) ...[
-                        if (i > 0)
-                          Divider(indent: 16, height: 1, color: GT.rule),
-                        _Swipe(rowIds: [rows[i].$1], child: rows[i].$2),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            )
-          : Semantics(
-              button: true,
-              label: '$more more. Show all',
-              child: Column(
-                children: [
-                  _card(
-                    _Swipe(
-                      rowIds: ids,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () {
-                            Haptics.select();
-                            onToggle();
-                          },
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // The newest, shown but not opened from here.
-                              IgnorePointer(child: rows.first.$2),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  0,
-                                  16,
-                                  10,
-                                ),
-                                child: Text(
-                                  '$more more',
-                                  style: T.secondary(color: GT.ink3),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  _edge(10),
-                  if (more > 1) _edge(22),
-                ],
-              ),
-            ),
     );
   }
 }
@@ -330,7 +188,7 @@ class UnreadDot extends StatelessWidget {
 /// Swipe left to clear (it goes), right to mark read (it stays). A closed
 /// stack swipes as one, for every row in it.
 class _Swipe extends StatelessWidget {
-  const _Swipe({required this.rowIds, required this.child});
+  const _Swipe({super.key, required this.rowIds, required this.child});
   final List<String> rowIds;
   final Widget child;
 

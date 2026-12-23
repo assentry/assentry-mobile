@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../data/settings.dart';
 import '../data/store.dart';
+import '../screens/activity/waiting_actions.dart';
 import 'activity_label.dart';
 import 'format.dart';
 import 'widgets.dart';
@@ -24,17 +25,30 @@ class LogRow extends StatefulWidget {
 class _LogRowState extends State<LogRow> {
   bool _open = false;
 
+  // Answering an ask anywhere updates this row (its buttons go) straight away.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Store.instance,
+    builder: (context, _) => _row(context),
+  );
+
+  Widget _row(BuildContext context) {
     final l = widget.log;
     final ok = l.result == 'allowed';
     // An ended sign-in went through, but it's an ending: red, labelled "ended".
     final ended = isEnded(l);
-    // An agent's attempt waiting on the person: amber, "waiting".
-    final waiting = isWaiting(l);
+    // The person turned something down: it went through as asked, but it's a no.
+    final declined = isDeclined(l);
+    // An agent's attempt still waiting on the person: amber, "waiting", with the
+    // answer buttons under it. Once answered or run out it reads "unanswered", in grey.
+    final ask = openAsk(l);
+    final waiting = ask != null;
+    final unanswered = isWaiting(l) && !waiting;
     final tint = waiting
         ? GT.warn
-        : ok && !ended
+        : unanswered
+        ? GT.ink3
+        : ok && !ended && !declined
         ? GT.success
         : GT.danger;
     final reduce = Settings.instance.reduceMotion;
@@ -44,7 +58,7 @@ class _LogRowState extends State<LogRow> {
         : [
             if (l.agentName != null) l.agentName!,
             if (l.partnerName != null) l.partnerName!,
-            if (!ok) 'denied',
+            if (declined) 'declined' else if (!ok) 'denied',
           ].join(' · ').orIfEmpty('Assentry');
     return Column(
       children: [
@@ -70,31 +84,55 @@ class _LogRowState extends State<LogRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(logTitle(l), style: T.rowTitle()),
+                      // One straight line, cut short with an ellipsis rather
+                      // than wrapping, as every other row's title is.
+                      Text(
+                        logTitle(l),
+                        style: T.rowTitle(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       const SizedBox(height: 2),
                       Text(summary, style: T.secondary()),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (widget.showResult)
-                  StatusChip(
-                    waiting
-                        ? 'waiting'
-                        : ended
-                        ? 'ended'
-                        : l.result,
-                    tone: waiting
-                        ? Tone.warn
-                        : ok && !ended
-                        ? Tone.success
-                        : Tone.danger,
-                  )
-                else
-                  Text(
-                    DateFormat.jm().format(l.createdAt),
-                    style: T.secondary(color: GT.ink3).copyWith(fontSize: 12.5),
-                  ),
+                // Every entry carries its label, here and on Other activity alike.
+                // There the time keeps its place under it, since the day heading
+                // above only says which day it was.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    StatusChip(
+                      waiting
+                          ? 'waiting'
+                          : unanswered
+                          ? 'unanswered'
+                          : ended
+                          ? 'ended'
+                          : declined
+                          ? 'declined'
+                          : l.result,
+                      tone: waiting
+                          ? Tone.warn
+                          : unanswered
+                          ? Tone.neutral
+                          : ok && !ended && !declined
+                          ? Tone.success
+                          : Tone.danger,
+                    ),
+                    if (!widget.showResult) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        DateFormat.jm().format(l.createdAt),
+                        style: T
+                            .secondary(color: GT.ink3)
+                            .copyWith(fontSize: 12.5),
+                      ),
+                    ],
+                  ],
+                ),
                 const SizedBox(width: 2),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
@@ -105,6 +143,7 @@ class _LogRowState extends State<LogRow> {
             ),
           ),
         ),
+        ?(ask == null ? null : WaitingActions(ask: ask)),
         AnimatedSize(
           duration: Duration(milliseconds: reduce ? 0 : 220),
           curve: Curves.easeOut,
@@ -155,6 +194,13 @@ class DetailLine extends StatelessWidget {
 }
 
 /// An ended sign-in: recorded as allowed (the ending went through), shown as ended.
+/// Something the person turned down (a site, an agent's permission request):
+/// logged as done, but it reads "declined".
+bool isDeclined(AuditLog l) =>
+    (l.action == 'permission_request_declined' ||
+        l.action == 'site_declined') &&
+    l.result == 'allowed';
+
 bool isEnded(AuditLog l) =>
     l.action == 'sign_in_ended' && l.result == 'allowed';
 
@@ -179,8 +225,10 @@ List<(String, String)> logDetails(
       'Result',
       isEnded(l)
           ? 'Ended'
+          : isDeclined(l)
+          ? 'Declined'
           : isWaiting(l)
-          ? 'Waiting on you'
+          ? (openAsk(l) == null ? 'Unanswered' : 'Waiting on you')
           : l.result == 'allowed'
           ? 'Allowed'
           : 'Denied',

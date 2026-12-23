@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +11,9 @@ import '../nav.dart';
 import '../texture.dart';
 import '../widgets.dart';
 import 'menu_sheet.dart';
+
+/// How far back the page is blurred behind an opened floating lead.
+const _blur = 14.0;
 
 /// The one page template (docs/UX.md, section 4). Every screen is an [AppPage]:
 ///
@@ -23,6 +29,9 @@ class AppPage extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.lead,
+    this.leadFloats = false,
+    this.leadBlur,
+    this.onLeadBlurTap,
     this.actions = const [],
     this.slivers = const [],
     this.bottomBar,
@@ -36,6 +45,20 @@ class AppPage extends StatelessWidget {
 
   /// The one thing that matters most on this page, across the band's lower edge.
   final Widget? lead;
+
+  /// Whether the lead floats over the page instead of standing above it. A card
+  /// that comes and goes, like what needs you, floats: the page under it keeps
+  /// its place and nothing shifts when the card grows. A control that is always
+  /// there, like a segmented switch, does not.
+  final bool leadFloats;
+
+  /// True while a floating lead is opened out. The page behind it is blurred
+  /// back then, so what is in front reads as being in front.
+  final ValueListenable<bool>? leadBlur;
+
+  /// What a tap on the blurred page does. Without one the blur takes the tap
+  /// and nothing happens, rather than letting it through to what it covers.
+  final VoidCallback? onLeadBlurTap;
   final List<Widget> actions;
   final List<Widget> slivers;
   final Widget? bottomBar;
@@ -44,6 +67,22 @@ class AppPage extends StatelessWidget {
 
   static Future<R?> open<R>(BuildContext context, Widget page, {String? id}) =>
       Nav.open<R>(context, page, id: id);
+
+  static Widget _lead(Widget lead) => Stack(
+    children: [
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: 24,
+        child: ColoredBox(color: GT.band),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: GT.margin),
+        child: lead,
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -88,26 +127,67 @@ class AppPage extends StatelessWidget {
           child: Column(
             children: [
               _Header(title: title, subtitle: subtitle, actions: actions),
-              if (lead != null)
-                // The lead straddles the band's lower edge: its top half sits on band colour.
-                Stack(
-                  children: [
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      height: 24,
-                      child: ColoredBox(color: GT.band),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: GT.margin,
-                      ),
-                      child: lead,
-                    ),
-                  ],
-                ),
-              Expanded(child: scroll),
+              // The lead straddles the band's lower edge: its top half sits on
+              // band colour.
+              if (lead != null && !leadFloats) _lead(lead!),
+              Expanded(
+                child: lead != null && leadFloats
+                    // Floating: the page runs on underneath, so the lead can
+                    // grow and go without moving anything.
+                    ? Stack(
+                        children: [
+                          Positioned.fill(child: scroll),
+                          if (leadBlur != null)
+                            Positioned.fill(
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: leadBlur!,
+                                // The blur comes up by its own strength, not by
+                                // fading in: an opacity layer would cut the
+                                // page off from the filter and leave nothing
+                                // behind it to blur.
+                                builder: (_, on, _) =>
+                                    TweenAnimationBuilder<double>(
+                                      tween: Tween<double>(
+                                        begin: 0,
+                                        end: on ? _blur : 0,
+                                      ),
+                                      duration: const Duration(
+                                        milliseconds: 180,
+                                      ),
+                                      curve: Curves.easeOut,
+                                      builder: (_, sigma, _) => sigma < 0.1
+                                          ? const SizedBox.shrink()
+                                          : GestureDetector(
+                                              onTap: onLeadBlurTap,
+                                              behavior: HitTestBehavior.opaque,
+                                              child: ClipRect(
+                                                child: BackdropFilter(
+                                                  filter: ImageFilter.blur(
+                                                    sigmaX: sigma,
+                                                    sigmaY: sigma,
+                                                  ),
+                                                  child: ColoredBox(
+                                                    color: GT.page.withValues(
+                                                      alpha:
+                                                          0.4 * sigma / _blur,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                    ),
+                              ),
+                            ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 0,
+                            child: _lead(lead!),
+                          ),
+                        ],
+                      )
+                    : scroll,
+              ),
               if (bottomBar != null)
                 Container(
                   decoration: BoxDecoration(

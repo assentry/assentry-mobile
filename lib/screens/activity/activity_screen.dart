@@ -23,9 +23,43 @@ class ActivityScreen extends StatefulWidget {
   State<ActivityScreen> createState() => _ActivityScreenState();
 }
 
-class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
+class _ActivityScreenState extends State<ActivityScreen>
+    with ScrollToTop, SingleTickerProviderStateMixin {
   @override
   int get tabIndex => Nav.activity;
+
+  /// Switching between Sign-ins and Other activity used to swap the page's
+  /// contents on the spot, which read as a jump. The new view fades in instead.
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+    value: 1,
+  );
+  late final Animation<double> _fadeIn = CurvedAnimation(
+    parent: _fade,
+    curve: Curves.easeOut,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    Nav.activityTab.addListener(_onView);
+  }
+
+  void _onView() {
+    if (Settings.instance.reduceMotion) {
+      _fade.value = 1;
+      return;
+    }
+    _fade.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    Nav.activityTab.removeListener(_onView);
+    _fade.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +96,14 @@ class _ActivityScreenState extends State<ActivityScreen> with ScrollToTop {
               value: view,
               onChanged: (v) => Nav.activityTab.value = v,
             ),
-            slivers: view == 0 ? _signIns(context) : _other(),
+            slivers: [
+              SliverFadeTransition(
+                opacity: _fadeIn,
+                sliver: SliverMainAxisGroup(
+                  slivers: view == 0 ? _signIns(context) : _other(),
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -242,7 +283,9 @@ class _WaitingSiteState extends State<WaitingSite> {
               Expanded(
                 child: Button(
                   'Decline',
-                  kind: ButtonKind.secondary,
+                  // Refusing reads red, answering in the app's own colour, as
+                  // on every other ask.
+                  kind: ButtonKind.danger,
                   expand: true,
                   onTap: _busy ? null : () => _decide('decline'),
                 ),
@@ -251,7 +294,7 @@ class _WaitingSiteState extends State<WaitingSite> {
               Expanded(
                 child: Button(
                   'Allow',
-                  kind: ButtonKind.success,
+                  kind: ButtonKind.primary,
                   expand: true,
                   busy: _busy,
                   onTap: () => _decide('allow'),
@@ -448,13 +491,21 @@ class _SiteRowState extends State<_SiteRow> {
                                     Text(
                                       [
                                         si.agent.name,
+                                        // The label at the end of the line says
+                                        // it ended, so the line only says when.
                                         if (si.endedAt != null)
-                                          'ended ${ago(si.endedAt!)}',
+                                          ago(si.endedAt!),
                                       ].join(' · '),
                                       style: T.secondary(),
                                     ),
                                   ],
                                 ),
+                              ),
+                              // Each sign-in says where it stands, as the
+                              // entries on Other activity do.
+                              StatusChip(
+                                si.active ? 'signed in' : 'ended',
+                                tone: si.active ? Tone.success : Tone.danger,
                               ),
                               if (si.active)
                                 TextButton(
