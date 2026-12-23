@@ -928,10 +928,9 @@ void main() {
   });
 
   testWidgets(
-    'the Connect an agent sheet fits its content, keeps its height across AIs, and copies with an icon',
+    'the Connect an agent sheet: tapping an AI opens its steps under it, one at a time, nothing at the bottom',
     (t) async {
       GT.current = Palette.navy;
-      // Claude free, so the sheet starts on Claude.
       final saved = Store.instance.agents;
       Store.instance.agents = [];
       await t.pumpWidget(
@@ -950,25 +949,27 @@ void main() {
       );
       await t.tap(find.text('open'));
       await t.pumpAndSettle();
-      final sheet = find.text('Connect an agent');
-      final top = t.getTopLeft(sheet).dy;
-      // It fits what's in it: well short of most of the screen.
-      expect(top, greaterThan(600 * 0.25));
-      // Only what's tappable on screen counts (the other AIs' parts are laid out
-      // hidden, to keep the height).
       Finder shown(String tooltip) => find.byTooltip(tooltip).hitTestable();
+      // All closed at first: just the list of AIs.
+      expect(shown('Copy address'), findsNothing);
+      expect(find.text('Connect with Claude'), findsNothing);
+
       for (final ai in ['ChatGPT', 'Grok', 'Another AI', 'Claude']) {
         await t.tap(find.text(ai));
-        await t.pump(const Duration(milliseconds: 300));
-        expect(t.getTopLeft(sheet).dy, top, reason: 'after choosing $ai');
-        // No Copy or Open buttons: a copy icon at the end of the address, then a
-        // forward arrow for the AIs with a page to open.
-        expect(find.widgetWithText(Button, 'Copy'), findsNothing);
-        expect(find.widgetWithText(Button, 'Open $ai'), findsNothing);
+        await t.pumpAndSettle();
         if (ai == 'Claude') {
+          expect(find.text('Connect with Claude'), findsOneWidget);
           expect(shown('Copy address'), findsNothing);
+          // It opens right under Claude, above the next AI.
+          final button = t.getCenter(find.text('Connect with Claude')).dy;
+          expect(button, greaterThan(t.getCenter(find.text('Claude')).dy));
+          expect(button, lessThan(t.getCenter(find.text('ChatGPT')).dy));
         } else {
+          // One open at a time.
           expect(shown('Copy address'), findsOneWidget, reason: ai);
+          expect(find.text('Connect with Claude'), findsNothing);
+          final copy = t.getCenter(shown('Copy address')).dy;
+          expect(copy, greaterThan(t.getCenter(find.text(ai)).dy));
           final arrow = shown('Open $ai');
           expect(arrow, ai == 'Another AI' ? findsNothing : findsOneWidget);
           if (ai != 'Another AI') {
@@ -979,6 +980,10 @@ void main() {
           }
         }
       }
+      // Tapping the open one closes it.
+      await t.tap(find.text('Claude'));
+      await t.pumpAndSettle();
+      expect(find.text('Connect with Claude'), findsNothing);
       expect(t.takeException(), isNull);
       Store.instance.agents = saved;
     },

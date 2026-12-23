@@ -845,19 +845,10 @@ class _ConnectState extends State<_Connect> {
       listenable: Store.instance,
       builder: (context, _) {
         final connected = _connected;
-        final provider =
-            _chosen ??
-            _providers.firstWhere(
-              (p) => !connected.contains(p),
-              orElse: () => 'other',
-            );
-        // The bottom part for one AI: a line saying what happens, then how to connect.
+        // What opens under one AI: a line saying what happens, then how to connect.
         Widget actions(String p) {
           final label = _providerLabels[p]!;
-          final taken = connected.contains(p);
-          final explain = taken
-              ? '$label is already connected. Each AI can be connected once; to connect it again, revoke it first.'
-              : p == 'claude'
+          final explain = p == 'claude'
               ? 'It opens Claude with everything filled in. Just review and confirm.'
               : 'Copy the address, then paste it into $label as a new connector.';
           return Column(
@@ -866,14 +857,7 @@ class _ConnectState extends State<_Connect> {
             children: [
               Text(explain, style: T.secondary()),
               const SizedBox(height: 12),
-              if (taken)
-                const Button(
-                  'Already connected',
-                  icon: Icons.check_rounded,
-                  expand: true,
-                  onTap: null,
-                )
-              else if (p == 'claude')
+              if (p == 'claude')
                 Button(
                   'Connect with Claude',
                   icon: Icons.open_in_new_rounded,
@@ -975,35 +959,22 @@ class _ConnectState extends State<_Connect> {
                 const SizedBox(height: 16),
                 Text('Connect an agent', style: T.title()),
                 const SizedBox(height: 16),
+                // Each AI opens under its own name when tapped (one at a time);
+                // an AI already connected can't be opened.
                 for (final p in _providers) ...[
                   _ProviderRow(
                     platform: p,
                     label: _providerLabels[p]!,
-                    selected: p == provider,
+                    open: p == _chosen,
                     disabled: connected.contains(p),
                     onTap: () => setState(() {
-                      _chosen = p;
+                      _chosen = _chosen == p ? null : p;
                       _copied = false;
                     }),
+                    child: actions(p),
                   ),
                   const SizedBox(height: 8),
                 ],
-                const SizedBox(height: 12),
-                // Every AI's actions are laid out, only the chosen one shown: the
-                // sheet takes the tallest one's height, so choosing another AI
-                // never makes it jump.
-                Stack(
-                  children: [
-                    for (final p in _providers)
-                      Visibility(
-                        visible: p == provider,
-                        maintainSize: true,
-                        maintainAnimation: true,
-                        maintainState: true,
-                        child: actions(p),
-                      ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -1013,57 +984,95 @@ class _ConnectState extends State<_Connect> {
   }
 }
 
+/// One AI in the Connect sheet: its name, and under it (when open) how to connect it.
 class _ProviderRow extends StatelessWidget {
   const _ProviderRow({
     required this.platform,
     required this.label,
-    required this.selected,
+    required this.open,
     required this.disabled,
     required this.onTap,
+    required this.child,
   });
   final String platform;
   final String label;
-  final bool selected;
+  final bool open;
   final bool disabled;
   final VoidCallback onTap;
+  final Widget child;
   @override
-  Widget build(BuildContext context) => Opacity(
-    opacity: disabled ? 0.45 : 1,
-    child: Pressable(
-      semantics: disabled ? '$label, already connected' : label,
-      onTap: disabled
-          ? null
-          : () {
-              Haptics.select();
-              onTap();
-            },
-      child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final speed = reduce ? Duration.zero : const Duration(milliseconds: 220);
+    return Opacity(
+      opacity: disabled ? 0.45 : 1,
+      child: AnimatedContainer(
+        duration: speed,
         decoration: BoxDecoration(
           color: GT.dark ? const Color(0x0DFFFFFF) : GT.card,
           borderRadius: BorderRadius.circular(GT.control),
           border: Border.all(
-            color: selected ? GT.brand : GT.cardBorder,
-            width: selected ? 2 : 1,
+            color: open ? GT.brand : GT.cardBorder,
+            width: open ? 2 : 1,
           ),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AgentTile(platform: platform, size: 34),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                disabled ? '$label (Already connected)' : label,
-                style: T.rowTitle(),
+            Pressable(
+              semantics: disabled
+                  ? '$label, already connected'
+                  : (open ? '$label, open' : label),
+              onTap: disabled
+                  ? null
+                  : () {
+                      Haptics.select();
+                      onTap();
+                    },
+              child: SizedBox(
+                height: 56,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      AgentTile(platform: platform, size: 34),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          disabled ? '$label (Already connected)' : label,
+                          style: T.rowTitle(),
+                        ),
+                      ),
+                      if (!disabled)
+                        AnimatedRotation(
+                          turns: open ? 0.5 : 0,
+                          duration: speed,
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: open ? GT.brand : GT.ink3,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            if (selected) Icon(Icons.check_circle_rounded, color: GT.brand),
+            AnimatedSize(
+              duration: speed,
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: open
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: child,
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Revoke, used on the list and the agent's page.
