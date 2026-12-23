@@ -30,7 +30,13 @@ class _LogRowState extends State<LogRow> {
     final ok = l.result == 'allowed';
     // An ended sign-in went through, but it's an ending: red, labelled "ended".
     final ended = isEnded(l);
-    final tint = ok && !ended ? GT.success : GT.danger;
+    // An agent's attempt waiting on the person: amber, "waiting".
+    final waiting = isWaiting(l);
+    final tint = waiting
+        ? GT.warn
+        : ok && !ended
+        ? GT.success
+        : GT.danger;
     final reduce = Settings.instance.reduceMotion;
     final summary = widget.showResult
         // The label says allowed or denied; the line says when, and where.
@@ -43,7 +49,7 @@ class _LogRowState extends State<LogRow> {
     return Column(
       children: [
         Pressable(
-          semantics: '${activityLabel(l.action)}, $summary',
+          semantics: '${logTitle(l)}, $summary',
           onTap: () => setState(() => _open = !_open),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
@@ -57,14 +63,14 @@ class _LogRowState extends State<LogRow> {
                     color: tint.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(activityIcon(l.action), size: 18, color: tint),
+                  child: Icon(logIcon(l), size: 18, color: tint),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(activityLabel(l.action), style: T.rowTitle()),
+                      Text(logTitle(l), style: T.rowTitle()),
                       const SizedBox(height: 2),
                       Text(summary, style: T.secondary()),
                     ],
@@ -73,8 +79,16 @@ class _LogRowState extends State<LogRow> {
                 const SizedBox(width: 8),
                 if (widget.showResult)
                   StatusChip(
-                    ended ? 'ended' : l.result,
-                    tone: ok && !ended ? Tone.success : Tone.danger,
+                    waiting
+                        ? 'waiting'
+                        : ended
+                        ? 'ended'
+                        : l.result,
+                    tone: waiting
+                        ? Tone.warn
+                        : ok && !ended
+                        ? Tone.success
+                        : Tone.danger,
                   )
                 else
                   Text(
@@ -165,6 +179,8 @@ List<(String, String)> logDetails(
       'Result',
       isEnded(l)
           ? 'Ended'
+          : isWaiting(l)
+          ? 'Waiting on you'
           : l.result == 'allowed'
           ? 'Allowed'
           : 'Denied',
@@ -183,7 +199,12 @@ List<(String, String)> logDetails(
         ].join(' · '),
       )
     else if (m['site'] is String)
-      ('Site', m['site'] as String),
+      ('Site', m['site'] as String)
+    else if (m['siteDomain'] is String)
+      ('Site', m['siteDomain'] as String),
+    // A code from another site: where the agent said it was.
+    if (reason == 'domain_mismatch' && m['siteDomain'] is String)
+      ('Agent was on', m['siteDomain'] as String),
     if (asked.isNotEmpty) ('Asked for', asked.join(', ')),
     if (shared.isNotEmpty) ('Shared', shared.join(', ')),
     if (missing.isNotEmpty) ('Missing', missing.join(', ')),

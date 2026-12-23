@@ -288,6 +288,10 @@ Same sections and words as the website's profile:
 - Loads more as you scroll.
 - Empty state: "No activity recorded yet."
 
+### Agents' attempts (in Activity, Overview and a permission's history)
+
+- Every time an agent tries something for you that doesn't go straight through, it's listed. Waiting on you (amber, hourglass, "waiting"): "Tried to sign in, needs your permission", "Tried to sign in, needs you to allow the site", and the same for "Asked for a sign-in pass". Refused (red, "denied"): "Sign-in refused: unknown code", "code expired", "code already used", "code from another site" (opened, it also says which site the agent was on), "didn't say which permission", "no such permission", and "Sign-in pass refused: site not on Assentry". Opened, the result reads "Waiting on you" for the amber ones.
+
 ### Notifications (from the menu)
 
 - **Header:** "Notifications", subtitle "What Assentry sent you, and what you did". Pull to refresh. At the end of the header, a round Clear all icon (only when there is something to clear), which asks "Clear all notifications?" first.

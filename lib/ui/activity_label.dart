@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/models.dart';
+
 /// Plain words and an icon for each kind of logged action; unknown ones read as words.
 const _labels = {
   'grant_created': ('Permission granted', Icons.verified_user_outlined),
@@ -27,6 +29,7 @@ const _labels = {
   'agent_replaced': ('Agent reconnected', Icons.sync_rounded),
   'agent_revoked': ('Agent revoked', Icons.block_rounded),
   'agent_reactivated': ('Agent reactivated', Icons.restart_alt_rounded),
+  'agent_attempt': ('Attempt refused', Icons.gpp_bad_outlined),
 };
 
 String activityLabel(String action) {
@@ -38,3 +41,49 @@ String activityLabel(String action) {
 
 IconData activityIcon(String action) =>
     _labels[action]?.$2 ?? Icons.bolt_rounded;
+
+/// An agent's attempt that is waiting on the person (their permission, or a site
+/// to allow): shown in amber, neither allowed nor refused yet.
+bool isWaiting(AuditLog l) =>
+    (l.action == 'agent_attempt' || l.action == 'sign_in_approved') &&
+    (l.reason ?? '').startsWith('awaiting_');
+
+/// What an entry says, in plain words. An agent's attempts say what it tried and
+/// why it was refused or what it's waiting for.
+String logTitle(AuditLog l) {
+  final reason = l.reason ?? '';
+  if (l.action == 'sign_in_approved') {
+    return switch (reason) {
+      'awaiting_permission' => 'Tried to sign in, needs your permission',
+      'awaiting_person' => 'Tried to sign in, needs you to allow the site',
+      _ => activityLabel(l.action),
+    };
+  }
+  if (l.action != 'agent_attempt') return activityLabel(l.action);
+  final pass = l.metadata['via'] == 'pass';
+  return switch (reason) {
+    'awaiting_permission' =>
+      pass
+          ? 'Asked for a sign-in pass, needs your permission'
+          : 'Tried to sign in, needs your permission',
+    'awaiting_site' || 'awaiting_person' =>
+      pass
+          ? 'Asked for a sign-in pass, needs you to allow the site'
+          : 'Tried to sign in, needs you to allow the site',
+    'code_not_found' => 'Sign-in refused: unknown code',
+    'code_expired' => 'Sign-in refused: code expired',
+    'code_already_used' => 'Sign-in refused: code already used',
+    'domain_mismatch' => 'Sign-in refused: code from another site',
+    'choose_grant' => "Sign-in refused: didn't say which permission",
+    'unknown_site' => 'Sign-in pass refused: site not on Assentry',
+    'grant_not_found' || 'grant_revoked' || 'grant_expired' =>
+      pass
+          ? 'Sign-in pass refused: no such permission'
+          : 'Sign-in refused: no such permission',
+    _ => pass ? 'Sign-in pass refused' : 'Sign-in refused',
+  };
+}
+
+/// The icon for an entry: an hourglass while an attempt waits on the person.
+IconData logIcon(AuditLog l) =>
+    isWaiting(l) ? Icons.hourglass_top_rounded : activityIcon(l.action);

@@ -608,7 +608,7 @@ class _PermissionRowState extends State<PermissionRow> {
           ),
         for (final l in logs)
           _HistoryLine(
-            icon: activityIcon(l.action),
+            icon: logIcon(l),
             title: historyTitle(l),
             detail: historyDetail(l),
             denied: l.result != 'allowed',
@@ -695,7 +695,7 @@ class _EditPermission extends StatelessWidget {
 String historyTitle(AuditLog l) =>
     l.action == 'grant_updated' && l.metadata['renewed'] == true
     ? 'Permission renewed'
-    : activityLabel(l.action);
+    : logTitle(l);
 
 /// When, plus what changed (for updates) or where (for sign-ins and checks).
 String historyDetail(AuditLog l) {
