@@ -309,9 +309,10 @@ Same sections and words as the website's profile:
 ### In the phone's status area (what's waiting)
 
 While something is waiting (the same items as the Overview's waiting card), it stays in view at the top of the phone, even in other apps:
-- **iPhone:** a Live Activity. In the Dynamic Island: an amber hourglass on the left and the count on the right; held open, the Assentry mark, the count, each line ("1 site is waiting for you", "1 detail needs your attention") and "Tap to open Assentry". On the lock screen: the same on the band navy. Phones without a Dynamic Island show it on the lock screen and in the banner area.
+- **iPhone:** a Live Activity. In the Dynamic Island: an amber hourglass on the left and the count on the right; held open, the Assentry mark, the count, each line ("1 agent needs your permission" first, then "1 site is waiting for you", "1 detail needs your attention") and "Tap to open Assentry". On the lock screen: the same on the band navy. Phones without a Dynamic Island show it on the lock screen and in the banner area.
 - **Android:** a quiet pinned notification with the same lines. Android 16 shows it as a Live Update: a chip in the status bar reading "1 waiting".
-- A tap opens Activity (sites waiting) or Profile (details needing attention).
+- A tap opens the home page when an agent is waiting for a permission (its Needs you row answers it), else Activity (sites waiting) or Profile (details needing attention).
+- On iPhone the app starts it while it's open (the phone doesn't allow starting one from the background without a push for it), and it's only shown if Live Activities are allowed for Assentry in the phone's settings.
 - It follows the app's own data: it updates when the app refreshes and ends at once when nothing is waiting or the person signs out. It never alerts by itself; notifications and rings do that.
 
 ### Request screen (when the system reaches you)

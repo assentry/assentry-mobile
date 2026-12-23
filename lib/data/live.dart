@@ -8,6 +8,8 @@ import 'store.dart';
 /// The wording for what's waiting, shared by the Overview card and the phone's status area.
 String sitesWaitingLine(int n) =>
     n == 1 ? '1 site is waiting for you' : '$n sites are waiting for you';
+String permissionsWaitingLine(int n) =>
+    n == 1 ? '1 agent needs your permission' : '$n agents need your permission';
 String detailsWaitingLine(int n) =>
     n == 1 ? '1 detail needs your attention' : '$n details need your attention';
 
@@ -48,7 +50,9 @@ class LiveStatus {
   static void _sync() => show(Store.instance.notices);
 
   static Future<void> show(Notices n) async {
+    final asks = n.permissions.length;
     final lines = [
+      if (asks > 0) permissionsWaitingLine(asks),
       if (n.sites > 0) sitesWaitingLine(n.sites),
       if (n.count > 0) detailsWaitingLine(n.count),
     ];
@@ -60,9 +64,12 @@ class LiveStatus {
         await _channel.invokeMethod('end');
       } else {
         await _channel.invokeMethod('update', {
-          'total': n.sites + n.count,
+          'total': asks + n.sites + n.count,
           'lines': lines,
-          'opens': n.sites > 0 ? 'activity' : 'profile',
+          // Where it's answered: a permission ask on the home page's Needs you.
+          'opens': asks > 0
+              ? 'overview'
+              : (n.sites > 0 ? 'activity' : 'profile'),
         });
       }
     } catch (_) {

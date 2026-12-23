@@ -105,6 +105,8 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
   void _openFromLive(String place) {
     if (place == 'profile') {
       Nav.goTab(Nav.profile);
+    } else if (place == 'overview') {
+      Nav.goTab(Nav.overview);
     } else {
       Nav.activityTab.value = 0;
       Nav.goTab(Nav.activity);
