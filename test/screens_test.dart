@@ -1159,6 +1159,76 @@ void main() {
     Toast.hide();
   });
 
+  testWidgets(
+    'Notifications: swipe right to read, left to clear, and Clear all asks first',
+    (t) async {
+      GT.current = Palette.navy;
+      final now = DateTime.now().toUtc();
+      Net.client = MockClient((req) async {
+        if (req.url.path == '/audit') {
+          return http.Response(
+            jsonEncode({
+              'logs': [
+                {
+                  'id': 'n1',
+                  'action': 'reached_you',
+                  'result': 'allowed',
+                  'createdAt': now.toIso8601String(),
+                  'metadata': {
+                    'step': 'notify',
+                    'about': 'Claude wants to sign in to Demo Shop',
+                  },
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{"error": "not here"}', 500);
+      });
+      addTearDown(() => Net.client = http.Client());
+      ActionLog.instance.clear();
+      await ActionLog.instance.add(
+        'Permission renewed',
+        at: now.subtract(const Duration(minutes: 5)),
+      );
+
+      await t.pumpWidget(app(const NotificationsScreen()));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.byType(UnreadDot), findsNWidgets(2));
+
+      // Right: read. The row stays, its dot goes.
+      await t.drag(
+        find.text('Claude wants to sign in to Demo Shop'),
+        const Offset(500, 0),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Claude wants to sign in to Demo Shop'), findsOneWidget);
+      expect(find.byType(UnreadDot), findsOneWidget);
+
+      // Left: cleared, and it stays cleared.
+      await t.drag(find.text('Permission renewed'), const Offset(-500, 0));
+      await t.pumpAndSettle();
+      expect(find.text('Permission renewed'), findsNothing);
+      await t.pumpWidget(app(const SizedBox()));
+      await t.pumpWidget(app(const NotificationsScreen()));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Permission renewed'), findsNothing);
+      expect(find.text('Claude wants to sign in to Demo Shop'), findsOneWidget);
+
+      // Clear all, at the end of the header, asks first.
+      await t.tap(find.bySemanticsLabel('Clear all'));
+      await t.pumpAndSettle();
+      expect(find.text('Clear all notifications?'), findsOneWidget);
+      await t.tap(find.widgetWithText(TextButton, 'Clear all').last);
+      await t.pumpAndSettle();
+      expect(find.text('Claude wants to sign in to Demo Shop'), findsNothing);
+      expect(find.textContaining('Nothing yet'), findsOneWidget);
+      expect(find.bySemanticsLabel('Clear all'), findsNothing);
+      Toast.hide();
+    },
+  );
+
   testWidgets('the menu opens with a header band at the top', (t) async {
     await small(t);
     GT.current = Palette.dusk;

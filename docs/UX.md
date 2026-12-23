@@ -289,9 +289,10 @@ Same sections and words as the website's profile:
 
 ### Notifications (from the menu)
 
-- **Header:** "Notifications", subtitle "What Assentry sent you, and what you did". Pull to refresh.
+- **Header:** "Notifications", subtitle "What Assentry sent you, and what you did". Pull to refresh. At the end of the header, a round Clear all icon (only when there is something to clear), which asks "Clear all notifications?" first.
 - **List,** newest first, one row each time Assentry reached you: an icon for how (bell for a notification, bell with a mark for an urgent alert, ringing phone for a ring, envelope for an email; urgent and rings in warn colour, the rest brand), what it was about as the title ("Claude needs its permission renewed"), and "How · Agent · when" under it. Tapping one opens the request it was about, or says it's no longer waiting.
 - **What you did,** mixed in by time: every change you make in the app that shows a success toast (a permission set up, a detail saved, a site allowed, a sign-in ended, and so on) is kept as a row with a green tick, the toast's words as the title and "You · when" under it. Kept on this phone, per account, the latest 200. Toasts that change nothing of yours (a theme, Haptics, Reduce motion, "Address copied", hints) and failures aren't kept.
+- **Swiping a row:** left to clear it (red behind, a bin and "Clear"; it goes and stays gone), right to mark it read (brand colour behind, a double tick and "Read"; it slides back). Unread rows end with a small brand dot; read ones lose it and their title turns softer. Opening a notification reads it too. Read and cleared are kept on this phone, per account.
 - **Loading:** the loader. **Empty:** "Nothing yet. What Assentry sends you, and what you change here, shows up here." **Error:** "Couldn't load your notifications. Pull to refresh."
 
 ### Settings (from the menu)

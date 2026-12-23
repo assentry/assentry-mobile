@@ -45,10 +45,86 @@ class ActionLog extends ChangeNotifier {
     ];
   }
 
+  // ---- Read and cleared, for every row on the Notifications page ----
+
+  static const _maxIds = 500;
+  Set<String> _read = {};
+  Set<String> _cleared = {};
+  String? _stateFor;
+
+  void _syncState() {
+    final id = Auth.instance.person?.id;
+    if (id == _stateFor) return;
+    _stateFor = id;
+    _read = (_prefs?.getStringList('notifRead:$id') ?? const []).toSet();
+    _cleared = (_prefs?.getStringList('notifCleared:$id') ?? const []).toSet();
+  }
+
+  bool isRead(String rowId) {
+    _syncState();
+    return _read.contains(rowId);
+  }
+
+  bool isCleared(String rowId) {
+    _syncState();
+    return _cleared.contains(rowId);
+  }
+
+  Future<void> markRead(String rowId) async {
+    _syncState();
+    if (!_read.add(rowId)) return;
+    notifyListeners();
+    await _saveIds('notifRead', _read);
+  }
+
+  /// Takes a row off the page for good; one of the person's own actions is dropped.
+  Future<void> clearRow(String rowId) async {
+    _syncState();
+    _cleared.add(rowId);
+    final before = _items.length;
+    _items = [
+      for (final a in _items)
+        if (a.id != rowId) a,
+    ];
+    notifyListeners();
+    await _saveIds('notifCleared', _cleared);
+    if (_items.length != before && _key != null) {
+      await _prefs?.setStringList(_key!, [for (final a in _items) a.encode()]);
+    }
+  }
+
+  /// Clears every row given (the page's Clear all).
+  Future<void> clearAll(Iterable<String> rowIds) async {
+    _syncState();
+    final ids = rowIds.toSet();
+    _cleared.addAll(ids);
+    _items = [
+      for (final a in _items)
+        if (!ids.contains(a.id)) a,
+    ];
+    notifyListeners();
+    await _saveIds('notifCleared', _cleared);
+    if (_key != null) {
+      await _prefs?.setStringList(_key!, [for (final a in _items) a.encode()]);
+    }
+  }
+
+  Future<void> _saveIds(String name, Set<String> ids) async {
+    final id = Auth.instance.person?.id;
+    if (id == null) return;
+    final list = ids.toList();
+    await (_prefs ??= await SharedPreferences.getInstance()).setStringList(
+      '$name:$id',
+      list.length > _maxIds ? list.sublist(list.length - _maxIds) : list,
+    );
+  }
+
   /// Empties this account's log (tests start from nothing).
   @visibleForTesting
   void clear() {
     _items = const [];
+    _read = {};
+    _cleared = {};
     notifyListeners();
   }
 
@@ -74,6 +150,9 @@ class LoggedAction {
   const LoggedAction(this.message, this.at);
   final String message;
   final DateTime at;
+
+  /// Its id on the Notifications page (for read and cleared).
+  String get id => 'you:${at.microsecondsSinceEpoch}';
 
   String encode() => jsonEncode({'m': message, 't': at.toIso8601String()});
 

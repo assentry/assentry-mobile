@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/haptics.dart';
 import '../../core/theme.dart';
 import '../../data/action_log.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../ui/format.dart';
+import '../../ui/sheets.dart';
 import '../../ui/template/app_page.dart';
+import '../../ui/toast.dart';
 import '../../ui/widgets.dart';
 import '../call/request_screen.dart';
 
@@ -44,15 +47,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       builder: (context, _) {
         final sent = _items;
         // What Assentry sent and what the person did, together, newest first.
-        final rows = <(DateTime, Widget)>[
+        final log = ActionLog.instance;
+        final rows = <(DateTime, String, Widget)>[
           for (final l in sent ?? const <AuditLog>[])
-            (l.createdAt, NotificationRow(log: l)),
-          for (final a in ActionLog.instance.items)
-            (a.at, ActionRow(action: a)),
+            if (!log.isCleared('sent:${l.id}'))
+              (l.createdAt, 'sent:${l.id}', NotificationRow(log: l)),
+          for (final a in log.items)
+            if (!log.isCleared(a.id)) (a.at, a.id, ActionRow(action: a)),
         ]..sort((a, b) => b.$1.compareTo(a.$1));
         return AppPage(
           title: 'Notifications',
           subtitle: 'What Assentry sent you, and what you did',
+          // Clear all, at the end of the header; only with something to clear.
+          actions: [
+            if (rows.isNotEmpty)
+              RoundIcon(
+                icon: Icons.clear_all_rounded,
+                label: 'Clear all',
+                onTap: () async {
+                  final ok = await confirmAction(
+                    context,
+                    title: 'Clear all notifications?',
+                    body:
+                        'They are taken off this page. This cannot be undone.',
+                    action: 'Clear all',
+                  );
+                  if (!ok) return;
+                  await log.clearAll([for (final r in rows) r.$2]);
+                  Toast.show('Notifications cleared', log: false);
+                },
+              ),
+          ],
           onRefresh: _load,
           slivers: [
             if (sent == null && _error == null)
@@ -85,7 +110,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                 )
               else if (rows.isNotEmpty)
-                Box(CardGroup(children: [for (final r in rows) r.$2])),
+                Box(
+                  CardGroup(
+                    children: [
+                      for (final r in rows) _Swipe(rowId: r.$2, child: r.$3),
+                    ],
+                  ),
+                ),
             ],
           ],
         );
@@ -99,11 +130,84 @@ class ActionRow extends StatelessWidget {
   const ActionRow({super.key, required this.action});
   final LoggedAction action;
   @override
-  Widget build(BuildContext context) => RowTile(
-    leading: Icon(Icons.check_circle_outline_rounded, color: GT.success),
-    title: action.message,
-    subtitle: 'You · ${when(action.at)}',
-    chevron: false,
+  Widget build(BuildContext context) {
+    final read = ActionLog.instance.isRead(action.id);
+    return RowTile(
+      leading: Icon(Icons.check_circle_outline_rounded, color: GT.success),
+      title: action.message,
+      titleColor: read ? GT.ink2 : null,
+      subtitle: 'You · ${when(action.at)}',
+      trailing: read ? null : const UnreadDot(),
+      chevron: false,
+      onTap: () => ActionLog.instance.markRead(action.id),
+    );
+  }
+}
+
+/// The small dot on a row not read yet.
+class UnreadDot extends StatelessWidget {
+  const UnreadDot({super.key});
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Unread',
+    child: Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(color: GT.brand, shape: BoxShape.circle),
+    ),
+  );
+}
+
+/// Swipe left to clear a row (it goes), right to mark it read (it stays).
+class _Swipe extends StatelessWidget {
+  const _Swipe({required this.rowId, required this.child});
+  final String rowId;
+  final Widget child;
+
+  Widget _behind(Alignment side, Color color, IconData icon, String word) =>
+      Container(
+        color: color,
+        alignment: side,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white, size: 20),
+            const SizedBox(width: 6),
+            Text(
+              word,
+              style: T.secondary(color: Colors.white, weight: FontWeight.w600),
+            ),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Dismissible(
+    key: ValueKey(rowId),
+    background: _behind(
+      Alignment.centerLeft,
+      GT.brand,
+      Icons.done_all_rounded,
+      'Read',
+    ),
+    secondaryBackground: _behind(
+      Alignment.centerRight,
+      GT.danger,
+      Icons.delete_outline_rounded,
+      'Clear',
+    ),
+    confirmDismiss: (direction) async {
+      Haptics.select();
+      if (direction == DismissDirection.startToEnd) {
+        // Read: marked, and the row slides back into place.
+        await ActionLog.instance.markRead(rowId);
+        return false;
+      }
+      return true;
+    },
+    onDismissed: (_) => ActionLog.instance.clearRow(rowId),
+    child: child,
   );
 }
 
@@ -130,6 +234,8 @@ class NotificationRow extends StatelessWidget {
       if (log.agentName != null) log.agentName!,
       when(log.createdAt),
     ].join(' · ');
+    final rowId = 'sent:${log.id}';
+    final read = ActionLog.instance.isRead(rowId);
     return RowTile(
       leading: Icon(
         icon,
@@ -138,14 +244,21 @@ class NotificationRow extends StatelessWidget {
             : GT.brand,
       ),
       title: about,
+      titleColor: read ? GT.ink2 : null,
       subtitle: detail,
-      onTap: kind == null || itemId == null
-          ? null
-          : () => RequestScreen.show(
-              kind: kind,
-              itemId: itemId,
-              agentName: log.agentName,
-            ),
+      trailing: read ? null : const UnreadDot(),
+      chevron: kind != null && itemId != null,
+      // Opening it reads it.
+      onTap: () {
+        ActionLog.instance.markRead(rowId);
+        if (kind != null && itemId != null) {
+          RequestScreen.show(
+            kind: kind,
+            itemId: itemId,
+            agentName: log.agentName,
+          );
+        }
+      },
     );
   }
 }
