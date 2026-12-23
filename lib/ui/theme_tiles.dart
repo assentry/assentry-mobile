@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'toast.dart';
+
 import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../data/settings.dart';
@@ -41,6 +43,7 @@ class ThemeTiles extends StatelessWidget {
               onTap: () {
                 Haptics.select();
                 Settings.instance.setTheme(id);
+                Toast.show('$name theme');
               },
               child: SizedBox(
                 width: 64,

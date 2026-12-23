@@ -924,6 +924,7 @@ class _ConnectState extends State<_Connect> {
                           );
                           Haptics.select();
                           setState(() => _copied = true);
+                          Toast.show('Address copied');
                         },
                       ),
                       // Then straight to where it's pasted, for the AIs that have one.

@@ -306,6 +306,9 @@ class _GrantFormState extends State<_GrantForm> {
         );
         return;
       }
+      Toast.show(
+        widget.existing == null ? 'Permission set up' : 'Permission updated',
+      );
     } on ApiError catch (e) {
       _error = e.message;
     } finally {

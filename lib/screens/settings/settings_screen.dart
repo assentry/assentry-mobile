@@ -73,6 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     try {
       final r = await Api.instance.setReach(changes);
       if (mounted) setState(() => _reach = r);
+      Toast.show('Saved');
     } on ApiError catch (e) {
       Toast.show(e.message, error: true);
     }
@@ -98,13 +99,19 @@ class _SettingsScreenState extends State<SettingsScreen>
                   title: 'Haptics',
                   subtitle: 'A light tap when you press things',
                   value: Settings.instance.haptics,
-                  onChanged: Settings.instance.setHaptics,
+                  onChanged: (v) {
+                    Settings.instance.setHaptics(v);
+                    Toast.show(v ? 'Haptics on' : 'Haptics off');
+                  },
                 ),
                 SwitchRow(
                   title: 'Reduce motion',
                   subtitle: 'Fewer animations',
                   value: Settings.instance.reduceMotion,
-                  onChanged: Settings.instance.setReduceMotion,
+                  onChanged: (v) {
+                    Settings.instance.setReduceMotion(v);
+                    Toast.show(v ? 'Reduce motion on' : 'Reduce motion off');
+                  },
                 ),
               ],
             ),
@@ -130,7 +137,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                       body: 'This phone stops showing your account and stops being reached when an agent needs you.',
                       action: 'Sign out',
                     );
-                    if (ok) await Auth.instance.signOut();
+                    if (ok) {
+                      await Auth.instance.signOut();
+                      Toast.show('Signed out');
+                    }
                   },
                 ),
                 RowTile(

@@ -8,6 +8,7 @@ import '../../ui/brand.dart';
 import '../../ui/menu_link.dart';
 import '../../ui/texture.dart';
 import '../../ui/widgets.dart';
+import '../../ui/toast.dart';
 
 /// Before signing in: the band colour full screen with the website's grid, and the logo.
 class _AuthFrame extends StatelessWidget {
@@ -146,6 +147,7 @@ class _AuthScreenState extends State<AuthScreen> {
           password: password,
         );
       }
+      Toast.show(_mode == AuthMode.login ? 'Signed in' : 'Account created');
       // The app switches to the signed-in screens by itself.
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on ApiError catch (e) {

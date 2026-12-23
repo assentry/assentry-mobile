@@ -14,6 +14,7 @@ import '../nav.dart';
 import '../sheets.dart';
 import '../texture.dart';
 import '../theme_tiles.dart';
+import '../toast.dart';
 import '../change_photo.dart';
 import '../delete_account.dart';
 import '../widgets.dart';
@@ -279,6 +280,7 @@ class _Menu extends StatelessWidget {
                                   if (!ok) return;
                                   if (context.mounted) close();
                                   await Auth.instance.signOut();
+                                  Toast.show('Signed out');
                                 },
                               ),
                               RowTile(

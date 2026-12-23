@@ -209,6 +209,11 @@ class _ProfileScreenState extends State<ProfileScreen> with ScrollToTop {
                 try {
                   await Api.instance.put('/me/settings', {'agentAutoFill': v});
                   await Store.instance.refreshProfile();
+                  Toast.show(
+                    v
+                        ? 'Your agent fills in missing details'
+                        : "Your agent's answers wait for you",
+                  );
                 } on ApiError catch (e) {
                   Toast.show(e.message, error: true);
                 }
@@ -345,6 +350,7 @@ class _DetailRowState extends State<_DetailRow> {
       await op();
       await Store.instance.refreshProfile();
       Haptics.select();
+      Toast.show('${_f.label} saved');
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = e.message);
       Toast.show(e.message, error: true);
@@ -444,6 +450,7 @@ class _DetailRowState extends State<_DetailRow> {
       );
       await Store.instance.refreshProfile();
       Haptics.select();
+      Toast.show(on ? '${_f.label} approved' : '${_f.label} not approved');
     } on ApiError catch (e) {
       Toast.show(e.message, error: true);
     } finally {
@@ -664,11 +671,12 @@ class _RequestRow extends StatefulWidget {
 class _RequestRowState extends State<_RequestRow> {
   bool _busy = false;
 
-  Future<void> _act(String path, [Object? body]) async {
+  Future<void> _act(String path, String done, [Object? body]) async {
     setState(() => _busy = true);
     try {
       await Api.instance.post(path, body);
       await Store.instance.refreshProfile();
+      Toast.show(done);
     } on ApiError catch (e) {
       Toast.show(e.message, error: true);
     } finally {
@@ -718,6 +726,7 @@ class _RequestRowState extends State<_RequestRow> {
                   busy: _busy,
                   onTap: () => _act(
                     '/me/profile/values/${Api.enc(r.key)}/approval',
+                    '${r.label} approved',
                     {'approved': true},
                   ),
                 ),
@@ -726,7 +735,10 @@ class _RequestRowState extends State<_RequestRow> {
                   'Share with ${r.site.name}',
                   small: true,
                   busy: _busy,
-                  onTap: () => _act('/me/requests/${r.id}/share'),
+                  onTap: () => _act(
+                    '/me/requests/${r.id}/share',
+                    'Shared with ${r.site.name}',
+                  ),
                 ),
               if (r.action == 'fill')
                 Button(
@@ -740,7 +752,7 @@ class _RequestRowState extends State<_RequestRow> {
                 kind: ButtonKind.ghost,
                 onTap: _busy
                     ? null
-                    : () => _act('/me/requests/${r.id}/dismiss'),
+                    : () => _act('/me/requests/${r.id}/dismiss', 'Dismissed'),
               ),
             ],
           ),

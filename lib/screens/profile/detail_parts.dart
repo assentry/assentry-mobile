@@ -221,7 +221,11 @@ class EmailVerifierState extends State<EmailVerifier> {
     }
   }
 
-  Future<void> _run(Future<void> Function() fn, [String? done]) async {
+  Future<void> _run(
+    Future<void> Function() fn,
+    String toast, [
+    String? done,
+  ]) async {
     setState(() {
       _busy = true;
       _message = null;
@@ -232,6 +236,7 @@ class EmailVerifierState extends State<EmailVerifier> {
         _ok = true;
         _message = done;
       }
+      Toast.show(toast);
     } on ApiError catch (e) {
       _ok = false;
       _message = _verifyErrors[e.message] ?? 'Something went wrong. Try again.';
@@ -271,10 +276,14 @@ class EmailVerifierState extends State<EmailVerifier> {
             kind: _sent ? ButtonKind.secondary : ButtonKind.primary,
             onTap: _busy
                 ? null
-                : () => _run(() async {
-                    await Api.instance.post('/me/email-verification/start');
-                    setState(() => _sent = true);
-                  }, 'We sent a 6-digit code to ${widget.status.email}.'),
+                : () => _run(
+                    () async {
+                      await Api.instance.post('/me/email-verification/start');
+                      setState(() => _sent = true);
+                    },
+                    'Code sent',
+                    'We sent a 6-digit code to ${widget.status.email}.',
+                  ),
           ),
           if (_sent) ...[
             const SizedBox(height: 12),
@@ -305,7 +314,7 @@ class EmailVerifierState extends State<EmailVerifier> {
                             {'code': _code.text},
                           );
                           await Store.instance.refreshProfile();
-                        }),
+                        }, 'Email verified'),
                 ),
               ],
             ),
