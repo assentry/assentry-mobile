@@ -15,6 +15,19 @@ class ApiError implements Exception {
   ApiError(this.message, this.status);
   final String message;
   final int status;
+
+  /// What the service says when an answer arrives after the person's ten
+  /// minutes were up. The ask is dead by then: the sign-in it was held for has
+  /// stopped working, so answering would do nothing for the agent.
+  static const expired = 'request expired';
+
+  /// The message to put in front of a person. Most come through as the service
+  /// wrote them; an ask that ran out is rewritten, because "request expired" on
+  /// its own reads like a chance lost rather than one that comes round again.
+  String get forPeople => message == expired
+      ? 'Request expired. Your agent will ask again.'
+      : message;
+
   @override
   String toString() => message;
 }
