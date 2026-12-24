@@ -39,6 +39,13 @@ class Push extends ChangeNotifier {
   /// Notifications reach this phone: the phone allows them and the person hasn't switched them off.
   bool get on => allowed && Settings.instance.notifications;
 
+  /// Nothing can reach this phone: the person wants to be notified but the phone
+  /// is not allowed to, so a notification or a ring only shows while the app is
+  /// open. That is no use when an agent is waiting on a closed app, so Overview
+  /// says so rather than leaving it in Settings to be found.
+  bool get blocked =>
+      Platform.isIOS && Settings.instance.notifications && !allowed;
+
   /// The Notifications switch. On asks the phone (or opens its settings if it said no before);
   /// off tells the service to stop sending notifications here.
   Future<void> setOn(bool value) async {
@@ -68,6 +75,15 @@ class Push extends ChangeNotifier {
       if (first != null) _ringFromAndroid(first);
     }
     await refreshStatus();
+    // The phone is asked on the first sign-in. Being reached is what the app is
+    // for, and a switch in Settings is no use to someone who never goes looking
+    // for it. An iPhone asks once in the life of an install; after that only its
+    // own settings can change the answer, which is what [blocked] is for.
+    if (Platform.isIOS &&
+        status == 'notDetermined' &&
+        Settings.instance.notifications) {
+      await requestPermission();
+    }
     if (allowed) {
       await _channel.invokeMethod('register').catchError((_) => null);
     }

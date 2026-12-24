@@ -71,6 +71,17 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
   @override
   void didChangePlatformBrightness() => _applyTheme();
 
+  // Coming back from the phone's own settings, where the notification
+  // permission may have been turned on or off: take it again and tell the
+  // service where this phone is. Both the card on Overview and the switch in
+  // Settings lead out to those settings, so this is checked for the whole app
+  // rather than on the one screen.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !Auth.instance.signedIn) return;
+    Push.instance.refreshStatus().then((_) => Push.instance.register());
+  }
+
   void _applyTheme({bool force = false}) {
     final brightness =
         WidgetsBinding.instance.platformDispatcher.platformBrightness;
