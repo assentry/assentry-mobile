@@ -135,7 +135,7 @@ class _RequestScreenState extends State<RequestScreen> {
       if (mounted) _close();
       Toast.show(done);
     } on ApiError catch (e) {
-      Toast.show(e.message, error: true);
+      Toast.show(e.forPeople, error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -470,7 +470,7 @@ class _RequestScreenState extends State<RequestScreen> {
       if (!saved || !mounted) return;
       await _do(() async {}, '$label saved and approved');
     } on ApiError catch (e) {
-      Toast.show(e.message, error: true);
+      Toast.show(e.forPeople, error: true);
     }
   }
 

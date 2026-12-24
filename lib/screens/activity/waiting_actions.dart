@@ -48,7 +48,7 @@ class _WaitingActionsState extends State<WaitingActions> {
       await fn();
       Toast.show(done);
     } on ApiError catch (e) {
-      Toast.show(e.message, error: true);
+      Toast.show(e.forPeople, error: true);
     } finally {
       await Future.wait([
         Store.instance.refreshDashboard(),
