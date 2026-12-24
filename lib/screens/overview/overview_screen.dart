@@ -7,6 +7,7 @@ import '../../data/settings.dart';
 import '../../ui/activity_label.dart';
 import '../../ui/format.dart';
 import '../../data/live.dart';
+import '../../data/push.dart';
 import '../../data/auth.dart';
 import '../../data/store.dart';
 import '../../ui/log_row.dart';
@@ -38,7 +39,12 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Store.instance, Auth.instance]),
+      listenable: Listenable.merge([
+        Store.instance,
+        Auth.instance,
+        Push.instance,
+        Settings.instance,
+      ]),
       builder: (context, _) {
         final s = Store.instance;
         final asks = needsYouNotices();
@@ -137,6 +143,10 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
                 ),
               ),
             ),
+            // Nothing reaches this phone. It goes here, under the numbers,
+            // because the only reason it was seen at all is that the app is
+            // open, which is the very thing that will not be true next time.
+            if (Push.instance.blocked) const Box(_TurnOnNotifications()),
             if (loading)
               const Box(Skeleton(rows: 4))
             else
@@ -167,6 +177,52 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
           ],
         );
       },
+    );
+  }
+}
+
+/// The phone is not allowed to notify, so an agent waiting on a closed app
+/// reaches nobody. Tapping asks, or opens the phone's settings if it was asked
+/// once already and told no.
+class _TurnOnNotifications extends StatelessWidget {
+  const _TurnOnNotifications();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Push.instance;
+    final denied = p.status == 'denied';
+    return CardGroup(
+      border: GT.warn,
+      children: [
+        RowTile(
+          leading: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: GT.warnBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              Icons.notifications_off_outlined,
+              size: 18,
+              color: GT.warn,
+            ),
+          ),
+          title: 'Turn on notifications',
+          subtitle: denied
+              ? 'Blocked in your phone settings. Until they are on, nothing reaches you while the app is closed.'
+              : 'Until they are on, nothing reaches you while the app is closed.',
+          chevron: true,
+          onTap: () {
+            Haptics.select();
+            if (denied) {
+              p.openSettings();
+            } else {
+              p.requestPermission();
+            }
+          },
+        ),
+      ],
     );
   }
 }
