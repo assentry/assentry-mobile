@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_timezone/flutter_timezone.dart';
 
 import '../screens/call/request_screen.dart';
+import '../ui/nav.dart';
 import 'api.dart';
 import 'auth.dart';
 import 'models.dart';
@@ -223,6 +224,15 @@ class Push extends ChangeNotifier {
     final kind = a['kind'] as String?;
     final itemId = a['itemId'] as String?;
     if (kind == null || itemId == null || !Auth.instance.signedIn) return;
+    // Being told what agents did is news, not a question: there is nothing to
+    // answer, so it opens the history rather than a request screen.
+    if (kind == 'activity') {
+      Future.delayed(const Duration(milliseconds: 400), () {
+        Nav.activityTab.value = 0;
+        Nav.goTab(Nav.activity);
+      });
+      return;
+    }
     // A ring the person tapped: it rang already, so it's answered and the screen stays quiet.
     final ringId = a['type'] == 'ring' ? a['id'] as String? : null;
     // Let the first frame settle when the tap launched the app.
