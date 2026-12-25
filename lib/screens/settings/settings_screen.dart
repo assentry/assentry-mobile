@@ -69,6 +69,12 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
+  static String _activityWords(String v) => switch (v) {
+    'all' => 'Everything',
+    'off' => 'Nothing',
+    _ => 'What matters',
+  };
+
   Future<void> _setReach(Map<String, dynamic> changes) async {
     try {
       final r = await Api.instance.setReach(changes);
@@ -388,6 +394,45 @@ class _SettingsScreenState extends State<SettingsScreen>
                 },
               ),
             ],
+          ],
+        ),
+      ),
+      Box(
+        CardGroup(
+          title: 'What your agents do',
+          note: 'Being told what happened, when nothing is waiting on you. This never rings.',
+          children: [
+            RowTile(
+              title: 'Tell me',
+              subtitle: _activityWords(r.activity),
+              onTap: () async {
+                final v = await pickOne<String>(
+                  context,
+                  title: 'Tell me',
+                  selected: r.activity,
+                  options: const [
+                    PickOption(
+                      'important',
+                      'What matters',
+                      subtitle: 'Sign-ins, and permission given or taken away',
+                    ),
+                    PickOption(
+                      'all',
+                      'Everything',
+                      subtitle: 'Including the routine checks agents make',
+                    ),
+                    PickOption(
+                      'off',
+                      'Nothing',
+                      subtitle: 'Only what needs you',
+                    ),
+                  ],
+                );
+                if (v != null && v != r.activity) {
+                  await _setReach({'activity': v});
+                }
+              },
+            ),
           ],
         ),
       ),

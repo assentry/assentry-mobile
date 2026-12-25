@@ -585,6 +585,7 @@ class ReachSettings {
     required this.emailAfter,
     this.quietStart,
     this.quietEnd,
+    this.activity = 'important',
     required this.agents,
   });
   final int notifyAfter;
@@ -597,6 +598,10 @@ class ReachSettings {
   final int emailAfter;
   final String? quietStart;
   final String? quietEnd;
+
+  /// Being told what agents did, as it happens, whether or not anything is
+  /// waiting: 'off', 'important' or 'all'.
+  final String activity;
   final List<ReachAgent> agents;
 
   factory ReachSettings.fromJson(Map<String, dynamic> j) => ReachSettings(
@@ -608,6 +613,7 @@ class ReachSettings {
     emailAfter: (j['emailAfter'] as num?)?.toInt() ?? 60,
     quietStart: j['quietStart'] as String?,
     quietEnd: j['quietEnd'] as String?,
+    activity: j['activity'] as String? ?? 'important',
     agents: _list(j['agents'], ReachAgent.fromJson),
   );
 }
