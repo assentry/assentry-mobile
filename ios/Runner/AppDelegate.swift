@@ -22,6 +22,9 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AssentryLivePlugin") {
       AssentryLivePlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AssentryCallPlugin") {
+      AssentryCallPlugin.register(with: registrar)
+    }
   }
 }
 

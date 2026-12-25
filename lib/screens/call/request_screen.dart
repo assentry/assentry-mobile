@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
+import '../../data/push.dart';
 import '../../data/models.dart';
 import '../../data/ring.dart';
 import '../../data/store.dart';
@@ -100,6 +101,9 @@ class _RequestScreenState extends State<RequestScreen> {
       Api.instance
           .post('/me/rings/${widget.ringId}/answered')
           .catchError((_) => <String, dynamic>{});
+      // This ring is in front of the person now, so whatever is still ringing
+      // elsewhere for it should stop: on iPhone, the call on the lock screen.
+      Push.instance.endCall(widget.ringId!);
       HapticFeedback.heavyImpact();
     }
     if (widget.ringing) Ringer.start();

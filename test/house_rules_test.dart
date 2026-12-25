@@ -96,26 +96,36 @@ void main() {
     }
   });
 
-  test('a ring is never a real call: no CallKit, PushKit or VoIP anywhere', () {
-    final roots = ['lib', 'ios/Runner', 'android/app/src/main'];
-    for (final root in roots) {
-      for (final f in Directory(
-        root,
-      ).listSync(recursive: true).whereType<File>()) {
-        if (!RegExp(r'\.(dart|swift|kt|plist|xml|entitlements)$')
-            .hasMatch(f.path)) {
-          continue;
-        }
-        final text = f.readAsStringSync().toLowerCase();
-        for (final word in ['callkit', 'pushkit', 'voip', 'pkpushregistry']) {
-          expect(
-            text.contains(word),
-            isFalse,
-            reason: '${f.path} mentions $word',
-          );
-        }
+  test('a ring as a call is iPhone only, and never fakes a phone call', () {
+    // This rule used to forbid CallKit, PushKit and VoIP outright: a ring was
+    // always a notification. A notification cannot take over a locked phone,
+    // which is the whole point of a ring, so that was reversed deliberately and
+    // the ring now arrives as a call on iPhone.
+    //
+    // What stays forbidden is the part that was right: a ring is still not a
+    // phone call. It never goes in the Phone app's recents, and nothing offers
+    // to call anyone back. Android keeps its own full-screen ring and has no
+    // business with any of this.
+    final callWords = ['callkit', 'pushkit', 'voip', 'pkpushregistry'];
+    for (final f in Directory(
+      'android/app/src/main',
+    ).listSync(recursive: true).whereType<File>()) {
+      if (!RegExp(r'\.(kt|xml)$').hasMatch(f.path)) continue;
+      final text = f.readAsStringSync().toLowerCase();
+      for (final word in callWords) {
+        expect(
+          text.contains(word),
+          isFalse,
+          reason: '${f.path} mentions $word',
+        );
       }
     }
+    final swift = File('ios/Runner/CallRing.swift').readAsStringSync();
+    expect(
+      swift.contains('includesCallsInRecents = false'),
+      isTrue,
+      reason: 'a ring must stay out of the Phone app\'s recents',
+    );
   });
 
   test(
