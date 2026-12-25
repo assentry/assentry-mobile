@@ -23,28 +23,34 @@ AuditLog entry(
 });
 
 void main() {
-  test('the same ask tried again is one entry: one notification, one entry', () {
-    AuditLog asking(String id, String agentId, [String domain = 'shop.example.com']) =>
-        AuditLog.fromJson({
-          'id': id,
-          'action': 'agent_attempt',
-          'result': 'allowed',
-          'reason': 'awaiting_site',
-          'createdAt': DateTime.now().toUtc().toIso8601String(),
-          'agent': {'id': agentId, 'platform': 'claude', 'label': null},
-          'partner': {'name': 'Shop', 'domain': domain},
-          'metadata': {'via': 'sign_in'},
-        });
-    final folded = foldRepeats([
-      asking('1', 'a1'),
-      asking('2', 'a1'), // the same agent, site and ask: folded away
-      asking('3', 'a1', 'other.example.com'), // another site: its own entry
-      asking('4', 'a2'), // another agent: its own entry
-      entry('site_allowed', 'allowed', 'ok'),
-      entry('site_allowed', 'allowed', 'ok'), // not an ask: both are kept
-    ]);
-    expect([for (final l in folded) l.id], ['1', '3', '4', 'x', 'x']);
-  });
+  test(
+    'the same ask tried again is one entry: one notification, one entry',
+    () {
+      AuditLog asking(
+        String id,
+        String agentId, [
+        String domain = 'shop.example.com',
+      ]) => AuditLog.fromJson({
+        'id': id,
+        'action': 'agent_attempt',
+        'result': 'allowed',
+        'reason': 'awaiting_site',
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+        'agent': {'id': agentId, 'platform': 'claude', 'label': null},
+        'partner': {'name': 'Shop', 'domain': domain},
+        'metadata': {'via': 'sign_in'},
+      });
+      final folded = foldRepeats([
+        asking('1', 'a1'),
+        asking('2', 'a1'), // the same agent, site and ask: folded away
+        asking('3', 'a1', 'other.example.com'), // another site: its own entry
+        asking('4', 'a2'), // another agent: its own entry
+        entry('site_allowed', 'allowed', 'ok'),
+        entry('site_allowed', 'allowed', 'ok'), // not an ask: both are kept
+      ]);
+      expect([for (final l in folded) l.id], ['1', '3', '4', 'x', 'x']);
+    },
+  );
 
   test("an agent's attempts say what it tried and why", () {
     expect(

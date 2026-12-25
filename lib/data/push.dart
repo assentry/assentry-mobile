@@ -26,12 +26,20 @@ class Push extends ChangeNotifier {
   /// The native side on iPhone: the notification permission, the push address, and taps.
   static const _channel = MethodChannel('io.assentry.app/push');
 
+  /// The call side on iPhone: the VoIP address, and what the person did with a
+  /// ring that came as a call. See ios/Runner/CallRing.swift.
+  static const _callChannel = MethodChannel('io.assentry.app/call');
+
   /// Builds for TestFlight and the App Store pass --dart-define=APNS_PRODUCTION=true.
   static const _apnsProduction = bool.fromEnvironment('APNS_PRODUCTION');
 
   /// "authorized", "denied", "notDetermined", "provisional" or "unsupported".
   String status = 'notDetermined';
   String? _pushToken;
+
+  /// Where a ring is sent so it can take over a locked phone. A notification
+  /// cannot do that; a call can. Null until iPhone gives it, and on Android.
+  String? _voipToken;
   bool _started = false;
 
   bool get allowed => status == 'authorized' || status == 'provisional';
@@ -66,7 +74,10 @@ class Push extends ChangeNotifier {
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    if (Platform.isIOS) _channel.setMethodCallHandler(_fromNative);
+    if (Platform.isIOS) {
+      _channel.setMethodCallHandler(_fromNative);
+      _callChannel.setMethodCallHandler(_fromCall);
+    }
     await Ringer.install();
     if (Platform.isAndroid) {
       Ringer.listen(_ringFromAndroid);
@@ -142,6 +153,9 @@ class Push extends ChangeNotifier {
       await Api.instance.put('/me/device', {
         'platform': Platform.isIOS ? 'ios' : 'android',
         'pushToken': on ? _pushToken : null,
+        // A ring goes to the VoIP address when there is one, so it arrives as a
+        // call. Switched off, the service is told neither address.
+        if (Platform.isIOS) 'voipToken': on ? _voipToken : null,
         if (Platform.isIOS)
           'apnsEnv': _apnsProduction ? 'production' : 'sandbox',
         'timeZone': ?await _timeZone(),
@@ -149,6 +163,29 @@ class Push extends ChangeNotifier {
     } on ApiError catch (e) {
       debugPrint('[push] register failed: ${e.message}');
     }
+  }
+
+  /// A ring that arrived as a call, from ios/Runner/CallRing.swift.
+  Future<dynamic> _fromCall(MethodCall call) async {
+    switch (call.method) {
+      case 'voipToken':
+        _voipToken = call.arguments as String?;
+        await register();
+      case 'answer':
+        // Answered on the call screen: the request itself, the same place a
+        // tapped notification goes.
+        _openFromPayload(Map<String, dynamic>.from(call.arguments as Map));
+    }
+    return null;
+  }
+
+  /// Takes a ring off the lock screen once it has been dealt with elsewhere, or
+  /// once it is too late to deal with. Harmless when there is no call.
+  Future<void> endCall(String ringId) async {
+    if (!Platform.isIOS) return;
+    await _callChannel
+        .invokeMethod('end', {'id': ringId})
+        .catchError((_) => null);
   }
 
   Future<dynamic> _fromNative(MethodCall call) async {

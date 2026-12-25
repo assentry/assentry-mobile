@@ -22,6 +22,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		BADCE6F20270EEE2C1FBA132 /* ring.caf in Resources */ = {isa = PBXBuildFile; fileRef = 0D9789FD3A4795B9527AF54C /* ring.caf */; };
 		BC09F4DB5A79C27D91C99BAA /* WaitingAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57395A3CB081CB3A2464891D /* WaitingAttributes.swift */; };
+		C214216B80E41FF638BC6977 /* CallRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3072509E0EA5361B937804D /* CallRing.swift */; };
 		D526FED59EA01264AF7563FA /* WaitingAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57395A3CB081CB3A2464891D /* WaitingAttributes.swift */; };
 /* End PBXBuildFile section */
 
@@ -90,6 +91,7 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C3072509E0EA5361B937804D /* CallRing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CallRing.swift; sourceTree = "<group>"; };
 		E387278F020CE7F6857DA561 /* AssentryLive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AssentryLive.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -176,6 +178,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				0D9789FD3A4795B9527AF54C /* ring.caf */,
+				C3072509E0EA5361B937804D /* CallRing.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -395,6 +398,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				BC09F4DB5A79C27D91C99BAA /* WaitingAttributes.swift in Sources */,
+				C214216B80E41FF638BC6977 /* CallRing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

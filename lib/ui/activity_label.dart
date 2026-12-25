@@ -95,9 +95,8 @@ IconData logIcon(AuditLog l) =>
 
 /// What a waiting attempt is asking for, as a key: two rows that would read the
 /// same, for the same agent and site, are one ask. Null for anything that isn't waiting.
-String? askKey(AuditLog l) => isWaiting(l)
-    ? [logTitle(l), l.agentId, l.partnerDomain].join('|')
-    : null;
+String? askKey(AuditLog l) =>
+    isWaiting(l) ? [logTitle(l), l.agentId, l.partnerDomain].join('|') : null;
 
 /// The entries to show, newest first. An agent that keeps trying while it waits on
 /// you is one ask, so its repeats fold into the newest entry: one notification, one
