@@ -202,6 +202,17 @@ class AgentRef {
 
   /// The website shows the label, or else the platform as stored.
   String get name => (label?.isNotEmpty ?? false) ? label! : platform;
+
+  /// How an agent is named in a sentence to the person: "Your Claude agent".
+  /// The platform, not the label. A label is free text, and a sentence that
+  /// opens with one ("Personal Auth assistance wants to sign in") reads like a
+  /// company rather than something acting on your behalf. The label still
+  /// names the agent on the agents screen, which is where it belongs. The
+  /// service words its notifications the same way.
+  String get phrase {
+    final p = platformLabels[platform];
+    return p == null || platform == 'other' ? 'Your agent' : 'Your $p agent';
+  }
 }
 
 class SignIn {

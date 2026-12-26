@@ -196,23 +196,10 @@ class Push extends ChangeNotifier {
         await register();
       case 'tap':
         _openFromPayload(Map<String, dynamic>.from(call.arguments as Map));
-      case 'ring':
-        // A ring push while the app is open: straight to the ringing request.
-        final p = Map<String, dynamic>.from(call.arguments as Map);
-        final a = Map<String, dynamic>.from((p['assentry'] ?? const {}) as Map);
-        final alert = (p['aps'] is Map && (p['aps'] as Map)['alert'] is Map)
-            ? Map<String, dynamic>.from((p['aps'] as Map)['alert'] as Map)
-            : const <String, dynamic>{};
-        _ring(
-          Ring(
-            id: '${a['id'] ?? ''}',
-            kind: '${a['kind'] ?? ''}',
-            itemId: '${a['itemId'] ?? ''}',
-            title: '${alert['title'] ?? ''}',
-            body: '${alert['body'] ?? ''}',
-            agentName: null,
-          ),
-        );
+      // No 'ring' case any more: a ring push is shown by iOS as the banner it
+      // would have shown on the lock screen, wherever the app is. Routing it
+      // here as well would be the second way of presenting one event, which is
+      // the thing this is meant to stop.
     }
   }
 
@@ -284,6 +271,14 @@ class Push extends ChangeNotifier {
       return;
     }
     if (!open) return;
+    // On iPhone a ring is a notification wherever the app is: the same banner
+    // on the lock screen, in another app, and here. Taking over the screen
+    // only when the app happened to be open made one event feel like two
+    // different things. Tapping the banner opens this screen.
+    //
+    // With notifications off there is no banner, so the app still shows the
+    // ring itself: otherwise the person would get nothing at all.
+    if (Platform.isIOS && on) return;
     RequestScreen.show(
       kind: r.kind,
       itemId: r.itemId,

@@ -132,24 +132,16 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
     NSLog("[push] couldn't register: \(error.localizedDescription)")
   }
 
-  // While the app is open: a ring goes straight to the full-screen request (which rings);
-  // other notifications show as banners.
+  // Every notification arrives the same way, the ring included: the banner
+  // the lock screen would have shown, and the same sound with it. A ring that
+  // took over the screen when the app happened to be open made one event feel
+  // like two different things depending on where the person was looking.
+  // Tapping it opens the request, exactly as it does from the lock screen.
   func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    let info = notification.request.content.userInfo
-    let type = (info["assentry"] as? [String: Any])?["type"] as? String
-    if type == "ring" && dartReady {
-      var payload: [String: Any] = [:]
-      for (k, v) in info {
-        if let key = k as? String { payload[key] = v }
-      }
-      channel.invokeMethod("ring", arguments: payload)
-      completionHandler([])
-      return
-    }
     completionHandler([.banner, .list, .sound])
   }
 
