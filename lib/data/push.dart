@@ -230,8 +230,29 @@ class Push extends ChangeNotifier {
         : p;
     final kind = a['kind'] as String?;
     final itemId = a['itemId'] as String?;
-    final ringId = a['id'] as String?;
-    if (kind != 'site' || itemId == null || !Auth.instance.signedIn) return;
+    if (kind != 'site' || itemId == null) return;
+    final done = await answerSite(
+      itemId: itemId,
+      action: action,
+      ringId: a['id'] as String?,
+    );
+    // It did not go through, so the request is still there to be dealt with.
+    if (!done) _openFromPayload(p);
+  }
+
+  /// Allow or Not now for a waiting sign-in, pressed somewhere that is not the
+  /// app: a notification button, or the Live Activity's own card. Returns
+  /// whether the service took it.
+  ///
+  /// Nothing is faked when it fails. The request is left exactly as it was, so
+  /// the service carries on reaching the person about it rather than everyone
+  /// believing it was settled.
+  Future<bool> answerSite({
+    required String itemId,
+    required String action,
+    String? ringId,
+  }) async {
+    if (!Auth.instance.signedIn) return false;
     if (ringId != null && ringId.isNotEmpty) {
       await Api.instance
           .post('/me/rings/$ringId/answered')
@@ -242,9 +263,10 @@ class Push extends ChangeNotifier {
         '/me/sites/$itemId/${action == 'allow' ? 'allow' : 'decline'}',
       );
       await Store.instance.refreshDashboard();
+      return true;
     } catch (e) {
-      debugPrint('[push] $action from the notification did not go through: $e');
-      _openFromPayload(p);
+      debugPrint('[push] $action did not go through: $e');
+      return false;
     }
   }
 

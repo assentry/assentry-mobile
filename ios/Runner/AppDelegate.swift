@@ -217,7 +217,7 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
 /// Dart says what's waiting; this starts, updates or ends the one activity. A tap on it opens
 /// assentry://activity or assentry://profile, which comes back to Dart as "open".
 class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
-  private let channel: FlutterMethodChannel
+  fileprivate let channel: FlutterMethodChannel
   private var pendingOpen: String?
 
   init(channel: FlutterMethodChannel) {
@@ -229,6 +229,15 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
     let instance = AssentryLivePlugin(channel: channel)
     registrar.addMethodCallDelegate(instance, channel: channel)
     if #available(iOS 13.0, *) { registrar.addSceneDelegate(instance) }
+    // A press on the card's own Allow or Not now. The intent runs here, in the
+    // app, and hands the answer straight to Dart; anything pressed before
+    // Flutter was up has been held and comes through now.
+    LiveAnswer.handler = { [weak instance] requestId, answer in
+      DispatchQueue.main.async {
+        instance?.channel.invokeMethod("answer", arguments: ["requestId": requestId, "answer": answer])
+      }
+    }
+    LiveAnswer.drain()
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -236,16 +245,35 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
     case "update":
       let a = call.arguments as? [String: Any] ?? [:]
       if #available(iOS 16.2, *) {
+        let started = (a["startedAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
+        let deadline = (a["deadline"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
         LiveWaiting.update(
-          total: a["total"] as? Int ?? 0,
-          lines: a["lines"] as? [String] ?? [],
-          opens: a["opens"] as? String ?? "activity"
+          WaitingAttributes.ContentState(
+            agent: a["agent"] as? String ?? "Your agent",
+            site: a["site"] as? String ?? "",
+            domain: a["domain"] as? String ?? "",
+            headline: a["headline"] as? String ?? "",
+            startedAt: started ?? Date(),
+            deadline: deadline ?? Date().addingTimeInterval(600),
+            requestId: a["requestId"] as? String ?? "",
+            opens: a["opens"] as? String ?? "activity",
+            more: a["more"] as? Int ?? 0
+          )
         )
       }
       result(nil)
     case "end":
       if #available(iOS 16.2, *) { LiveWaiting.end() }
       result(nil)
+    case "enabled":
+      // iOS asks the person the first time a Live Activity is started, and
+      // remembers a no. Without this the card simply never appears and the
+      // app has no way of telling the person why.
+      if #available(iOS 16.2, *) {
+        result(ActivityAuthorizationInfo().areActivitiesEnabled)
+      } else {
+        result(false)
+      }
     case "initialOpen":
       result(pendingOpen)
       pendingOpen = nil
@@ -280,10 +308,11 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
 /// ended (at once) when nothing is waiting any more or the person signs out.
 @available(iOS 16.2, *)
 enum LiveWaiting {
-  static func update(total: Int, lines: [String], opens: String) {
+  static func update(_ state: WaitingAttributes.ContentState) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-    let state = WaitingAttributes.ContentState(total: total, lines: lines, opens: opens)
-    let content = ActivityContent(state: state, staleDate: nil)
+    // Stale when the window shuts: after that the card is telling the person
+    // something they can no longer act on, and iOS should dim it accordingly.
+    let content = ActivityContent(state: state, staleDate: state.deadline)
     let running = Activity<WaitingAttributes>.activities
     if let current = running.first {
       Task { await current.update(content) }

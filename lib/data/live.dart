@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'models.dart';
+import 'push.dart';
 import 'store.dart';
 
 /// The wording for what's waiting, shared by the Overview card and the phone's status area.
@@ -13,22 +15,64 @@ String permissionsWaitingLine(int n) =>
 String detailsWaitingLine(int n) =>
     n == 1 ? '1 detail needs your attention' : '$n details need your attention';
 
+/// How long a sign-in can be answered in. The service decides this; the card
+/// only counts down to it, so the two must say the same thing. Kept beside the
+/// countdown rather than hidden in a screen, since the number is the point.
+const askWindow = Duration(minutes: 10);
+
 /// What's waiting, kept up in the phone's status area while there is something:
 /// the Dynamic Island and lock screen on iPhone (a Live Activity), a Live Update
 /// chip in the status bar on Android 16 (a pinned notification on older Android).
-/// It follows the app's own data, so it never shows more than the Overview does,
-/// and goes away as soon as nothing is waiting or the person signs out.
+///
+/// One ask at a time, the oldest first, because it is the one about to lapse.
+/// A card that counted things left the person no better off than the badge:
+/// it could not say who was asking or how long was left, and there was nothing
+/// singular for a button to answer.
+///
+/// It follows the app's own data, so it never shows more than the app does, and
+/// goes away as soon as nothing is waiting or the person signs out.
 class LiveStatus {
   LiveStatus._();
   static const _channel = MethodChannel('io.assentry.app/live');
   static String? _shown;
 
+  /// Whether the phone will show the card at all. iOS asks the first time one
+  /// is started and remembers a no; after that nothing appears, anywhere, with
+  /// no error and nothing in the app to say so. Null until it has been asked.
+  static bool? allowed;
+
+  /// Asks the phone. Worth repeating when the app comes back to the front,
+  /// since the person may have just changed it in Settings.
+  static Future<void> refreshAllowed() async {
+    if (!Platform.isIOS) return;
+    try {
+      allowed = await _channel.invokeMethod<bool>('enabled');
+    } catch (_) {}
+  }
+
   /// Starts following the app's data. [onOpen] gets "activity" or "profile" when the person taps it.
   static Future<void> start(void Function(String place) onOpen) async {
     if (!Platform.isIOS && !Platform.isAndroid) return;
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'open') onOpen('${call.arguments}');
+      switch (call.method) {
+        case 'open':
+          onOpen('${call.arguments}');
+        case 'answer':
+          // Allow or Not now, pressed on the card itself.
+          final a = Map<String, dynamic>.from(call.arguments as Map);
+          final id = a['requestId'] as String?;
+          final answer = a['answer'] as String?;
+          if (id == null || id.isEmpty || answer == null) return;
+          final done = await Push.instance.answerSite(
+            itemId: id,
+            action: answer,
+          );
+          // It did not go through, so nothing is pretended: the card stays as
+          // it was and the app opens on the request when the person looks.
+          if (!done) onOpen('activity');
+      }
     });
+    await refreshAllowed();
     Store.instance.removeListener(_sync);
     Store.instance.addListener(_sync);
     _sync();
@@ -36,6 +80,15 @@ class LiveStatus {
       final first = await _channel.invokeMethod<String>('initialOpen');
       if (first != null) onOpen(first);
     } catch (_) {}
+  }
+
+  /// Forgets what is on screen without touching the screen itself. Only for
+  /// tests, which share one instance and would otherwise inherit each other's
+  /// idea of what has already been sent.
+  @visibleForTesting
+  static void forget() {
+    _shown = null;
+    allowed = null;
   }
 
   /// Signed out: nothing about the account stays on screen.
@@ -49,29 +102,58 @@ class LiveStatus {
 
   static void _sync() => show(Store.instance.notices);
 
+  /// The sign-in to put on the card: the one asked for longest ago, since it
+  /// is the one with least time left on it. Anything already past its window
+  /// is skipped, because it cannot be answered any more.
+  static SiteRow? _soonest() {
+    final pending = (Store.instance.sites?.pending ?? const <SiteRow>[])
+        .where((r) => r.allowedAt == null)
+        .where((r) => r.requestedAt.add(askWindow).isAfter(DateTime.now()))
+        .toList();
+    if (pending.isEmpty) return null;
+    pending.sort((a, b) => a.requestedAt.compareTo(b.requestedAt));
+    return pending.first;
+  }
+
   static Future<void> show(Notices n) async {
-    final asks = n.permissions.length;
-    final lines = [
-      if (asks > 0) permissionsWaitingLine(asks),
-      if (n.sites > 0) sitesWaitingLine(n.sites),
-      if (n.count > 0) detailsWaitingLine(n.count),
-    ];
-    final key = lines.join('|');
+    final row = _soonest();
+    // Nothing that can still be answered: the card has nothing to count down
+    // to, so it goes rather than sitting there finished.
+    if (row == null) {
+      if (_shown == null) return;
+      _shown = null;
+      try {
+        await _channel.invokeMethod('end');
+      } catch (_) {}
+      return;
+    }
+
+    // A site may arrive with no domain, and in theory with no name: the card
+    // must still say something, and must never print "null" at a person.
+    final domain = row.site.domain?.trim() ?? '';
+    final named = row.site.name.trim();
+    final site = named.isNotEmpty
+        ? named
+        : (domain.isNotEmpty ? domain : 'a site');
+    final deadline = row.requestedAt.add(askWindow);
+    // Everything else waiting, counted but not spelled out.
+    final more =
+        (n.permissions.length + n.sites + n.count - 1).clamp(0, 99).toInt();
+    final key = '${row.id}|$more';
     if (key == _shown) return;
     _shown = key;
     try {
-      if (lines.isEmpty) {
-        await _channel.invokeMethod('end');
-      } else {
-        await _channel.invokeMethod('update', {
-          'total': asks + n.sites + n.count,
-          'lines': lines,
-          // Where it's answered: a permission ask on the home page's Needs you.
-          'opens': asks > 0
-              ? 'overview'
-              : (n.sites > 0 ? 'activity' : 'profile'),
-        });
-      }
+      await _channel.invokeMethod('update', {
+        'agent': row.agent?.phrase ?? 'Your agent',
+        'site': site,
+        'domain': domain,
+        'headline': 'Sign in to $site',
+        'startedAt': row.requestedAt.millisecondsSinceEpoch,
+        'deadline': deadline.millisecondsSinceEpoch,
+        'requestId': row.id,
+        'opens': 'activity',
+        'more': more,
+      });
     } catch (_) {
       _shown = null;
     }
