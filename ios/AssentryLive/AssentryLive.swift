@@ -31,7 +31,7 @@ struct WaitingLiveActivity: Widget {
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Wordmark(height: 13)
+          Wordmark(height: 17)
             .padding(.leading, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
@@ -75,7 +75,7 @@ private struct Wordmark: View {
     Image("Wordmark")
       .resizable().renderingMode(.template).scaledToFit()
       .frame(height: height)
-      .foregroundStyle(.white.opacity(0.9))
+      .foregroundStyle(.white)
   }
 }
 
@@ -234,14 +234,14 @@ private struct LockScreenCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      HStack(spacing: 9) {
-        Wordmark(height: 13)
+      HStack(spacing: 10) {
+        Wordmark(height: 21)
         Text(state.agent)
-          .font(.footnote.weight(.medium))
-          .foregroundStyle(.white.opacity(0.7))
+          .font(.caption.weight(.medium))
+          .foregroundStyle(.white.opacity(0.6))
           .lineLimit(1)
-          .layoutPriority(1)
-        Spacer(minLength: 6)
+          .truncationMode(.tail)
+        Spacer(minLength: 4)
         DomainChip(domain: state.domain)
       }
       Headline(state: state)
