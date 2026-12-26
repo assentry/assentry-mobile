@@ -35,18 +35,17 @@ struct WaitingLiveActivity: Widget {
             .padding(.leading, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Countdown(state: context.state, font: .subheadline)
-            .padding(.trailing, 4)
+          EmptyView()
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: 11) {
-            Whose(state: context.state)
+          VStack(alignment: .leading, spacing: 7) {
             Headline(state: context.state)
-            Meter(state: context.state)
+            TimeBadge(state: context.state)
+            Bar(state: context.state)
             Answers(state: context.state)
           }
           .padding(.horizontal, 4)
-          .padding(.top, 4)
+          .padding(.top, 2)
         }
       } compactLeading: {
         MarkBadge(size: 18)
@@ -98,41 +97,11 @@ private struct MarkBadge: View {
 /// Who is asking, and the domain they are asking about. The domain is set in
 /// its own chip rather than run into the sentence: it is the fact a person
 /// should be able to check at a glance without reading a line of prose.
-private struct Whose: View {
-  let state: WaitingAttributes.ContentState
-  var body: some View {
-    HStack(spacing: 7) {
-      Text(state.agent)
-        .font(.footnote.weight(.medium))
-        .foregroundStyle(.white.opacity(0.72))
-        .lineLimit(1)
-      Spacer(minLength: 6)
-      DomainChip(domain: state.domain)
-    }
-  }
-}
-
-/// The domain, set apart in its own chip rather than run into a sentence: it
-/// is the fact a person should be able to check at a glance, without reading.
-private struct DomainChip: View {
-  let domain: String
-  var body: some View {
-    Text(domain)
-      .font(.caption2.weight(.medium).monospaced())
-      .foregroundStyle(.white.opacity(0.75))
-      .lineLimit(1)
-      .truncationMode(.head)
-      .padding(.horizontal, 7)
-      .padding(.vertical, 3)
-      .background(.white.opacity(0.1), in: Capsule())
-  }
-}
-
 private struct Headline: View {
   let state: WaitingAttributes.ContentState
   var body: some View {
     Text(state.headline)
-      .font(.system(.title3, design: .rounded).weight(.bold))
+      .font(.system(.headline, design: .rounded).weight(.bold))
       .foregroundStyle(.white)
       .lineLimit(2)
       .minimumScaleFactor(0.8)
@@ -147,6 +116,10 @@ private struct Countdown: View {
   let state: WaitingAttributes.ContentState
   var font: Font
   var body: some View {
+    // The interval form, not Text(date, style: .timer): that one renders
+    // "9 minutes", rounded to the whole minute and spelled out, which is not
+    // a countdown at all. This one is minutes and seconds, and the system
+    // ticks it down itself.
     Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
       .font(font.weight(.semibold).monospacedDigit())
       .foregroundStyle(amber)
@@ -157,39 +130,42 @@ private struct Countdown: View {
 
 /// The window draining away: the one genuinely urgent fact here, since a
 /// request not answered inside it cannot be revived afterwards.
-private struct Meter: View {
+///
+/// A bar and nothing else. The number lives up in the header, because a lock
+/// screen card is barely over a hundred and fifty points tall and a row of
+/// its own for the clock pushed the buttons off the bottom of it.
+private struct Bar: View {
   let state: WaitingAttributes.ContentState
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      ProgressView(timerInterval: state.startedAt...state.deadline, countsDown: true) {
-        EmptyView()
-      } currentValueLabel: {
-        EmptyView()
-      }
-      .progressViewStyle(.linear)
-      .tint(amber)
-      .scaleEffect(x: 1, y: 0.7, anchor: .center)
-      .clipShape(Capsule())
-
-      HStack(spacing: 5) {
-        Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
-          .font(.caption2.weight(.bold).monospacedDigit())
-          .foregroundStyle(amber)
-          .frame(maxWidth: 46, alignment: .leading)
-        Text("LEFT TO ANSWER")
-          .font(.system(size: 10, weight: .semibold))
-          .kerning(0.6)
-          .foregroundStyle(.white.opacity(0.45))
-          .lineLimit(1)
-        if state.more > 0 {
-          Spacer(minLength: 4)
-          Text(state.more == 1 ? "1 more waiting" : "\(state.more) more waiting")
-            .font(.caption2)
-            .foregroundStyle(.white.opacity(0.4))
-            .lineLimit(1)
-        }
-      }
+    ProgressView(timerInterval: state.startedAt...state.deadline, countsDown: true) {
+      EmptyView()
+    } currentValueLabel: {
+      EmptyView()
     }
+    .progressViewStyle(.linear)
+    .tint(amber)
+    .scaleEffect(x: 1, y: 0.7, anchor: .center)
+    .clipShape(Capsule())
+  }
+}
+
+/// The clock: bold amber digits across the middle of the card, with nothing
+/// drawn behind them. It is the only thing here that is running out, and it
+/// needs no box to say so.
+///
+/// On a dimmed always-on screen iOS draws this as "8:--" and moves it once a
+/// minute: it replaces the seconds itself to avoid redrawing a sleeping
+/// display, and there is no setting for it. Awake, it counts in minutes and
+/// seconds. The bar keeps moving either way.
+private struct TimeBadge: View {
+  let state: WaitingAttributes.ContentState
+  var body: some View {
+    Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
+      .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
+      .foregroundStyle(amber)
+      .lineLimit(1)
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity, alignment: .center)
   }
 }
 
@@ -233,26 +209,30 @@ private struct LockScreenCard: View {
   let state: WaitingAttributes.ContentState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack(spacing: 10) {
-        Wordmark(height: 21)
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 8) {
+        Wordmark(height: 17)
         Text(state.agent)
-          .font(.caption.weight(.medium))
+          .font(.caption2.weight(.medium))
           .foregroundStyle(.white.opacity(0.6))
           .lineLimit(1)
           .truncationMode(.tail)
-        Spacer(minLength: 4)
-        DomainChip(domain: state.domain)
+        Spacer(minLength: 0)
       }
-      Headline(state: state)
-      Meter(state: state)
+      Text(state.headline)
+        .font(.system(.subheadline, design: .rounded).weight(.bold))
+        .foregroundStyle(.white)
+        .lineLimit(2)
+        .minimumScaleFactor(0.75)
+        .fixedSize(horizontal: false, vertical: true)
+      TimeBadge(state: state)
+      Bar(state: state)
       Answers(state: state)
     }
-    .padding(16)
+    .padding(.horizontal, 15)
+    .padding(.vertical, 11)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
-      // A little depth, warm where the deadline is: flat navy read as a
-      // system sheet rather than as something of ours.
       LinearGradient(
         colors: [navy, deepNavy],
         startPoint: .topLeading,
@@ -261,9 +241,9 @@ private struct LockScreenCard: View {
       .overlay(alignment: .topTrailing) {
         Circle()
           .fill(amber.opacity(0.13))
-          .frame(width: 140, height: 140)
-          .blur(radius: 50)
-          .offset(x: 40, y: -50)
+          .frame(width: 130, height: 130)
+          .blur(radius: 48)
+          .offset(x: 40, y: -46)
       }
     )
     // Only the card's own chrome opens the app. A tap must not land on a

@@ -9,11 +9,12 @@ SiteRow waiting({
   required String name,
   String? domain,
   String platform = 'claude',
+  String? label,
   required Duration ago,
 }) => SiteRow(
   id: id,
   site: SiteRef(name: name, domain: domain),
-  agent: AgentRef(id: 'a1', platform: platform),
+  agent: AgentRef(id: 'a1', platform: platform, label: label),
   asksFor: const [],
   requestedAt: DateTime.now().subtract(ago),
 );
@@ -50,9 +51,29 @@ void main() {
     expect(calls.single.method, 'update');
     final a = calls.single.arguments as Map;
     expect(a['agent'], 'Your Claude agent');
+
+    // With a name of its own, it says which agent as well as which kind.
+    LiveStatus.forget();
+    calls.clear();
+    Store.instance.sites = Sites(
+      pending: [
+        waiting(
+          id: 's1',
+          name: 'oppX',
+          domain: 'oppx.com',
+          label: 'Personal Auth assistant',
+          ago: const Duration(minutes: 1),
+        ),
+      ],
+    );
+    await LiveStatus.show(const Notices(sites: 1));
+    expect(
+      (calls.single.arguments as Map)['agent'],
+      'Your Claude agent (Personal Auth assistant)',
+    );
     expect(a['site'], 'oppX');
     expect(a['domain'], 'oppx.com');
-    expect(a['headline'], 'Sign in to oppX');
+    expect(a['headline'], 'wants to sign in to oppX (oppx.com)');
     expect(a['requestId'], 's1');
     expect(a['more'], 0);
     // Ten minutes from when it was asked, so the card counts down to the same
@@ -77,7 +98,7 @@ void main() {
     await LiveStatus.show(const Notices(sites: 2));
     final a = calls.last.arguments as Map;
     expect(a['requestId'], 'old');
-    expect(a['headline'], 'Sign in to firstX');
+    expect(a['headline'], 'wants to sign in to firstX');
     // The other one is counted, not spelled out.
     expect(a['more'], 1);
   });
@@ -111,6 +132,6 @@ void main() {
     await LiveStatus.show(const Notices(sites: 1));
     final a = calls.single.arguments as Map;
     expect(a['domain'], '');
-    expect(a['headline'], 'Sign in to oppX');
+    expect(a['headline'], 'wants to sign in to oppX');
   });
 }

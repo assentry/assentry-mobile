@@ -135,6 +135,12 @@ class LiveStatus {
     final site = named.isNotEmpty
         ? named
         : (domain.isNotEmpty ? domain : 'a site');
+    // The domain rides with the name, as it does in every notification: a
+    // name alone can be anyone's, and the domain is what tells the person who
+    // they are really dealing with.
+    final shown = domain.isNotEmpty && domain.toLowerCase() != site.toLowerCase()
+        ? '$site ($domain)'
+        : site;
     final deadline = row.requestedAt.add(askWindow);
     // Everything else waiting, counted but not spelled out.
     final more =
@@ -142,12 +148,24 @@ class LiveStatus {
     final key = '${row.id}|$more';
     if (key == _shown) return;
     _shown = key;
+    // "Your Claude agent (Personal Auth assistant)". The platform says what
+    // kind of agent it is, which is what a person recognises; the label says
+    // which one, which is what they need once they have several. Neither on
+    // its own is enough, and the label alone reads like a company.
+    final who = row.agent?.phrase ?? 'Your agent';
+    final label = row.agent?.label?.trim() ?? '';
+    final agentLine = label.isNotEmpty && !who.toLowerCase().contains(label.toLowerCase())
+        ? '$who ($label)'
+        : who;
     try {
       await _channel.invokeMethod('update', {
-        'agent': row.agent?.phrase ?? 'Your agent',
+        'agent': agentLine,
         'site': site,
         'domain': domain,
-        'headline': 'Sign in to $site',
+        // Reads straight on from the agent line above it: "Your Claude
+        // agent (Personal Auth assistant) wants to sign in to oppX
+        // (oppx.com)". One sentence, set in the card's two sizes.
+        'headline': 'wants to sign in to $shown',
         'startedAt': row.requestedAt.millisecondsSinceEpoch,
         'deadline': deadline.millisecondsSinceEpoch,
         'requestId': row.id,
