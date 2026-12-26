@@ -64,23 +64,27 @@ class _AgentsScreenState extends State<AgentsScreen> with ScrollToTop {
           slivers: [
             if (agents == null)
               const Box(Skeleton(rows: 3))
+            else if (agents.isEmpty)
+              const Box(
+                CardGroup(children: [EmptyLine('No agents connected yet.')]),
+              )
             else
-              Box(
-                // Just the agents: the page title already says what they are, and each
-                // opens to what it can do.
-                CardGroup(
-                  children: [
-                    if (agents.isEmpty)
-                      const EmptyLine('No agents connected yet.'),
-                    for (final a in agents)
+              // A card each. An agent is its own thing, with its own permission
+              // and its own history, and sharing one card made them read as
+              // rows of a single list instead. The page title already says what
+              // they are, and each opens in place to what it can do.
+              for (final a in agents)
+                Box(
+                  CardGroup(
+                    children: [
                       _AgentRow(
                         key: ValueKey(a.id),
                         agent: a,
                         summary: _permissionCount(a.id),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
           ],
         );
       },
