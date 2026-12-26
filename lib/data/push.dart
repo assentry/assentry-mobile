@@ -10,6 +10,7 @@ import '../screens/call/request_screen.dart';
 import '../ui/nav.dart';
 import 'api.dart';
 import 'auth.dart';
+import 'store.dart';
 import 'models.dart';
 import 'ring.dart';
 import 'settings.dart';
@@ -105,7 +106,7 @@ class Push extends ChangeNotifier {
       final tap = await _channel
           .invokeMethod<Map>('initialTap')
           .catchError((_) => null);
-      if (tap != null) _openFromPayload(Map<String, dynamic>.from(tap));
+      if (tap != null) await _fromTap(Map<String, dynamic>.from(tap));
     }
   }
 
@@ -150,6 +151,15 @@ class Push extends ChangeNotifier {
   /// Tells the service where to reach this phone, and its time zone (for quiet hours).
   Future<void> register() async {
     if (!Auth.instance.signedIn) return;
+    // Where to send a push that puts the card up by itself.
+    String? liveStartToken;
+    if (Platform.isIOS && on) {
+      try {
+        liveStartToken = await const MethodChannel(
+          'io.assentry.app/live',
+        ).invokeMethod<String>('startToken');
+      } catch (_) {}
+    }
     try {
       await Api.instance.put('/me/device', {
         'platform': Platform.isIOS ? 'ios' : 'android',
@@ -159,6 +169,7 @@ class Push extends ChangeNotifier {
         if (Platform.isIOS) 'voipToken': on ? _voipToken : null,
         if (Platform.isIOS)
           'apnsEnv': _apnsProduction ? 'production' : 'sandbox',
+        if (Platform.isIOS) 'liveStartToken': liveStartToken,
         'timeZone': ?await _timeZone(),
       });
     } on ApiError catch (e) {
@@ -195,11 +206,77 @@ class Push extends ChangeNotifier {
         _pushToken = call.arguments as String?;
         await register();
       case 'tap':
-        _openFromPayload(Map<String, dynamic>.from(call.arguments as Map));
+        await _fromTap(Map<String, dynamic>.from(call.arguments as Map));
       // No 'ring' case any more: a ring push is shown by iOS as the banner it
       // would have shown on the lock screen, wherever the app is. Routing it
       // here as well would be the second way of presenting one event, which is
       // the thing this is meant to stop.
+    }
+  }
+
+  /// A notification was acted on. A button answers it where it stands; a tap
+  /// on the notification itself opens the request, as it always has.
+  Future<void> _fromTap(Map<String, dynamic> p) async {
+    final action = p['action'] as String?;
+    if (action == null) {
+      _openFromPayload(p);
+      return;
+    }
+    await _answer(p, action);
+  }
+
+  /// Allow or Not now, pressed on the notification. Only a sign-in carries
+  /// these buttons, so only a sign-in is answered here: a detail has to be
+  /// typed and a permission renewed, and a button that cannot finish the job
+  /// would be a button that lies.
+  ///
+  /// If it does not go through - the ten minutes are up, or the phone is
+  /// offline - nothing is faked. The request is left as it was, so the
+  /// service keeps reaching the person about it, and the screen is opened so
+  /// the real state is there when they next look.
+  Future<void> _answer(Map<String, dynamic> p, String action) async {
+    final a = p['assentry'] is Map
+        ? Map<String, dynamic>.from(p['assentry'] as Map)
+        : p;
+    final kind = a['kind'] as String?;
+    final itemId = a['itemId'] as String?;
+    if (kind != 'site' || itemId == null) return;
+    final done = await answerSite(
+      itemId: itemId,
+      action: action,
+      ringId: a['id'] as String?,
+    );
+    // It did not go through, so the request is still there to be dealt with.
+    if (!done) _openFromPayload(p);
+  }
+
+  /// Allow or Not now for a waiting sign-in, pressed somewhere that is not the
+  /// app: a notification button, or the Live Activity's own card. Returns
+  /// whether the service took it.
+  ///
+  /// Nothing is faked when it fails. The request is left exactly as it was, so
+  /// the service carries on reaching the person about it rather than everyone
+  /// believing it was settled.
+  Future<bool> answerSite({
+    required String itemId,
+    required String action,
+    String? ringId,
+  }) async {
+    if (!Auth.instance.signedIn) return false;
+    if (ringId != null && ringId.isNotEmpty) {
+      await Api.instance
+          .post('/me/rings/$ringId/answered')
+          .catchError((_) => <String, dynamic>{});
+    }
+    try {
+      await Api.instance.post(
+        '/me/sites/$itemId/${action == 'allow' ? 'allow' : 'decline'}',
+      );
+      await Store.instance.refreshDashboard();
+      return true;
+    } catch (e) {
+      debugPrint('[push] $action did not go through: $e');
+      return false;
     }
   }
 

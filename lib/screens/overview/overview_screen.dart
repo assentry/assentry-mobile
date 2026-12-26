@@ -147,6 +147,7 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
             // because the only reason it was seen at all is that the app is
             // open, which is the very thing that will not be true next time.
             if (Push.instance.blocked) const Box(_TurnOnNotifications()),
+            if (LiveStatus.allowed == false) const Box(_TurnOnLiveActivities()),
             if (loading)
               const Box(Skeleton(rows: 4))
             else
@@ -177,6 +178,47 @@ class _OverviewScreenState extends State<OverviewScreen> with ScrollToTop {
           ],
         );
       },
+    );
+  }
+}
+
+/// The phone is not allowed to show the waiting card, so the lock screen has
+/// nothing on it to answer and the Dynamic Island stays empty. iOS asks once,
+/// the first time a card is started, and remembers a no; nothing afterwards
+/// says why the card stopped appearing, so the app has to.
+class _TurnOnLiveActivities extends StatelessWidget {
+  const _TurnOnLiveActivities();
+
+  @override
+  Widget build(BuildContext context) {
+    return CardGroup(
+      border: GT.warn,
+      children: [
+        RowTile(
+          leading: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: GT.warnBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              Icons.pending_actions_outlined,
+              size: 18,
+              color: GT.warn,
+            ),
+          ),
+          title: 'Turn on Live Activities',
+          subtitle:
+              'Without them a waiting sign-in has no card to answer on the lock screen.',
+          chevron: true,
+          onTap: () {
+            Haptics.select();
+            // The same place: one screen in Settings carries both.
+            Push.instance.openSettings();
+          },
+        ),
+      ],
     );
   }
 }

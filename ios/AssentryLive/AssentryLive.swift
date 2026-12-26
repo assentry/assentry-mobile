@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -10,89 +11,276 @@ struct AssentryLiveBundle: WidgetBundle {
 }
 
 private let navy = Color(red: 0x15 / 255.0, green: 0x29 / 255.0, blue: 0x3D / 255.0)
+private let deepNavy = Color(red: 0x0C / 255.0, green: 0x18 / 255.0, blue: 0x27 / 255.0)
 private let amber = Color(red: 0xF5 / 255.0, green: 0x9E / 255.0, blue: 0x0B / 255.0)
 
-/// The waiting card from the app's Overview, in the Dynamic Island and on the lock screen.
-/// Assentry starts it only when something really is waiting; it never decides anything.
+/// The waiting sign-in, on the lock screen and in the Dynamic Island.
+///
+/// The whole card is drawn at once, buttons included: a Live Activity is not a
+/// notification, so there is nothing to unfold and nothing to press first. The
+/// person looks at a dark phone and can answer from there.
+///
+/// Assentry only shows what is being asked and counts down the window it has
+/// to be answered in. It never decides anything itself.
 struct WaitingLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: WaitingAttributes.self) { context in
-      LockScreenView(state: context.state)
-        .activityBackgroundTint(navy)
+      LockScreenCard(state: context.state)
+        .activityBackgroundTint(deepNavy)
         .activitySystemActionForegroundColor(.white)
-        .widgetURL(link(context.state))
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          // The whole wordmark here, not the mark on its own: the expanded
-          // island has room for the name, and the name is what is recognised.
-          // Kept short so it cannot crowd the count opposite it, and drawn
-          // from its own small images, as the mark is: a widget is given very
-          // little memory and a full-size picture simply does not appear.
-          Image("Wordmark")
-            .resizable()
-            .renderingMode(.template)
-            .scaledToFit()
-            .frame(height: 16)
-            .foregroundStyle(.white)
-            .padding(.leading, 6)
-            .padding(.top, 6)
+          Wordmark(height: 17)
+            .padding(.leading, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Label("\(context.state.total)", systemImage: "hourglass")
-            .font(.headline)
-            .foregroundStyle(amber)
-            .padding(.trailing, 6)
-            .padding(.top, 4)
+          EmptyView()
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: 4) {
-            ForEach(context.state.lines, id: \.self) { line in
-              Text(line).font(.headline).foregroundStyle(.white).lineLimit(1)
-            }
-            Text("Tap to open Assentry").font(.caption).foregroundStyle(.white.opacity(0.6))
+          VStack(alignment: .leading, spacing: 5) {
+            Flow(state: context.state)
+            Headline(state: context.state)
+            TimeBadge(state: context.state)
+            Answers(state: context.state)
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.horizontal, 6)
-          .padding(.top, 6)
+          .padding(.horizontal, 4)
+          .padding(.top, 2)
         }
       } compactLeading: {
-        Image(systemName: "hourglass").foregroundStyle(amber)
+        MarkBadge(size: 18)
       } compactTrailing: {
-        Text("\(context.state.total)").font(.headline).foregroundStyle(amber)
+        // The pill is a glance, and the one fact worth a glance is how long
+        // is left to answer.
+        Countdown(state: context.state, font: .caption2)
       } minimal: {
-        Image(systemName: "hourglass").foregroundStyle(amber)
+        MarkBadge(size: 18)
       }
-      .widgetURL(link(context.state))
+      .widgetURL(URL(string: "assentry://\(context.state.opens)"))
       .keylineTint(amber)
     }
   }
+}
 
-  private func link(_ state: WaitingAttributes.ContentState) -> URL? {
-    URL(string: "assentry://\(state.opens)")
+/// The whole name, for the places with width to carry it: the lock screen card
+/// and the expanded island. It is the name people recognise, and a card that
+/// asks to let something into an account should say plainly whose card it is.
+///
+/// Drawn from its own small images, as the mark is: a widget extension is
+/// given very little memory and a full-size picture simply does not appear.
+private struct Wordmark: View {
+  var height: CGFloat
+  var body: some View {
+    Image("Wordmark")
+      .resizable().renderingMode(.template).scaledToFit()
+      .frame(height: height)
+      .foregroundStyle(.white)
   }
 }
 
-private struct LockScreenView: View {
+/// The mark on its own tile, for the compact pill and the minimal island only.
+/// There is about sixteen points of width there, and the wordmark is nearly
+/// four times as wide as it is tall: the name would be illegible or cropped,
+/// so the mark stands in for it.
+private struct MarkBadge: View {
+  var size: CGFloat
+  var body: some View {
+    Image("Mark")
+      .resizable().renderingMode(.template).scaledToFit()
+      .frame(width: size * 0.62, height: size * 0.62)
+      .foregroundStyle(amber)
+      .frame(width: size, height: size)
+      .background(amber.opacity(0.16), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+  }
+}
+
+/// Who is asking, and the domain they are asking about. The domain is set in
+/// its own chip rather than run into the sentence: it is the fact a person
+/// should be able to check at a glance without reading a line of prose.
+private struct Headline: View {
+  let state: WaitingAttributes.ContentState
+  var body: some View {
+    Text(state.headline)
+      .font(.system(.headline, design: .rounded).weight(.bold))
+      .foregroundStyle(.white)
+      .lineLimit(2)
+      .minimumScaleFactor(0.8)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The time left, drawn by the system from the two dates alone. It keeps
+/// counting with nothing running and no push: the phone can be face down in a
+/// pocket and the number is still right when it is picked up.
+private struct Countdown: View {
+  let state: WaitingAttributes.ContentState
+  var font: Font
+  var body: some View {
+    // The interval form, not Text(date, style: .timer): that one renders
+    // "9 minutes", rounded to the whole minute and spelled out, which is not
+    // a countdown at all. This one is minutes and seconds, and the system
+    // ticks it down itself.
+    Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
+      .font(font.weight(.semibold).monospacedDigit())
+      .foregroundStyle(amber)
+      .multilineTextAlignment(.trailing)
+      .frame(maxWidth: 54)
+  }
+}
+
+/// One leg of the journey from the agent to the site: three chevrons, bright
+/// at the front and fading behind, so the eye reads them as a direction.
+///
+/// They do not move, and cannot. A Live Activity has no render loop - it draws
+/// snapshots - so a widget cannot run a looping animation at all. The only
+/// things that move without an update are the system's timer views, and those
+/// are by definition a function of time. An app-driven animation would need an
+/// update per frame and would stop the moment the app was not running, which
+/// is exactly when this card is worth having.
+private struct Chevrons: View {
+  var body: some View {
+    HStack(spacing: 1) {
+      Image(systemName: "chevron.right").opacity(0.3)
+      Image(systemName: "chevron.right").opacity(0.6)
+      Image(systemName: "chevron.right").opacity(1)
+    }
+    .font(.system(size: 9, weight: .black))
+    .foregroundStyle(amber)
+  }
+}
+
+/// Who is asking, who is being asked, and Assentry standing between them.
+/// The card's first job is to say that this is a request passing through, not
+/// a message from a website.
+private struct Flow: View {
+  let state: WaitingAttributes.ContentState
+  var body: some View {
+    HStack(spacing: 6) {
+      Text(state.agentShort)
+        .font(.caption2.weight(.bold))
+        .foregroundStyle(.white.opacity(0.85))
+        .lineLimit(1)
+        .fixedSize()
+      Spacer(minLength: 2)
+      Chevrons()
+      Spacer(minLength: 2)
+      Wordmark(height: 13).fixedSize()
+      Spacer(minLength: 2)
+      Chevrons()
+      Spacer(minLength: 2)
+      Text(state.site)
+        .font(.caption2.weight(.bold))
+        .foregroundStyle(.white.opacity(0.85))
+        .lineLimit(1)
+        .fixedSize()
+    }
+  }
+}
+
+/// The clock: bold amber digits across the middle of the card, with nothing
+/// drawn behind them. It is the only thing here that is running out, and it
+/// needs no box to say so.
+///
+/// On a dimmed always-on screen iOS draws this as "8:--" and moves it once a
+/// minute: it replaces the seconds itself to avoid redrawing a sleeping
+/// display, and there is no setting for it. Awake, it counts in minutes and
+/// seconds. The bar keeps moving either way.
+private struct TimeBadge: View {
+  let state: WaitingAttributes.ContentState
+  var body: some View {
+    VStack(spacing: 0) {
+      Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
+        .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
+        .foregroundStyle(amber)
+        .lineLimit(1)
+        .multilineTextAlignment(.center)
+      Text("minutes remaining")
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.5))
+        .lineLimit(1)
+    }
+    .frame(maxWidth: .infinity, alignment: .center)
+  }
+}
+
+/// Allow and Not now, drawn on the card itself. Before iOS 17 a Live Activity
+/// cannot carry a button at all, so it says where to go rather than showing
+/// something that would do nothing.
+private struct Answers: View {
+  let state: WaitingAttributes.ContentState
+  var body: some View {
+    if #available(iOS 17.0, *) {
+      HStack(spacing: 9) {
+        Button(intent: AnswerRequestIntent(requestId: state.requestId, answer: "decline")) {
+          Text("Not now")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white.opacity(0.9))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 7)
+            .background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(.plain)
+
+        Button(intent: AnswerRequestIntent(requestId: state.requestId, answer: "allow")) {
+          Text("Allow")
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(deepNavy)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 7)
+            .background(amber, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(.plain)
+      }
+    } else {
+      Text("Open Assentry to answer")
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(.white.opacity(0.6))
+    }
+  }
+}
+
+private struct LockScreenCard: View {
   let state: WaitingAttributes.ContentState
 
   var body: some View {
-    HStack(alignment: .center, spacing: 14) {
-      Image("Mark")
-        .resizable()
-        .renderingMode(.template)
-        .scaledToFit()
-        .frame(width: 34, height: 34)
+    // Seven things in a card of about a hundred and sixty points, so every
+    // gap is counted. The name on its own line, the agent under it, the ask,
+    // then the line with the clock beneath it, then the two answers.
+    VStack(alignment: .leading, spacing: 7) {
+      Flow(state: state)
+      Text(state.agent)
+        .font(.caption2.weight(.medium))
+        .foregroundStyle(.white.opacity(0.55))
+        .lineLimit(1)
+        .truncationMode(.tail)
+      Text(state.headline)
+        .font(.system(.subheadline, design: .rounded).weight(.bold))
         .foregroundStyle(.white)
-      VStack(alignment: .leading, spacing: 3) {
-        Text("Assentry").font(.caption).foregroundStyle(.white.opacity(0.65))
-        ForEach(state.lines, id: \.self) { line in
-          Text(line).font(.headline).foregroundStyle(.white).lineLimit(1)
-        }
-      }
-      Spacer(minLength: 0)
-      Image(systemName: "hourglass").font(.title3).foregroundStyle(amber)
+        .lineLimit(2)
+        .minimumScaleFactor(0.7)
+        .fixedSize(horizontal: false, vertical: true)
+      TimeBadge(state: state)
+      Answers(state: state)
     }
-    .padding(16)
+    .padding(.horizontal, 15)
+    .padding(.vertical, 12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(
+      LinearGradient(
+        colors: [navy, deepNavy],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+      )
+      .overlay(alignment: .topTrailing) {
+        Circle()
+          .fill(amber.opacity(0.13))
+          .frame(width: 130, height: 130)
+          .blur(radius: 48)
+          .offset(x: 40, y: -46)
+      }
+    )
+    // Only the card's own chrome opens the app. A tap must not land on a
+    // button by accident, and the buttons are the point of the card.
+    .widgetURL(URL(string: "assentry://\(state.opens)"))
   }
 }
