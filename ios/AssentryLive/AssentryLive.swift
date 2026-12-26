@@ -24,14 +24,19 @@ struct WaitingLiveActivity: Widget {
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Image("Mark")
+          // The whole wordmark here, not the mark on its own: the expanded
+          // island has room for the name, and the name is what is recognised.
+          // Kept short so it cannot crowd the count opposite it, and drawn
+          // from its own small images, as the mark is: a widget is given very
+          // little memory and a full-size picture simply does not appear.
+          Image("Wordmark")
             .resizable()
             .renderingMode(.template)
             .scaledToFit()
-            .frame(height: 22)
+            .frame(height: 16)
             .foregroundStyle(.white)
             .padding(.leading, 6)
-            .padding(.top, 4)
+            .padding(.top, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
           Label("\(context.state.total)", systemImage: "hourglass")
