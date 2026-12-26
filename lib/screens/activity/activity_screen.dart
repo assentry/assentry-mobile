@@ -267,7 +267,7 @@ class _WaitingSiteState extends State<WaitingSite> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${p.agent?.name ?? 'Your agent'} wants to sign in to ${p.site.name}',
+            '${p.agent?.phrase ?? 'Your agent'} wants to sign in to ${p.site.name}',
             style: T.rowTitle(),
           ),
           const SizedBox(height: 2),
