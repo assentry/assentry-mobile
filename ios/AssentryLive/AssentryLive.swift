@@ -208,10 +208,23 @@ private struct TimeBadge: View {
 /// something that would do nothing.
 private struct Answers: View {
   let state: WaitingAttributes.ContentState
+
+  private func primary(_ title: String) -> some View {
+    Text(title)
+      .font(.subheadline.weight(.bold))
+      .foregroundStyle(deepNavy)
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 7)
+      .background(amber, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+  }
+
   var body: some View {
     if #available(iOS 17.0, *) {
       HStack(spacing: 9) {
-        Button(intent: AnswerRequestIntent(requestId: state.requestId, answer: "decline")) {
+        Button(intent: AnswerRequestIntent(
+          requestId: state.requestId,
+          answer: state.ask == nil ? "decline" : "decline-permission"
+        )) {
           Text("Not now")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.white.opacity(0.9))
@@ -221,15 +234,16 @@ private struct Answers: View {
         }
         .buttonStyle(.plain)
 
-        Button(intent: AnswerRequestIntent(requestId: state.requestId, answer: "allow")) {
-          Text("Allow")
-            .font(.subheadline.weight(.bold))
-            .foregroundStyle(deepNavy)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
-            .background(amber, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        // A permission needs a length of time chosen, so it opens the app
+        // rather than pretending one press could finish it.
+        if let ask = state.ask, let url = URL(string: "assentry://renew/\(state.requestId)") {
+          Link(destination: url) { primary(ask == "setup" ? "Set up" : "Renew") }
+        } else {
+          Button(intent: AnswerRequestIntent(requestId: state.requestId, answer: "allow")) {
+            primary("Allow")
+          }
+          .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
       }
     } else {
       Text("Open Assentry to answer")
@@ -256,8 +270,12 @@ private struct LockScreenCard: View {
       Text(state.headline)
         .font(.system(.subheadline, design: .rounded).weight(.bold))
         .foregroundStyle(.white)
-        .lineLimit(2)
-        .minimumScaleFactor(0.7)
+        // One line, shrunk to fit: a second one pushes the card past the
+        // height iOS allows and both its ends are cut off.
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
+        // Full height always: it gives way in width only, never in size to
+        // make room for the rows around it.
         .fixedSize(horizontal: false, vertical: true)
       TimeBadge(state: state)
       Answers(state: state)

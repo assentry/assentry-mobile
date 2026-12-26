@@ -315,7 +315,8 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
             deadline: deadline ?? Date().addingTimeInterval(600),
             requestId: a["requestId"] as? String ?? "",
             opens: a["opens"] as? String ?? "activity",
-            more: a["more"] as? Int ?? 0
+            more: a["more"] as? Int ?? 0,
+            ask: a["ask"] as? String
           )
         )
       }
@@ -350,7 +351,9 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
 
   private func take(_ contexts: Set<UIOpenURLContext>) -> Bool {
     guard let url = contexts.map(\.url).first(where: { $0.scheme == "assentry" }) else { return false }
-    let place = url.host ?? "activity"
+    var place = url.host ?? "activity"
+    // Renew or Set up, pressed on the card: which request comes with it.
+    if place == "renew" { place = "renew/\(url.lastPathComponent)" }
     pendingOpen = place
     channel.invokeMethod("open", arguments: place)
     return true

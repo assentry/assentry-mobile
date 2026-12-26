@@ -188,4 +188,25 @@ void main() {
     expect(a['domain'], '');
     expect(a['headline'], 'wants to sign in to oppX');
   });
+
+  test('a permission that is missing gets the card too', () async {
+    Store.instance.sites = const Sites();
+    await LiveStatus.show(
+      Notices(
+        permissions: [
+          PermissionAsk(
+            id: 'p1',
+            agent: Agent(id: 'a1', platform: 'claude', createdAt: DateTime(2026)),
+            siteName: 'oppX',
+            siteDomain: 'oppx.com',
+            requestedAt: DateTime.now(),
+          ),
+        ],
+      ),
+    );
+    final a = calls.single.arguments as Map;
+    expect(a['requestId'], 'p1');
+    expect(a['ask'], 'setup');
+    expect(a['headline'], 'needs permission for oppX (oppx.com)');
+  });
 }

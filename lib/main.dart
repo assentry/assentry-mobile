@@ -13,6 +13,7 @@ import 'data/auth.dart';
 import 'data/push.dart';
 import 'data/settings.dart';
 import 'data/store.dart';
+import 'screens/call/request_screen.dart';
 import 'screens/activity/activity_screen.dart';
 import 'screens/agents/agents_screen.dart';
 import 'screens/auth/auth_screens.dart';
@@ -114,7 +115,9 @@ class _AssentryAppState extends State<AssentryApp> with WidgetsBindingObserver {
 
   /// A tap on the waiting status in the phone's status area or lock screen.
   void _openFromLive(String place) {
-    if (place == 'profile') {
+    if (place.startsWith('renew/')) {
+      RequestScreen.show(kind: 'permission', itemId: place.substring(6));
+    } else if (place == 'profile') {
       Nav.goTab(Nav.profile);
     } else if (place == 'overview') {
       Nav.goTab(Nav.overview);

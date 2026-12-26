@@ -35,6 +35,9 @@ struct WaitingAttributes: ActivityAttributes {
     /// Anything else waiting. Counted, never spelled out: this card is about
     /// one ask, and the rest is a reason to open the app, not to read here.
     var more: Int
+    /// Nil for a sign-in. "setup" or "renew" when it is the agent's own
+    /// permission that is missing, which the answers have to say differently.
+    var ask: String? = nil
   }
 }
 
