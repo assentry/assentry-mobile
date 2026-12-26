@@ -41,7 +41,6 @@ struct WaitingLiveActivity: Widget {
           VStack(alignment: .leading, spacing: 5) {
             Flow(state: context.state)
             Headline(state: context.state)
-            Bar(state: context.state)
             TimeBadge(state: context.state)
             Answers(state: context.state)
           }
@@ -150,22 +149,6 @@ private struct Chevrons: View {
   }
 }
 
-/// The line under the ask, with the window draining along it.
-private struct Bar: View {
-  let state: WaitingAttributes.ContentState
-  var body: some View {
-    ProgressView(timerInterval: state.startedAt...state.deadline, countsDown: true) {
-      EmptyView()
-    } currentValueLabel: {
-      EmptyView()
-    }
-    .progressViewStyle(.linear)
-    .tint(amber)
-    .scaleEffect(x: 1, y: 0.7, anchor: .center)
-    .clipShape(Capsule())
-  }
-}
-
 /// Who is asking, who is being asked, and Assentry standing between them.
 /// The card's first job is to say that this is a request passing through, not
 /// a message from a website.
@@ -207,7 +190,7 @@ private struct TimeBadge: View {
   var body: some View {
     VStack(spacing: 0) {
       Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
-        .font(.system(.title3, design: .rounded).weight(.heavy).monospacedDigit())
+        .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
         .foregroundStyle(amber)
         .lineLimit(1)
         .multilineTextAlignment(.center)
@@ -263,7 +246,7 @@ private struct LockScreenCard: View {
     // Seven things in a card of about a hundred and sixty points, so every
     // gap is counted. The name on its own line, the agent under it, the ask,
     // then the line with the clock beneath it, then the two answers.
-    VStack(alignment: .leading, spacing: 5) {
+    VStack(alignment: .leading, spacing: 7) {
       Flow(state: state)
       Text(state.agent)
         .font(.caption2.weight(.medium))
@@ -276,12 +259,11 @@ private struct LockScreenCard: View {
         .lineLimit(2)
         .minimumScaleFactor(0.7)
         .fixedSize(horizontal: false, vertical: true)
-      Bar(state: state).padding(.top, 1)
       TimeBadge(state: state)
       Answers(state: state)
     }
     .padding(.horizontal, 15)
-    .padding(.vertical, 10)
+    .padding(.vertical, 12)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
       LinearGradient(
