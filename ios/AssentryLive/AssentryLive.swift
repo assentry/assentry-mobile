@@ -217,7 +217,7 @@ private struct Answers: View {
             .foregroundStyle(.white.opacity(0.9))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
-            .background(.white.opacity(0.13), in: Capsule())
+            .background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
 
@@ -227,7 +227,7 @@ private struct Answers: View {
             .foregroundStyle(deepNavy)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
-            .background(amber, in: Capsule())
+            .background(amber, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
       }
