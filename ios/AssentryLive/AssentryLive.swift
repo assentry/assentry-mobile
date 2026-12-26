@@ -30,26 +30,11 @@ struct WaitingLiveActivity: Widget {
         .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
       DynamicIsland {
-        DynamicIslandExpandedRegion(.leading) {
-          Wordmark(height: 17)
-            .padding(.leading, 4)
-        }
-        DynamicIslandExpandedRegion(.trailing) {
-          EmptyView()
-        }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: 5) {
-            Flow(state: context.state)
-            Headline(state: context.state)
-            if isExpired(context) {
-              Expired()
-            } else {
-              TimeBadge(state: context.state)
-              Answers(state: context.state)
-            }
-          }
-          .padding(.horizontal, 4)
-          .padding(.top, 2)
+          // The same card as the lock screen's, only closer set: the camera
+          // takes the top of the island, so there is less height to draw in.
+          CardBody(state: context.state, expired: isExpired(context), tight: true)
+            .padding(.horizontal, 4)
         }
       } compactLeading: {
         MarkBadge(size: 18)
@@ -62,6 +47,7 @@ struct WaitingLiveActivity: Widget {
       }
       .widgetURL(URL(string: "assentry://\(context.state.opens)"))
       .keylineTint(amber)
+      .contentMargins(.bottom, 16, for: .expanded)
     }
   }
 }
@@ -95,21 +81,6 @@ private struct MarkBadge: View {
       .foregroundStyle(amber)
       .frame(width: size, height: size)
       .background(amber.opacity(0.16), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
-  }
-}
-
-/// Who is asking, and the domain they are asking about. The domain is set in
-/// its own chip rather than run into the sentence: it is the fact a person
-/// should be able to check at a glance without reading a line of prose.
-private struct Headline: View {
-  let state: WaitingAttributes.ContentState
-  var body: some View {
-    Text(state.headline)
-      .font(.system(.headline, design: .rounded).weight(.bold))
-      .foregroundStyle(.white)
-      .lineLimit(2)
-      .minimumScaleFactor(0.8)
-      .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -186,26 +157,39 @@ private struct Flow: View {
 /// needs no box to say so.
 ///
 /// On a dimmed always-on screen iOS hides a countdown's seconds and draws
-/// "8:--", with no setting to stop it. So while dimmed there is no time on the
-/// card at all. The space is kept, so nothing moves when the screen wakes.
+/// "8:--", with no setting to stop it. So while dimmed the card says when the
+/// time runs out instead, which stays true without being redrawn. "Expires at"
+/// sits above it, so it can't be taken for the time now. Two lines either way,
+/// so nothing else moves when the screen dims or wakes.
 private struct TimeBadge: View {
   let state: WaitingAttributes.ContentState
+  var tight = false
   @Environment(\.isLuminanceReduced) private var dimmed
+
+  private func label(_ text: String) -> some View {
+    Text(text)
+      .font(.system(size: 10, weight: .semibold))
+      .foregroundStyle(.white.opacity(0.5))
+      .lineLimit(1)
+  }
 
   var body: some View {
     VStack(spacing: 0) {
-      Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
-        .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
-        .foregroundStyle(amber)
-        .lineLimit(1)
-        .multilineTextAlignment(.center)
-      Text("minutes remaining")
-        .font(.system(size: 10, weight: .semibold))
-        .foregroundStyle(.white.opacity(0.5))
-        .lineLimit(1)
+      if dimmed { label("Expires at") }
+      Group {
+        if dimmed {
+          Text(state.deadline, style: .time)
+        } else {
+          Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
+        }
+      }
+      .font(.system(tight ? .title3 : .title2, design: .rounded).weight(.heavy).monospacedDigit())
+      .foregroundStyle(amber)
+      .lineLimit(1)
+      .multilineTextAlignment(.center)
+      if !dimmed { label("minutes remaining") }
     }
     .frame(maxWidth: .infinity, alignment: .center)
-    .opacity(dimmed ? 0 : 1)
   }
 }
 
@@ -214,19 +198,23 @@ private struct TimeBadge: View {
 /// something that would do nothing.
 private struct Answers: View {
   let state: WaitingAttributes.ContentState
+  var tight = false
+  private var inset: CGFloat { tight ? 5 : 7 }
+  /// Narrower on the island, where full-width buttons crowd its curved edge.
+  private var width: CGFloat { tight ? 112 : .infinity }
 
   private func primary(_ title: String) -> some View {
     Text(title)
       .font(.subheadline.weight(.bold))
       .foregroundStyle(deepNavy)
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, 7)
+      .frame(maxWidth: width)
+      .padding(.vertical, inset)
       .background(amber, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
   }
 
   var body: some View {
     if #available(iOS 17.0, *) {
-      HStack(spacing: 9) {
+      HStack(spacing: tight ? 32 : 9) {
         Button(intent: AnswerRequestIntent(
           requestId: state.requestId,
           answer: state.ask == nil ? "decline" : "decline-permission"
@@ -234,8 +222,8 @@ private struct Answers: View {
           Text("Not now")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.white.opacity(0.9))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
+            .frame(maxWidth: width)
+            .padding(.vertical, inset)
             .background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -251,6 +239,7 @@ private struct Answers: View {
           .buttonStyle(.plain)
         }
       }
+      .frame(maxWidth: .infinity)
     } else {
       Text("Open Assentry to answer")
         .font(.footnote.weight(.medium))
@@ -276,15 +265,20 @@ private struct Expired: View {
   }
 }
 
-private struct LockScreenCard: View {
+/// The card itself, the one template every place that has room for it draws:
+/// the lock screen and the expanded Dynamic Island. A change to what is on it
+/// is made here and shows in both.
+private struct CardBody: View {
   let state: WaitingAttributes.ContentState
   let expired: Bool
+  /// Closer set, for where there is less height. Same rows, same order.
+  var tight = false
 
   var body: some View {
     // Seven things in a card of about a hundred and sixty points, so every
     // gap is counted. The name on its own line, the agent under it, the ask,
     // then the line with the clock beneath it, then the two answers.
-    VStack(alignment: .leading, spacing: 7) {
+    VStack(alignment: .leading, spacing: tight ? 1 : 7) {
       Flow(state: state)
       Text(state.agent)
         .font(.caption2.weight(.medium))
@@ -292,7 +286,7 @@ private struct LockScreenCard: View {
         .lineLimit(1)
         .truncationMode(.tail)
       Text(state.headline)
-        .font(.system(.subheadline, design: .rounded).weight(.bold))
+        .font(.system(tight ? .footnote : .subheadline, design: .rounded).weight(.bold))
         .foregroundStyle(.white)
         // One line, shrunk to fit: a second one pushes the card past the
         // height iOS allows and both its ends are cut off.
@@ -304,10 +298,20 @@ private struct LockScreenCard: View {
       if expired {
         Expired()
       } else {
-        TimeBadge(state: state)
-        Answers(state: state)
+        TimeBadge(state: state, tight: tight)
+        Answers(state: state, tight: tight)
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private struct LockScreenCard: View {
+  let state: WaitingAttributes.ContentState
+  let expired: Bool
+
+  var body: some View {
+    CardBody(state: state, expired: expired)
     .padding(.horizontal, 15)
     .padding(.vertical, 12)
     .frame(maxWidth: .infinity, alignment: .leading)
