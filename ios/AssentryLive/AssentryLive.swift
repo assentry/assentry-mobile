@@ -38,10 +38,10 @@ struct WaitingLiveActivity: Widget {
           EmptyView()
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: 7) {
+          VStack(alignment: .leading, spacing: 5) {
             Headline(state: context.state)
+            Bar(state: context.state).padding(.top, 2)
             TimeBadge(state: context.state)
-            Bar(state: context.state)
             Answers(state: context.state)
           }
           .padding(.horizontal, 4)
@@ -160,12 +160,18 @@ private struct Bar: View {
 private struct TimeBadge: View {
   let state: WaitingAttributes.ContentState
   var body: some View {
-    Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
-      .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
-      .foregroundStyle(amber)
-      .lineLimit(1)
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, alignment: .center)
+    VStack(spacing: 0) {
+      Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
+        .font(.system(.title3, design: .rounded).weight(.heavy).monospacedDigit())
+        .foregroundStyle(amber)
+        .lineLimit(1)
+        .multilineTextAlignment(.center)
+      Text("minutes remaining")
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.5))
+        .lineLimit(1)
+    }
+    .frame(maxWidth: .infinity, alignment: .center)
   }
 }
 
@@ -182,7 +188,7 @@ private struct Answers: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.white.opacity(0.9))
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
+            .padding(.vertical, 7)
             .background(.white.opacity(0.13), in: Capsule())
         }
         .buttonStyle(.plain)
@@ -192,7 +198,7 @@ private struct Answers: View {
             .font(.subheadline.weight(.bold))
             .foregroundStyle(deepNavy)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
+            .padding(.vertical, 7)
             .background(amber, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -209,28 +215,31 @@ private struct LockScreenCard: View {
   let state: WaitingAttributes.ContentState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
-        Wordmark(height: 17)
-        Text(state.agent)
-          .font(.caption2.weight(.medium))
-          .foregroundStyle(.white.opacity(0.6))
-          .lineLimit(1)
-          .truncationMode(.tail)
-        Spacer(minLength: 0)
-      }
+    // Seven things in a card of about a hundred and sixty points, so every
+    // gap is counted. The name on its own line, the agent under it, the ask,
+    // then the line with the clock beneath it, then the two answers.
+    VStack(alignment: .leading, spacing: 5) {
+      Wordmark(height: 16)
+      Text(state.agent)
+        .font(.caption2.weight(.medium))
+        .foregroundStyle(.white.opacity(0.6))
+        .lineLimit(1)
+        .truncationMode(.tail)
       Text(state.headline)
         .font(.system(.subheadline, design: .rounded).weight(.bold))
         .foregroundStyle(.white)
         .lineLimit(2)
-        .minimumScaleFactor(0.75)
+        .minimumScaleFactor(0.7)
         .fixedSize(horizontal: false, vertical: true)
-      TimeBadge(state: state)
+        .padding(.top, 1)
       Bar(state: state)
+        .padding(.top, 2)
+      TimeBadge(state: state)
       Answers(state: state)
+        .padding(.top, 1)
     }
     .padding(.horizontal, 15)
-    .padding(.vertical, 11)
+    .padding(.vertical, 10)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
       LinearGradient(
