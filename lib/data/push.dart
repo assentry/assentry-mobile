@@ -10,6 +10,7 @@ import '../screens/call/request_screen.dart';
 import '../ui/nav.dart';
 import 'api.dart';
 import 'auth.dart';
+import 'store.dart';
 import 'models.dart';
 import 'ring.dart';
 import 'settings.dart';
@@ -105,7 +106,7 @@ class Push extends ChangeNotifier {
       final tap = await _channel
           .invokeMethod<Map>('initialTap')
           .catchError((_) => null);
-      if (tap != null) _openFromPayload(Map<String, dynamic>.from(tap));
+      if (tap != null) await _fromTap(Map<String, dynamic>.from(tap));
     }
   }
 
@@ -195,11 +196,55 @@ class Push extends ChangeNotifier {
         _pushToken = call.arguments as String?;
         await register();
       case 'tap':
-        _openFromPayload(Map<String, dynamic>.from(call.arguments as Map));
+        await _fromTap(Map<String, dynamic>.from(call.arguments as Map));
       // No 'ring' case any more: a ring push is shown by iOS as the banner it
       // would have shown on the lock screen, wherever the app is. Routing it
       // here as well would be the second way of presenting one event, which is
       // the thing this is meant to stop.
+    }
+  }
+
+  /// A notification was acted on. A button answers it where it stands; a tap
+  /// on the notification itself opens the request, as it always has.
+  Future<void> _fromTap(Map<String, dynamic> p) async {
+    final action = p['action'] as String?;
+    if (action == null) {
+      _openFromPayload(p);
+      return;
+    }
+    await _answer(p, action);
+  }
+
+  /// Allow or Not now, pressed on the notification. Only a sign-in carries
+  /// these buttons, so only a sign-in is answered here: a detail has to be
+  /// typed and a permission renewed, and a button that cannot finish the job
+  /// would be a button that lies.
+  ///
+  /// If it does not go through - the ten minutes are up, or the phone is
+  /// offline - nothing is faked. The request is left as it was, so the
+  /// service keeps reaching the person about it, and the screen is opened so
+  /// the real state is there when they next look.
+  Future<void> _answer(Map<String, dynamic> p, String action) async {
+    final a = p['assentry'] is Map
+        ? Map<String, dynamic>.from(p['assentry'] as Map)
+        : p;
+    final kind = a['kind'] as String?;
+    final itemId = a['itemId'] as String?;
+    final ringId = a['id'] as String?;
+    if (kind != 'site' || itemId == null || !Auth.instance.signedIn) return;
+    if (ringId != null && ringId.isNotEmpty) {
+      await Api.instance
+          .post('/me/rings/$ringId/answered')
+          .catchError((_) => <String, dynamic>{});
+    }
+    try {
+      await Api.instance.post(
+        '/me/sites/$itemId/${action == 'allow' ? 'allow' : 'decline'}',
+      );
+      await Store.instance.refreshDashboard();
+    } catch (e) {
+      debugPrint('[push] $action from the notification did not go through: $e');
+      _openFromPayload(p);
     }
   }
 

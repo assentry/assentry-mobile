@@ -11,6 +11,9 @@ import UserNotifications
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    // Before any push can arrive: a notification only shows the buttons of a
+    // category the app has already registered.
+    AssentryPushPlugin.registerRingActions()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -61,6 +64,35 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
 
   init(channel: FlutterMethodChannel) {
     self.channel = channel
+  }
+
+  /// The ring's own buttons, so a sign-in can be answered from the lock
+  /// screen, a banner or the list, without opening the app first.
+  static let ringCategory = "assentry.ring"
+  static let allowAction = "assentry.allow"
+  static let declineAction = "assentry.decline"
+
+  static func registerRingActions() {
+    let allow = UNNotificationAction(
+      identifier: allowAction,
+      title: "Allow",
+      // iOS refuses to run this until the phone is unlocked, asking for Face
+      // ID or the passcode itself. Letting an agent into an account is not
+      // something a stranger holding the phone should manage from the lock
+      // screen, and this way the lock is the system's to enforce, not ours.
+      options: [.authenticationRequired]
+    )
+    // No such guard on declining: refusing something by accident costs the
+    // person nothing, and the agent can ask again.
+    let notNow = UNNotificationAction(identifier: declineAction, title: "Not now", options: [])
+    UNUserNotificationCenter.current().setNotificationCategories([
+      UNNotificationCategory(
+        identifier: ringCategory,
+        actions: [allow, notNow],
+        intentIdentifiers: [],
+        options: []
+      )
+    ])
   }
 
   static func register(with registrar: FlutterPluginRegistrar) {
@@ -154,12 +186,30 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
     for (k, v) in response.notification.request.content.userInfo {
       if let key = k as? String { info[key] = v }
     }
-    if dartReady {
-      channel.invokeMethod("tap", arguments: info)
-    } else {
-      pendingTap = info
+    // Which button, if any. A plain tap opens the request, as it always has.
+    let pressed: String?
+    switch response.actionIdentifier {
+    case Self.allowAction: pressed = "allow"
+    case Self.declineAction: pressed = "decline"
+    default: pressed = nil
     }
-    completionHandler()
+    if let pressed { info["action"] = pressed }
+
+    guard dartReady else {
+      // Launched by the notification: Dart picks this up through initialTap,
+      // button and all, as soon as it is running.
+      pendingTap = info
+      completionHandler()
+      return
+    }
+    if pressed == nil {
+      channel.invokeMethod("tap", arguments: info)
+      completionHandler()
+    } else {
+      // A button has work to do - telling the service - so iOS is asked to
+      // keep us alive until Dart says it is finished.
+      channel.invokeMethod("tap", arguments: info) { _ in completionHandler() }
+    }
   }
 }
 
