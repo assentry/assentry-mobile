@@ -1,5 +1,6 @@
 import 'package:assentry/data/live.dart';
 import 'package:assentry/data/models.dart';
+import 'package:assentry/data/ring.dart';
 import 'package:assentry/data/store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,8 +23,18 @@ SiteRow waiting({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final calls = <MethodCall>[];
+  final rings = <String>[];
+  tearDown(Ringer.stop);
   setUp(() {
     calls.clear();
+    rings.clear();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('io.assentry.app/ring'), (
+          c,
+        ) async {
+          rings.add(c.method);
+          return null;
+        });
     LiveStatus.forget();
     Store.instance.sites = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -107,6 +118,28 @@ void main() {
     expect(a['agent'], 'Your agent');
   });
 
+  test('a sign-in that has just arrived rings once, until it goes', () async {
+    Store.instance.sites = Sites(
+      pending: [waiting(id: 's1', name: 'oppX', ago: Duration.zero)],
+    );
+    await LiveStatus.show(const Notices(sites: 1));
+    await LiveStatus.show(const Notices(sites: 1, count: 1));
+    expect(rings, ['start']);
+    Store.instance.sites = null;
+    await LiveStatus.show(const Notices());
+    expect(rings, ['start', 'stop']);
+  });
+
+  test('one that has been waiting a while shows without ringing', () async {
+    Store.instance.sites = Sites(
+      pending: [
+        waiting(id: 's1', name: 'oppX', ago: const Duration(minutes: 3)),
+      ],
+    );
+    await LiveStatus.show(const Notices(sites: 1));
+    expect(rings, isEmpty);
+  });
+
   test('the oldest goes on the card, since it has least time left', () async {
     Store.instance.sites = Sites(
       pending: [
@@ -129,7 +162,9 @@ void main() {
       ],
     );
     await LiveStatus.show(const Notices(sites: 1));
-    expect(calls, isEmpty);
+    // Nothing is put up, and anything a push left there is taken down, once.
+    await LiveStatus.show(const Notices(sites: 1));
+    expect(calls.map((c) => c.method), ['end']);
   });
 
   test('the card goes when the sign-in does', () async {

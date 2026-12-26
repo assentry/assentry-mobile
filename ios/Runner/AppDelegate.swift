@@ -32,21 +32,38 @@ import UserNotifications
 }
 
 /// Plays the ring while the request is on screen: on a loop, even with the phone on silent,
-/// until the person acts or closes it. Only the app's own request screen starts it.
+/// until the person acts or closes it, and never for more than thirty seconds. Started by
+/// the request screen, the lock screen card, and a sign-in ring that lands while the app is open.
 enum RingPlayer {
   private static var player: AVAudioPlayer?
 
-  static func start(path: String) {
+  private static var limit: DispatchWorkItem?
+
+  /// Starting it while it is already ringing changes nothing: the card and the
+  /// notification announce the same sign-in, and it should not stutter.
+  @discardableResult
+  static func start(path: String) -> Bool {
+    if player?.isPlaying == true { return true }
     stop()
     let session = AVAudioSession.sharedInstance()
     try? session.setCategory(.playback, options: [.duckOthers])
     try? session.setActive(true)
     player = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
     player?.numberOfLoops = -1
-    player?.play()
+    guard player?.play() == true else {
+      stop()
+      return false
+    }
+    // Held here as well as in Dart, which may not be the one that started it.
+    let end = DispatchWorkItem { stop() }
+    limit = end
+    DispatchQueue.main.asyncAfter(deadline: .now() + 30, execute: end)
+    return true
   }
 
   static func stop() {
+    limit?.cancel()
+    limit = nil
     guard player != nil else { return }
     player?.stop()
     player = nil
@@ -157,6 +174,10 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
 
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Foundation.Data) {
     let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+    #if DEBUG
+      // For sending a test push by hand, from Apple's push console.
+      NSLog("[assentry] push token %@", token)
+    #endif
     channel.invokeMethod("token", arguments: token)
   }
 
@@ -174,6 +195,17 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    // A sign-in ring arriving while the app is open is rung by us instead: ours
+    // loops and stops on the answer, and the two must not play over each other.
+    // If ours cannot start, the notification keeps its sound.
+    let ring = notification.request.content.userInfo["assentry"] as? [String: Any]
+    if ring?["type"] as? String == "ring", ring?["kind"] as? String == "site",
+      let path = Bundle.main.path(forResource: "ring", ofType: "caf"),
+      RingPlayer.start(path: path)
+    {
+      completionHandler([.banner, .list])
+      return
+    }
     completionHandler([.banner, .list, .sound])
   }
 
@@ -182,6 +214,8 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
     didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
+    // Tapped or answered: either way the person has heard it.
+    RingPlayer.stop()
     var info: [String: Any] = [:]
     for (k, v) in response.notification.request.content.userInfo {
       if let key = k as? String { info[key] = v }
@@ -234,17 +268,40 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
     // Flutter was up has been held and comes through now.
     LiveAnswer.handler = { [weak instance] requestId, answer in
       DispatchQueue.main.async {
+        RingPlayer.stop()
         instance?.channel.invokeMethod("answer", arguments: ["requestId": requestId, "answer": answer])
       }
     }
     LiveAnswer.drain()
+    instance.watchStartToken()
+  }
+
+  private var startToken: String?
+
+  /// The address the service sends to when it wants the card put on a phone
+  /// whose app is not running (iOS 17.2 and later).
+  private func watchStartToken() {
+    guard #available(iOS 17.2, *) else { return }
+    Task { @MainActor [weak self] in
+      for await data in Activity<WaitingAttributes>.pushToStartTokenUpdates {
+        let token = data.map { String(format: "%02x", $0) }.joined()
+        self?.startToken = token
+        self?.channel.invokeMethod("startToken", arguments: token)
+      }
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "update":
       let a = call.arguments as? [String: Any] ?? [:]
+      // Whether this sign-in was already on the card - a push may have put it
+      // there, and rung, while the app was closed.
+      var onScreen = false
       if #available(iOS 16.2, *) {
+        onScreen = Activity<WaitingAttributes>.activities.contains {
+          $0.content.state.requestId == a["requestId"] as? String
+        }
         let started = (a["startedAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
         let deadline = (a["deadline"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
         LiveWaiting.update(
@@ -262,7 +319,9 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
           )
         )
       }
-      result(nil)
+      result(onScreen)
+    case "startToken":
+      result(startToken)
     case "end":
       if #available(iOS 16.2, *) { LiveWaiting.end() }
       result(nil)
@@ -320,7 +379,13 @@ enum LiveWaiting {
       // Never more than one.
       for extra in running.dropFirst() { Task { await extra.end(nil, dismissalPolicy: .immediate) } }
     } else {
-      _ = try? Activity.request(attributes: WaitingAttributes(), content: content, pushType: nil)
+      do {
+        _ = try Activity.request(attributes: WaitingAttributes(), content: content, pushType: nil)
+        NSLog("[assentry] card started")
+      } catch {
+        // iOS may refuse one from the background; this is how we find out.
+        NSLog("[assentry] card refused: %@", "\(error)")
+      }
     }
   }
 

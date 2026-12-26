@@ -151,6 +151,15 @@ class Push extends ChangeNotifier {
   /// Tells the service where to reach this phone, and its time zone (for quiet hours).
   Future<void> register() async {
     if (!Auth.instance.signedIn) return;
+    // Where to send a push that puts the card up by itself.
+    String? liveStartToken;
+    if (Platform.isIOS && on) {
+      try {
+        liveStartToken = await const MethodChannel(
+          'io.assentry.app/live',
+        ).invokeMethod<String>('startToken');
+      } catch (_) {}
+    }
     try {
       await Api.instance.put('/me/device', {
         'platform': Platform.isIOS ? 'ios' : 'android',
@@ -160,6 +169,7 @@ class Push extends ChangeNotifier {
         if (Platform.isIOS) 'voipToken': on ? _voipToken : null,
         if (Platform.isIOS)
           'apnsEnv': _apnsProduction ? 'production' : 'sandbox',
+        if (Platform.isIOS) 'liveStartToken': liveStartToken,
         'timeZone': ?await _timeZone(),
       });
     } on ApiError catch (e) {

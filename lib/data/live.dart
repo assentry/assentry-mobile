@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'models.dart';
 import 'push.dart';
+import 'ring.dart';
 import 'store.dart';
 
 /// The wording for what's waiting, shared by the Overview card and the phone's status area.
@@ -36,6 +37,19 @@ class LiveStatus {
   static const _channel = MethodChannel('io.assentry.app/live');
   static String? _shown;
 
+  /// The sign-in the card is ringing for, or last rang for. One ring each: the
+  /// card is redrawn when the count behind it changes, and that is not news.
+  static String? _rang;
+
+  /// Set once the card has been taken down, so that is asked for only once. A
+  /// push can put a card up without this app having sent it, so "we showed
+  /// nothing" is not the same as "there is nothing on screen".
+  static bool _cleared = false;
+
+  /// Only a sign-in that has just arrived rings. Opening the app on one that
+  /// has sat for minutes shows the card without startling anyone.
+  static const _fresh = Duration(minutes: 1);
+
   /// Whether the phone will show the card at all. iOS asks the first time one
   /// is started and remembers a no; after that nothing appears, anywhere, with
   /// no error and nothing in the app to say so. Null until it has been asked.
@@ -55,7 +69,10 @@ class LiveStatus {
     if (!Platform.isIOS && !Platform.isAndroid) return;
     _channel.setMethodCallHandler((call) async {
       switch (call.method) {
+        case 'startToken':
+          await Push.instance.register();
         case 'open':
+          await Ringer.stop();
           onOpen('${call.arguments}');
         case 'answer':
           // Allow or Not now, pressed on the card itself.
@@ -88,6 +105,8 @@ class LiveStatus {
   @visibleForTesting
   static void forget() {
     _shown = null;
+    _rang = null;
+    _cleared = false;
     allowed = null;
   }
 
@@ -95,6 +114,7 @@ class LiveStatus {
   static Future<void> stop() async {
     Store.instance.removeListener(_sync);
     _shown = null;
+    await Ringer.stop();
     try {
       await _channel.invokeMethod('end');
     } catch (_) {}
@@ -115,13 +135,28 @@ class LiveStatus {
     return pending.first;
   }
 
+  /// Our own ring, alongside the card: a Live Activity makes no sound when it
+  /// starts, but we are the ones starting it, so we know when to ring. Android
+  /// has its own ringing notification.
+  static Future<void> _ring(SiteRow row) async {
+    if (Platform.isAndroid || allowed == false || row.id == _rang) return;
+    // The one that was ringing has left the card.
+    if (_rang != null) await Ringer.stop();
+    _rang = row.id;
+    if (DateTime.now().difference(row.requestedAt) > _fresh) return;
+    await Ringer.start();
+  }
+
   static Future<void> show(Notices n) async {
     final row = _soonest();
     // Nothing that can still be answered: the card has nothing to count down
     // to, so it goes rather than sitting there finished.
     if (row == null) {
-      if (_shown == null) return;
+      // Nothing known yet is not the same as nothing waiting.
+      if (_shown == null && (_cleared || Store.instance.sites == null)) return;
       _shown = null;
+      _cleared = true;
+      await Ringer.stop();
       try {
         await _channel.invokeMethod('end');
       } catch (_) {}
@@ -148,6 +183,7 @@ class LiveStatus {
     final key = '${row.id}|$more';
     if (key == _shown) return;
     _shown = key;
+    _cleared = false;
     // "Your Claude agent (Personal Auth assistant)". The platform says what
     // kind of agent it is, which is what a person recognises; the label says
     // which one, which is what they need once they have several. Neither on
@@ -160,7 +196,7 @@ class LiveStatus {
     final platform = row.agent?.platform ?? '';
     final short = platform == 'other' ? 'Agent' : (platformLabels[platform] ?? 'Agent');
     try {
-      await _channel.invokeMethod('update', {
+      final onScreen = await _channel.invokeMethod<bool>('update', {
         'agent': agentLine,
         // One word for the row that shows the three parties: "Claude".
         'agentShort': short,
@@ -176,8 +212,12 @@ class LiveStatus {
         'opens': 'activity',
         'more': more,
       });
+      // Already there means it has already rung.
+      if (onScreen == true) _rang = row.id;
     } catch (_) {
       _shown = null;
+      return;
     }
+    await _ring(row);
   }
 }
