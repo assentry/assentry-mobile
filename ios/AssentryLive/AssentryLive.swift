@@ -38,9 +38,10 @@ struct WaitingLiveActivity: Widget {
           EmptyView()
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: 6) {
+          VStack(alignment: .leading, spacing: 5) {
             Flow(state: context.state)
             Headline(state: context.state)
+            Bar(state: context.state)
             TimeBadge(state: context.state)
             Answers(state: context.state)
           }
@@ -128,30 +129,40 @@ private struct Countdown: View {
   }
 }
 
-/// One leg of the journey from the agent to the site, drawn as a track that
-/// fills along its length.
+/// One leg of the journey from the agent to the site: three chevrons, bright
+/// at the front and fading behind, so the eye reads them as a direction.
 ///
-/// The fill is a system timer view, which is the only thing in a Live Activity
-/// that moves on its own: a widget cannot run a looping animation at all, so
-/// marching dashes or a travelling dot are out. This is real movement, drawn
-/// with the app closed and nothing updating.
-///
-/// The two legs run over different halves of the window, so the signal crosses
-/// to Assentry first and reaches the site as the time runs out.
-private struct Leg: View {
-  let from: Date
-  let to: Date
+/// They do not move, and cannot. A Live Activity has no render loop - it draws
+/// snapshots - so a widget cannot run a looping animation at all. The only
+/// things that move without an update are the system's timer views, and those
+/// are by definition a function of time. An app-driven animation would need an
+/// update per frame and would stop the moment the app was not running, which
+/// is exactly when this card is worth having.
+private struct Chevrons: View {
   var body: some View {
-    ProgressView(timerInterval: from...to, countsDown: false) {
+    HStack(spacing: 1) {
+      Image(systemName: "chevron.right").opacity(0.3)
+      Image(systemName: "chevron.right").opacity(0.6)
+      Image(systemName: "chevron.right").opacity(1)
+    }
+    .font(.system(size: 9, weight: .black))
+    .foregroundStyle(amber)
+  }
+}
+
+/// The line under the ask, with the window draining along it.
+private struct Bar: View {
+  let state: WaitingAttributes.ContentState
+  var body: some View {
+    ProgressView(timerInterval: state.startedAt...state.deadline, countsDown: true) {
       EmptyView()
     } currentValueLabel: {
       EmptyView()
     }
     .progressViewStyle(.linear)
     .tint(amber)
-    .scaleEffect(x: 1, y: 0.55, anchor: .center)
+    .scaleEffect(x: 1, y: 0.7, anchor: .center)
     .clipShape(Capsule())
-    .frame(maxWidth: .infinity)
   }
 }
 
@@ -161,19 +172,19 @@ private struct Leg: View {
 private struct Flow: View {
   let state: WaitingAttributes.ContentState
   var body: some View {
-    let half = state.startedAt.addingTimeInterval(
-      state.deadline.timeIntervalSince(state.startedAt) / 2
-    )
-    HStack(spacing: 7) {
+    HStack(spacing: 6) {
       Text(state.agentShort)
         .font(.caption2.weight(.bold))
         .foregroundStyle(.white.opacity(0.85))
         .lineLimit(1)
         .fixedSize()
-      Leg(from: state.startedAt, to: half)
-      Wordmark(height: 13)
-        .fixedSize()
-      Leg(from: half, to: state.deadline)
+      Spacer(minLength: 2)
+      Chevrons()
+      Spacer(minLength: 2)
+      Wordmark(height: 13).fixedSize()
+      Spacer(minLength: 2)
+      Chevrons()
+      Spacer(minLength: 2)
       Text(state.site)
         .font(.caption2.weight(.bold))
         .foregroundStyle(.white.opacity(0.85))
@@ -252,7 +263,7 @@ private struct LockScreenCard: View {
     // Seven things in a card of about a hundred and sixty points, so every
     // gap is counted. The name on its own line, the agent under it, the ask,
     // then the line with the clock beneath it, then the two answers.
-    VStack(alignment: .leading, spacing: 7) {
+    VStack(alignment: .leading, spacing: 5) {
       Flow(state: state)
       Text(state.agent)
         .font(.caption2.weight(.medium))
@@ -265,11 +276,12 @@ private struct LockScreenCard: View {
         .lineLimit(2)
         .minimumScaleFactor(0.7)
         .fixedSize(horizontal: false, vertical: true)
+      Bar(state: state).padding(.top, 1)
       TimeBadge(state: state)
       Answers(state: state)
     }
     .padding(.horizontal, 15)
-    .padding(.vertical, 11)
+    .padding(.vertical, 10)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
       LinearGradient(
