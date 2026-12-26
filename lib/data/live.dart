@@ -157,9 +157,13 @@ class LiveStatus {
     final agentLine = label.isNotEmpty && !who.toLowerCase().contains(label.toLowerCase())
         ? '$who ($label)'
         : who;
+    final platform = row.agent?.platform ?? '';
+    final short = platform == 'other' ? 'Agent' : (platformLabels[platform] ?? 'Agent');
     try {
       await _channel.invokeMethod('update', {
         'agent': agentLine,
+        // One word for the row that shows the three parties: "Claude".
+        'agentShort': short,
         'site': site,
         'domain': domain,
         // Reads straight on from the agent line above it: "Your Claude

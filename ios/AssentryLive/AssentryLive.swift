@@ -38,9 +38,9 @@ struct WaitingLiveActivity: Widget {
           EmptyView()
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: 5) {
+          VStack(alignment: .leading, spacing: 6) {
+            Flow(state: context.state)
             Headline(state: context.state)
-            Bar(state: context.state).padding(.top, 2)
             TimeBadge(state: context.state)
             Answers(state: context.state)
           }
@@ -128,24 +128,58 @@ private struct Countdown: View {
   }
 }
 
-/// The window draining away: the one genuinely urgent fact here, since a
-/// request not answered inside it cannot be revived afterwards.
+/// One leg of the journey from the agent to the site, drawn as a track that
+/// fills along its length.
 ///
-/// A bar and nothing else. The number lives up in the header, because a lock
-/// screen card is barely over a hundred and fifty points tall and a row of
-/// its own for the clock pushed the buttons off the bottom of it.
-private struct Bar: View {
-  let state: WaitingAttributes.ContentState
+/// The fill is a system timer view, which is the only thing in a Live Activity
+/// that moves on its own: a widget cannot run a looping animation at all, so
+/// marching dashes or a travelling dot are out. This is real movement, drawn
+/// with the app closed and nothing updating.
+///
+/// The two legs run over different halves of the window, so the signal crosses
+/// to Assentry first and reaches the site as the time runs out.
+private struct Leg: View {
+  let from: Date
+  let to: Date
   var body: some View {
-    ProgressView(timerInterval: state.startedAt...state.deadline, countsDown: true) {
+    ProgressView(timerInterval: from...to, countsDown: false) {
       EmptyView()
     } currentValueLabel: {
       EmptyView()
     }
     .progressViewStyle(.linear)
     .tint(amber)
-    .scaleEffect(x: 1, y: 0.7, anchor: .center)
+    .scaleEffect(x: 1, y: 0.55, anchor: .center)
     .clipShape(Capsule())
+    .frame(maxWidth: .infinity)
+  }
+}
+
+/// Who is asking, who is being asked, and Assentry standing between them.
+/// The card's first job is to say that this is a request passing through, not
+/// a message from a website.
+private struct Flow: View {
+  let state: WaitingAttributes.ContentState
+  var body: some View {
+    let half = state.startedAt.addingTimeInterval(
+      state.deadline.timeIntervalSince(state.startedAt) / 2
+    )
+    HStack(spacing: 7) {
+      Text(state.agentShort)
+        .font(.caption2.weight(.bold))
+        .foregroundStyle(.white.opacity(0.85))
+        .lineLimit(1)
+        .fixedSize()
+      Leg(from: state.startedAt, to: half)
+      Wordmark(height: 13)
+        .fixedSize()
+      Leg(from: half, to: state.deadline)
+      Text(state.site)
+        .font(.caption2.weight(.bold))
+        .foregroundStyle(.white.opacity(0.85))
+        .lineLimit(1)
+        .fixedSize()
+    }
   }
 }
 
@@ -218,11 +252,11 @@ private struct LockScreenCard: View {
     // Seven things in a card of about a hundred and sixty points, so every
     // gap is counted. The name on its own line, the agent under it, the ask,
     // then the line with the clock beneath it, then the two answers.
-    VStack(alignment: .leading, spacing: 5) {
-      Wordmark(height: 16)
+    VStack(alignment: .leading, spacing: 7) {
+      Flow(state: state)
       Text(state.agent)
         .font(.caption2.weight(.medium))
-        .foregroundStyle(.white.opacity(0.6))
+        .foregroundStyle(.white.opacity(0.55))
         .lineLimit(1)
         .truncationMode(.tail)
       Text(state.headline)
@@ -231,15 +265,11 @@ private struct LockScreenCard: View {
         .lineLimit(2)
         .minimumScaleFactor(0.7)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 1)
-      Bar(state: state)
-        .padding(.top, 2)
       TimeBadge(state: state)
       Answers(state: state)
-        .padding(.top, 1)
     }
     .padding(.horizontal, 15)
-    .padding(.vertical, 10)
+    .padding(.vertical, 11)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
       LinearGradient(

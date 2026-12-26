@@ -15,6 +15,9 @@ struct WaitingAttributes: ActivityAttributes {
   public struct ContentState: Codable, Hashable {
     /// Who is asking, already worded: "Your Claude agent".
     var agent: String
+    /// The same agent in one word, for the row that shows the three parties:
+    /// "Claude". A sentence does not fit between two rules.
+    var agentShort: String
     /// The site's name, and its domain kept apart so the card can show both
     /// without either being the first thing cut.
     var site: String

@@ -250,6 +250,7 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
         LiveWaiting.update(
           WaitingAttributes.ContentState(
             agent: a["agent"] as? String ?? "Your agent",
+            agentShort: a["agentShort"] as? String ?? "Agent",
             site: a["site"] as? String ?? "",
             domain: a["domain"] as? String ?? "",
             headline: a["headline"] as? String ?? "",

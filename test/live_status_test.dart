@@ -51,6 +51,8 @@ void main() {
     expect(calls.single.method, 'update');
     final a = calls.single.arguments as Map;
     expect(a['agent'], 'Your Claude agent');
+    // One word for the row showing agent, Assentry and site.
+    expect(a['agentShort'], 'Claude');
 
     // With a name of its own, it says which agent as well as which kind.
     LiveStatus.forget();
@@ -86,6 +88,23 @@ void main() {
     // The app refreshes every few seconds; the same news is not sent again.
     await LiveStatus.show(const Notices(sites: 1));
     expect(calls, hasLength(1));
+  });
+
+  test('an agent of no known platform is just an agent', () async {
+    Store.instance.sites = Sites(
+      pending: [
+        waiting(
+          id: 's1',
+          name: 'oppX',
+          platform: 'other',
+          ago: const Duration(minutes: 1),
+        ),
+      ],
+    );
+    await LiveStatus.show(const Notices(sites: 1));
+    final a = calls.single.arguments as Map;
+    expect(a['agentShort'], 'Agent');
+    expect(a['agent'], 'Your agent');
   });
 
   test('the oldest goes on the card, since it has least time left', () async {
