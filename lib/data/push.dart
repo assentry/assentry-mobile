@@ -39,6 +39,10 @@ class Push extends ChangeNotifier {
   String status = 'notDetermined';
   String? _pushToken;
 
+  /// Whether iPhone has said yet if it allows notifications. Until it has,
+  /// [status] is only a guess.
+  bool _statusKnown = false;
+
   /// Where a ring is sent so it can take over a locked phone. A notification
   /// cannot do that; a call can. Null until iPhone gives it, and on Android.
   String? _voipToken;
@@ -122,6 +126,7 @@ class Push extends ChangeNotifier {
             .invokeMethod<String>('status')
             .catchError((_) => 'notDetermined') ??
         'notDetermined';
+    _statusKnown = true;
     notifyListeners();
   }
 
@@ -151,6 +156,9 @@ class Push extends ChangeNotifier {
   /// Tells the service where to reach this phone, and its time zone (for quiet hours).
   Future<void> register() async {
     if (!Auth.instance.signedIn) return;
+    // An address can arrive before the permission is known. Saying "off" then
+    // would make the service forget this phone; [start] registers once it knows.
+    if (Platform.isIOS && !_statusKnown) return;
     // Where to send a push that puts the card up by itself.
     String? liveStartToken;
     if (Platform.isIOS && on) {
@@ -163,13 +171,18 @@ class Push extends ChangeNotifier {
     try {
       await Api.instance.put('/me/device', {
         'platform': Platform.isIOS ? 'ios' : 'android',
-        'pushToken': on ? _pushToken : null,
+        // Not sent while iPhone hasn't given one, so a saved one is kept.
+        if (_pushToken != null || !on || !Platform.isIOS)
+          'pushToken': on ? _pushToken : null,
         // A ring goes to the VoIP address when there is one, so it arrives as a
         // call. Switched off, the service is told neither address.
         if (Platform.isIOS) 'voipToken': on ? _voipToken : null,
         if (Platform.isIOS)
           'apnsEnv': _apnsProduction ? 'production' : 'sandbox',
-        if (Platform.isIOS) 'liveStartToken': liveStartToken,
+        // Left out when iPhone hasn't handed one over yet, so the address the
+        // service already has is kept. Switched off, it is cleared.
+        if (Platform.isIOS && (liveStartToken != null || !on))
+          'liveStartToken': liveStartToken,
         'timeZone': ?await _timeZone(),
       });
     } on ApiError catch (e) {

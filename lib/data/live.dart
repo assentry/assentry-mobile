@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'api.dart';
 import 'models.dart';
 import 'push.dart';
 import 'ring.dart';
@@ -80,6 +81,10 @@ class LiveStatus {
           final id = a['requestId'] as String?;
           final answer = a['answer'] as String?;
           if (id == null || id.isEmpty || answer == null) return;
+          if (answer == 'decline-permission') {
+            if (!await _declinePermission(id)) onOpen('renew/$id');
+            return;
+          }
           final done = await Push.instance.answerSite(
             itemId: id,
             action: answer,
@@ -135,23 +140,54 @@ class LiveStatus {
     return pending.first;
   }
 
+  static Future<bool> _declinePermission(String id) async {
+    try {
+      await Api.instance.post('/me/permission-requests/$id/decline');
+      await Store.instance.refreshDashboard();
+      return true;
+    } catch (e) {
+      debugPrint('[live] decline did not go through: $e');
+      return false;
+    }
+  }
+
+  /// The permission an agent is waiting for, oldest first, inside the same
+  /// window as a sign-in.
+  static PermissionAsk? _permission(Notices n) {
+    final pending = n.permissions
+        .where((p) => p.requestedAt?.add(askWindow).isAfter(DateTime.now()) ?? false)
+        .toList();
+    if (pending.isEmpty) return null;
+    pending.sort((a, b) => a.requestedAt!.compareTo(b.requestedAt!));
+    return pending.first;
+  }
+
   /// Our own ring, alongside the card: a Live Activity makes no sound when it
   /// starts, but we are the ones starting it, so we know when to ring. Android
   /// has its own ringing notification.
-  static Future<void> _ring(SiteRow row) async {
-    if (Platform.isAndroid || allowed == false || row.id == _rang) return;
+  static Future<void> _ring(String id, DateTime requestedAt) async {
+    if (Platform.isAndroid || allowed == false || id == _rang) return;
     // The one that was ringing has left the card.
     if (_rang != null) await Ringer.stop();
-    _rang = row.id;
-    if (DateTime.now().difference(row.requestedAt) > _fresh) return;
+    _rang = id;
+    if (DateTime.now().difference(requestedAt) > _fresh) return;
     await Ringer.start();
   }
 
   static Future<void> show(Notices n) async {
-    final row = _soonest();
+    var row = _soonest();
+    var ask = _permission(n);
+    // One ask on the card: whichever has been waiting longest.
+    if (row != null && ask != null) {
+      if (ask.requestedAt!.isBefore(row.requestedAt)) {
+        row = null;
+      } else {
+        ask = null;
+      }
+    }
     // Nothing that can still be answered: the card has nothing to count down
     // to, so it goes rather than sitting there finished.
-    if (row == null) {
+    if (row == null && ask == null) {
       // Nothing known yet is not the same as nothing waiting.
       if (_shown == null && (_cleared || Store.instance.sites == null)) return;
       _shown = null;
@@ -163,10 +199,19 @@ class LiveStatus {
       return;
     }
 
+    final id = row?.id ?? ask!.id;
+    final requestedAt = row?.requestedAt ?? ask!.requestedAt!;
+    final agent = row != null
+        ? row.agent
+        : AgentRef(
+            id: ask!.agent.id,
+            platform: ask.agent.platform,
+            label: ask.agent.label,
+          );
     // A site may arrive with no domain, and in theory with no name: the card
     // must still say something, and must never print "null" at a person.
-    final domain = row.site.domain?.trim() ?? '';
-    final named = row.site.name.trim();
+    final domain = (row != null ? row.site.domain : ask!.siteDomain)?.trim() ?? '';
+    final named = (row != null ? row.site.name : ask!.siteName)?.trim() ?? '';
     final site = named.isNotEmpty
         ? named
         : (domain.isNotEmpty ? domain : 'a site');
@@ -176,11 +221,20 @@ class LiveStatus {
     final shown = domain.isNotEmpty && domain.toLowerCase() != site.toLowerCase()
         ? '$site ($domain)'
         : site;
-    final deadline = row.requestedAt.add(askWindow);
+    final kind = ask == null ? null : (ask.grant == null ? 'setup' : 'renew');
+    // A permission can be asked for with no site behind it. Worded short:
+    // the card has one line for this.
+    final noSite = ask != null && site == 'a site';
+    final headline = switch (kind) {
+      'setup' => noSite ? 'needs your permission' : 'needs permission for $shown',
+      'renew' => noSite ? 'needs its permission renewed' : 'needs renewal for $shown',
+      _ => 'wants to sign in to $shown',
+    };
+    final deadline = requestedAt.add(askWindow);
     // Everything else waiting, counted but not spelled out.
     final more =
         (n.permissions.length + n.sites + n.count - 1).clamp(0, 99).toInt();
-    final key = '${row.id}|$more';
+    final key = '$id|$more';
     if (key == _shown) return;
     _shown = key;
     _cleared = false;
@@ -188,12 +242,12 @@ class LiveStatus {
     // kind of agent it is, which is what a person recognises; the label says
     // which one, which is what they need once they have several. Neither on
     // its own is enough, and the label alone reads like a company.
-    final who = row.agent?.phrase ?? 'Your agent';
-    final label = row.agent?.label?.trim() ?? '';
+    final who = agent?.phrase ?? 'Your agent';
+    final label = agent?.label?.trim() ?? '';
     final agentLine = label.isNotEmpty && !who.toLowerCase().contains(label.toLowerCase())
         ? '$who ($label)'
         : who;
-    final platform = row.agent?.platform ?? '';
+    final platform = agent?.platform ?? '';
     final short = platform == 'other' ? 'Agent' : (platformLabels[platform] ?? 'Agent');
     try {
       final onScreen = await _channel.invokeMethod<bool>('update', {
@@ -205,19 +259,20 @@ class LiveStatus {
         // Reads straight on from the agent line above it: "Your Claude
         // agent (Personal Auth assistant) wants to sign in to oppX
         // (oppx.com)". One sentence, set in the card's two sizes.
-        'headline': 'wants to sign in to $shown',
-        'startedAt': row.requestedAt.millisecondsSinceEpoch,
+        'headline': headline,
+        'startedAt': requestedAt.millisecondsSinceEpoch,
         'deadline': deadline.millisecondsSinceEpoch,
-        'requestId': row.id,
-        'opens': 'activity',
+        'requestId': id,
+        'opens': ask == null ? 'activity' : 'overview',
         'more': more,
+        'ask': ?kind,
       });
       // Already there means it has already rung.
-      if (onScreen == true) _rang = row.id;
+      if (onScreen == true) _rang = id;
     } catch (_) {
       _shown = null;
       return;
     }
-    await _ring(row);
+    await _ring(id, requestedAt);
   }
 }

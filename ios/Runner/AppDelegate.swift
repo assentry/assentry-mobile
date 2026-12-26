@@ -315,12 +315,19 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
             deadline: deadline ?? Date().addingTimeInterval(600),
             requestId: a["requestId"] as? String ?? "",
             opens: a["opens"] as? String ?? "activity",
-            more: a["more"] as? Int ?? 0
+            more: a["more"] as? Int ?? 0,
+            ask: a["ask"] as? String
           )
         )
       }
       result(onScreen)
     case "startToken":
+      // The updates above don't repeat on every launch, so ask iOS for the one
+      // it holds now as well.
+      if startToken == nil, #available(iOS 17.2, *) {
+        startToken = Activity<WaitingAttributes>.pushToStartToken?
+          .map { String(format: "%02x", $0) }.joined()
+      }
       result(startToken)
     case "end":
       if #available(iOS 16.2, *) { LiveWaiting.end() }
@@ -344,7 +351,9 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
 
   private func take(_ contexts: Set<UIOpenURLContext>) -> Bool {
     guard let url = contexts.map(\.url).first(where: { $0.scheme == "assentry" }) else { return false }
-    let place = url.host ?? "activity"
+    var place = url.host ?? "activity"
+    // Renew or Set up, pressed on the card: which request comes with it.
+    if place == "renew" { place = "renew/\(url.lastPathComponent)" }
     pendingOpen = place
     channel.invokeMethod("open", arguments: place)
     return true
