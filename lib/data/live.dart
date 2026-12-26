@@ -189,7 +189,11 @@ class LiveStatus {
     // to, so it goes rather than sitting there finished.
     if (row == null && ask == null) {
       // Nothing known yet is not the same as nothing waiting.
-      if (_shown == null && (_cleared || Store.instance.sites == null)) return;
+      // Both lists, not one: they load side by side, and a card for a missing
+      // permission was taken down whenever the sites arrived first.
+      final unknown =
+          Store.instance.sites == null || !Store.instance.noticesKnown;
+      if (_shown == null && (_cleared || unknown)) return;
       _shown = null;
       _cleared = true;
       await Ringer.stop();

@@ -186,31 +186,26 @@ private struct Flow: View {
 /// needs no box to say so.
 ///
 /// On a dimmed always-on screen iOS hides a countdown's seconds and draws
-/// "8:--", with no setting to stop it. So while dimmed the card says when the
-/// time runs out instead, which stays true without being redrawn.
+/// "8:--", with no setting to stop it. So while dimmed there is no time on the
+/// card at all. The space is kept, so nothing moves when the screen wakes.
 private struct TimeBadge: View {
   let state: WaitingAttributes.ContentState
   @Environment(\.isLuminanceReduced) private var dimmed
 
   var body: some View {
     VStack(spacing: 0) {
-      Group {
-        if dimmed {
-          Text(state.deadline, style: .time)
-        } else {
-          Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
-        }
-      }
-      .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
-      .foregroundStyle(amber)
-      .lineLimit(1)
-      .multilineTextAlignment(.center)
-      Text(dimmed ? "answer before" : "minutes remaining")
+      Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
+        .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
+        .foregroundStyle(amber)
+        .lineLimit(1)
+        .multilineTextAlignment(.center)
+      Text("minutes remaining")
         .font(.system(size: 10, weight: .semibold))
         .foregroundStyle(.white.opacity(0.5))
         .lineLimit(1)
     }
     .frame(maxWidth: .infinity, alignment: .center)
+    .opacity(dimmed ? 0 : 1)
   }
 }
 

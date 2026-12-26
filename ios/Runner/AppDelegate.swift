@@ -274,6 +274,7 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
     }
     LiveAnswer.drain()
     instance.watchStartToken()
+    instance.watchCards()
   }
 
   private var startToken: String?
@@ -291,8 +292,34 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
     }
   }
 
+  private var card: [String: String]?
+
+  /// Each card has an address of its own, which the service needs to ring it.
+  /// A card put up by a push wakes the app, and this is where it is picked up.
+  private func watchCards() {
+    guard #available(iOS 16.2, *) else { return }
+    Task { @MainActor [weak self] in
+      for activity in Activity<WaitingAttributes>.activities { self?.follow(activity) }
+      for await activity in Activity<WaitingAttributes>.activityUpdates { self?.follow(activity) }
+    }
+  }
+
+  @available(iOS 16.2, *)
+  private func follow(_ activity: Activity<WaitingAttributes>) {
+    Task { @MainActor [weak self] in
+      for await data in activity.pushTokenUpdates {
+        let token = data.map { String(format: "%02x", $0) }.joined()
+        self?.card = ["token": token, "requestId": activity.content.state.requestId]
+        // Dart registers again on this, and asks for the card along the way.
+        self?.channel.invokeMethod("startToken", arguments: nil)
+      }
+    }
+  }
+
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "card":
+      result(card)
     case "update":
       let a = call.arguments as? [String: Any] ?? [:]
       // Whether this sign-in was already on the card - a push may have put it
@@ -389,7 +416,7 @@ enum LiveWaiting {
       for extra in running.dropFirst() { Task { await extra.end(nil, dismissalPolicy: .immediate) } }
     } else {
       do {
-        _ = try Activity.request(attributes: WaitingAttributes(), content: content, pushType: nil)
+        _ = try Activity.request(attributes: WaitingAttributes(), content: content, pushType: .token)
         NSLog("[assentry] card started")
       } catch {
         // iOS may refuse one from the background; this is how we find out.

@@ -37,6 +37,7 @@ void main() {
         });
     LiveStatus.forget();
     Store.instance.sites = null;
+    Store.instance.noticesKnown = true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('io.assentry.app/live'), (
           c,
@@ -208,5 +209,12 @@ void main() {
     expect(a['requestId'], 'p1');
     expect(a['ask'], 'setup');
     expect(a['headline'], 'needs permission for oppX (oppx.com)');
+  });
+
+  test('a card a push put up is left alone until both lists are in', () async {
+    Store.instance.sites = const Sites();
+    Store.instance.noticesKnown = false;
+    await LiveStatus.show(const Notices());
+    expect(calls, isEmpty);
   });
 }

@@ -168,6 +168,15 @@ class Push extends ChangeNotifier {
         ).invokeMethod<String>('startToken');
       } catch (_) {}
     }
+    // The card on screen now, if any, so the service can ring it.
+    Map<dynamic, dynamic>? card;
+    if (Platform.isIOS && on) {
+      try {
+        card = await const MethodChannel(
+          'io.assentry.app/live',
+        ).invokeMapMethod<dynamic, dynamic>('card');
+      } catch (_) {}
+    }
     try {
       await Api.instance.put('/me/device', {
         'platform': Platform.isIOS ? 'ios' : 'android',
@@ -183,6 +192,8 @@ class Push extends ChangeNotifier {
         // service already has is kept. Switched off, it is cleared.
         if (Platform.isIOS && (liveStartToken != null || !on))
           'liveStartToken': liveStartToken,
+        if (card != null) 'liveCardToken': card['token'],
+        if (card != null) 'liveCardItemId': card['requestId'],
         'timeZone': ?await _timeZone(),
       });
     } on ApiError catch (e) {

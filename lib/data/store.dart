@@ -18,6 +18,10 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
   List<Grant>? grants;
   List<AuditLog>? logs;
   Notices notices = const Notices();
+
+  /// Whether [notices] has come from the service yet. Until it has, an empty
+  /// one means "not asked", not "nothing waiting".
+  bool noticesKnown = false;
   List<SignIn>? signIns;
   Sites? sites;
   ProfileData? profile;
@@ -52,6 +56,7 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
     sites = null;
     profile = null;
     notices = const Notices();
+    noticesKnown = false;
   }
 
   bool _foreground = true;
@@ -101,6 +106,7 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
     grants = (results[1] as List<Grant>?) ?? grants;
     logs = (results[2] as List<AuditLog>?) ?? logs;
     notices = (results[3] as Notices?) ?? notices;
+    noticesKnown = noticesKnown || results[3] != null;
     notifyListeners();
   }
 
@@ -116,7 +122,9 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> refreshProfile() async {
     profile = await _try(() => Api.instance.profile()) ?? profile;
-    notices = await _try(() => Api.instance.notices()) ?? notices;
+    final fresh = await _try(() => Api.instance.notices());
+    notices = fresh ?? notices;
+    noticesKnown = noticesKnown || fresh != null;
     notifyListeners();
   }
 
@@ -133,6 +141,7 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
       _try(() => Api.instance.sites()),
     ]);
     notices = (quick[0] as Notices?) ?? notices;
+    noticesKnown = noticesKnown || quick[0] != null;
     agents = (quick[1] as List<Agent>?) ?? agents;
     sites = (quick[2] as Sites?) ?? sites;
     notifyListeners();
