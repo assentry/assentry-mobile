@@ -321,6 +321,12 @@ class AssentryLivePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate
       }
       result(onScreen)
     case "startToken":
+      // The updates above don't repeat on every launch, so ask iOS for the one
+      // it holds now as well.
+      if startToken == nil, #available(iOS 17.2, *) {
+        startToken = Activity<WaitingAttributes>.pushToStartToken?
+          .map { String(format: "%02x", $0) }.joined()
+      }
       result(startToken)
     case "end":
       if #available(iOS 16.2, *) { LiveWaiting.end() }

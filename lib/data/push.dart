@@ -169,7 +169,10 @@ class Push extends ChangeNotifier {
         if (Platform.isIOS) 'voipToken': on ? _voipToken : null,
         if (Platform.isIOS)
           'apnsEnv': _apnsProduction ? 'production' : 'sandbox',
-        if (Platform.isIOS) 'liveStartToken': liveStartToken,
+        // Left out when iPhone hasn't handed one over yet, so the address the
+        // service already has is kept. Switched off, it is cleared.
+        if (Platform.isIOS && (liveStartToken != null || !on))
+          'liveStartToken': liveStartToken,
         'timeZone': ?await _timeZone(),
       });
     } on ApiError catch (e) {
