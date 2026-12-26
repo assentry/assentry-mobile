@@ -25,7 +25,7 @@ private let amber = Color(red: 0xF5 / 255.0, green: 0x9E / 255.0, blue: 0x0B / 2
 struct WaitingLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: WaitingAttributes.self) { context in
-      LockScreenCard(state: context.state)
+      LockScreenCard(state: context.state, expired: isExpired(context))
         .activityBackgroundTint(deepNavy)
         .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
@@ -41,8 +41,12 @@ struct WaitingLiveActivity: Widget {
           VStack(alignment: .leading, spacing: 5) {
             Flow(state: context.state)
             Headline(state: context.state)
-            TimeBadge(state: context.state)
-            Answers(state: context.state)
+            if isExpired(context) {
+              Expired()
+            } else {
+              TimeBadge(state: context.state)
+              Answers(state: context.state)
+            }
           }
           .padding(.horizontal, 4)
           .padding(.top, 2)
@@ -181,20 +185,27 @@ private struct Flow: View {
 /// drawn behind them. It is the only thing here that is running out, and it
 /// needs no box to say so.
 ///
-/// On a dimmed always-on screen iOS draws this as "8:--" and moves it once a
-/// minute: it replaces the seconds itself to avoid redrawing a sleeping
-/// display, and there is no setting for it. Awake, it counts in minutes and
-/// seconds. The bar keeps moving either way.
+/// On a dimmed always-on screen iOS hides a countdown's seconds and draws
+/// "8:--", with no setting to stop it. So while dimmed the card says when the
+/// time runs out instead, which stays true without being redrawn.
 private struct TimeBadge: View {
   let state: WaitingAttributes.ContentState
+  @Environment(\.isLuminanceReduced) private var dimmed
+
   var body: some View {
     VStack(spacing: 0) {
-      Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
-        .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
-        .foregroundStyle(amber)
-        .lineLimit(1)
-        .multilineTextAlignment(.center)
-      Text("minutes remaining")
+      Group {
+        if dimmed {
+          Text(state.deadline, style: .time)
+        } else {
+          Text(timerInterval: state.startedAt...state.deadline, countsDown: true)
+        }
+      }
+      .font(.system(.title2, design: .rounded).weight(.heavy).monospacedDigit())
+      .foregroundStyle(amber)
+      .lineLimit(1)
+      .multilineTextAlignment(.center)
+      Text(dimmed ? "answer before" : "minutes remaining")
         .font(.system(size: 10, weight: .semibold))
         .foregroundStyle(.white.opacity(0.5))
         .lineLimit(1)
@@ -253,8 +264,26 @@ private struct Answers: View {
   }
 }
 
+/// Past the time it can be answered in. iOS redraws the card at its stale
+/// date, which is the deadline, with no push and nothing running.
+private func isExpired(_ context: ActivityViewContext<WaitingAttributes>) -> Bool {
+  context.isStale || context.state.deadline <= Date()
+}
+
+/// Where the clock and the two answers were: neither means anything now.
+private struct Expired: View {
+  var body: some View {
+    Text("Expired")
+      .font(.system(.title3, design: .rounded).weight(.heavy))
+      .foregroundStyle(.white.opacity(0.55))
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 10)
+  }
+}
+
 private struct LockScreenCard: View {
   let state: WaitingAttributes.ContentState
+  let expired: Bool
 
   var body: some View {
     // Seven things in a card of about a hundred and sixty points, so every
@@ -277,8 +306,12 @@ private struct LockScreenCard: View {
         // Full height always: it gives way in width only, never in size to
         // make room for the rows around it.
         .fixedSize(horizontal: false, vertical: true)
-      TimeBadge(state: state)
-      Answers(state: state)
+      if expired {
+        Expired()
+      } else {
+        TimeBadge(state: state)
+        Answers(state: state)
+      }
     }
     .padding(.horizontal, 15)
     .padding(.vertical, 12)
