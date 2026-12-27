@@ -95,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       ]),
       builder: (context, _) => AppPage(
         title: 'Settings',
-        subtitle: 'This phone, and how Assentry reaches you',
+        subtitle: 'This phone, and your alerts',
         onRefresh: _loadReach,
         slivers: [
           Box(
@@ -262,7 +262,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       return [
         Box(
           CardGroup(
-            title: 'Reaching you',
+            title: 'Alerts and ringing',
             children: [
               _reachError == null
                   ? const EmptyLine('Loading…')
@@ -280,7 +280,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     return [
       Box(
         CardGroup(
-          title: 'Reaching you',
+          title: 'Alerts and ringing',
           children: [
             RowTile(
               title: 'Notify me',

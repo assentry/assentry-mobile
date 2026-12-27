@@ -1,5 +1,6 @@
 import ActivityKit
 import AVFoundation
+import AudioToolbox
 import Flutter
 import UIKit
 import UserNotifications
@@ -39,6 +40,8 @@ enum RingPlayer {
 
   private static var limit: DispatchWorkItem?
 
+  private static var buzz: Timer?
+
   /// Starting it while it is already ringing changes nothing: the card and the
   /// notification announce the same sign-in, and it should not stutter.
   @discardableResult
@@ -54,6 +57,11 @@ enum RingPlayer {
       stop()
       return false
     }
+    // The phone buzzes along with the tone, for as long as it plays.
+    AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+    buzz = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+      AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+    }
     // Held here as well as in Dart, which may not be the one that started it.
     let end = DispatchWorkItem { stop() }
     limit = end
@@ -64,6 +72,8 @@ enum RingPlayer {
   static func stop() {
     limit?.cancel()
     limit = nil
+    buzz?.invalidate()
+    buzz = nil
     guard player != nil else { return }
     player?.stop()
     player = nil

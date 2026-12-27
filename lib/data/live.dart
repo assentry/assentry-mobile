@@ -2,7 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 
+import '../core/haptics.dart';
+import '../screens/call/request_screen.dart';
 import 'api.dart';
 import 'models.dart';
 import 'push.dart';
@@ -38,18 +41,13 @@ class LiveStatus {
   static const _channel = MethodChannel('io.assentry.app/live');
   static String? _shown;
 
-  /// The sign-in the card is ringing for, or last rang for. One ring each: the
-  /// card is redrawn when the count behind it changes, and that is not news.
-  static String? _rang;
+  /// The ask last brought up on screen inside the app.
+  static String? _raised;
 
   /// Set once the card has been taken down, so that is asked for only once. A
   /// push can put a card up without this app having sent it, so "we showed
   /// nothing" is not the same as "there is nothing on screen".
   static bool _cleared = false;
-
-  /// Only a sign-in that has just arrived rings. Opening the app on one that
-  /// has sat for minutes shows the card without startling anyone.
-  static const _fresh = Duration(minutes: 1);
 
   /// Whether the phone will show the card at all. iOS asks the first time one
   /// is started and remembers a no; after that nothing appears, anywhere, with
@@ -110,7 +108,7 @@ class LiveStatus {
   @visibleForTesting
   static void forget() {
     _shown = null;
-    _rang = null;
+    _raised = null;
     _cleared = false;
     allowed = null;
   }
@@ -155,23 +153,30 @@ class LiveStatus {
   /// window as a sign-in.
   static PermissionAsk? _permission(Notices n) {
     final pending = n.permissions
-        .where((p) => p.requestedAt?.add(askWindow).isAfter(DateTime.now()) ?? false)
+        .where(
+          (p) => p.requestedAt?.add(askWindow).isAfter(DateTime.now()) ?? false,
+        )
         .toList();
     if (pending.isEmpty) return null;
     pending.sort((a, b) => a.requestedAt!.compareTo(b.requestedAt!));
     return pending.first;
   }
 
-  /// Our own ring, alongside the card: a Live Activity makes no sound when it
-  /// starts, but we are the ones starting it, so we know when to ring. Android
-  /// has its own ringing notification.
-  static Future<void> _ring(String id, DateTime requestedAt) async {
-    if (Platform.isAndroid || allowed == false || id == _rang) return;
-    // The one that was ringing has left the card.
-    if (_rang != null) await Ringer.stop();
-    _rang = id;
-    if (DateTime.now().difference(requestedAt) > _fresh) return;
-    await Ringer.start();
+  /// With the app in front, the same card comes up on screen. Once for each
+  /// ask: one the person has put away stays away. One that has just arrived
+  /// rings and vibrates until it is answered or put away.
+  static void _showInApp(String id, String kind, DateTime requestedAt) {
+    if (id == _raised) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != AppLifecycleState.resumed) return;
+    _raised = id;
+    Haptics.press();
+    RequestScreen.show(
+      kind: kind,
+      itemId: id,
+      ring:
+          DateTime.now().difference(requestedAt) <= const Duration(minutes: 1),
+    );
   }
 
   static Future<void> show(Notices n) async {
@@ -214,7 +219,8 @@ class LiveStatus {
           );
     // A site may arrive with no domain, and in theory with no name: the card
     // must still say something, and must never print "null" at a person.
-    final domain = (row != null ? row.site.domain : ask!.siteDomain)?.trim() ?? '';
+    final domain =
+        (row != null ? row.site.domain : ask!.siteDomain)?.trim() ?? '';
     final named = (row != null ? row.site.name : ask!.siteName)?.trim() ?? '';
     final site = named.isNotEmpty
         ? named
@@ -222,7 +228,8 @@ class LiveStatus {
     // The domain rides with the name, as it does in every notification: a
     // name alone can be anyone's, and the domain is what tells the person who
     // they are really dealing with.
-    final shown = domain.isNotEmpty && domain.toLowerCase() != site.toLowerCase()
+    final shown =
+        domain.isNotEmpty && domain.toLowerCase() != site.toLowerCase()
         ? '$site ($domain)'
         : site;
     final kind = ask == null ? null : (ask.grant == null ? 'setup' : 'renew');
@@ -230,14 +237,17 @@ class LiveStatus {
     // the card has one line for this.
     final noSite = ask != null && site == 'a site';
     final headline = switch (kind) {
-      'setup' => noSite ? 'needs your permission' : 'needs permission for $shown',
-      'renew' => noSite ? 'needs its permission renewed' : 'needs renewal for $shown',
+      'setup' =>
+        noSite ? 'needs your permission' : 'needs permission for $shown',
+      'renew' =>
+        noSite ? 'needs its permission renewed' : 'needs renewal for $shown',
       _ => 'wants to sign in to $shown',
     };
     final deadline = requestedAt.add(askWindow);
     // Everything else waiting, counted but not spelled out.
-    final more =
-        (n.permissions.length + n.sites + n.count - 1).clamp(0, 99).toInt();
+    final more = (n.permissions.length + n.sites + n.count - 1)
+        .clamp(0, 99)
+        .toInt();
     final key = '$id|$more';
     if (key == _shown) return;
     _shown = key;
@@ -248,11 +258,14 @@ class LiveStatus {
     // its own is enough, and the label alone reads like a company.
     final who = agent?.phrase ?? 'Your agent';
     final label = agent?.label?.trim() ?? '';
-    final agentLine = label.isNotEmpty && !who.toLowerCase().contains(label.toLowerCase())
+    final agentLine =
+        label.isNotEmpty && !who.toLowerCase().contains(label.toLowerCase())
         ? '$who ($label)'
         : who;
     final platform = agent?.platform ?? '';
-    final short = platform == 'other' ? 'Agent' : (platformLabels[platform] ?? 'Agent');
+    final short = platform == 'other'
+        ? 'Agent'
+        : (platformLabels[platform] ?? 'Agent');
     try {
       final onScreen = await _channel.invokeMethod<bool>('update', {
         'agent': agentLine,
@@ -271,12 +284,12 @@ class LiveStatus {
         'more': more,
         'ask': ?kind,
       });
-      // Already there means it has already rung.
-      if (onScreen == true) _rang = id;
+      // Already there means a push put it up, so it is not news to the phone.
+      debugPrint('[live] card ${onScreen == true ? 'kept' : 'started'}');
     } catch (_) {
       _shown = null;
       return;
     }
-    await _ring(id, requestedAt);
+    _showInApp(id, ask == null ? 'site' : 'permission', requestedAt);
   }
 }

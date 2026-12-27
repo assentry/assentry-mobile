@@ -2,23 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/haptics.dart';
-import '../../core/theme.dart';
 import '../../data/api.dart';
+import '../../data/live.dart';
 import '../../data/push.dart';
-import '../../data/models.dart';
 import '../../data/ring.dart';
+import '../../data/models.dart';
 import '../../data/store.dart';
-import '../../ui/brand.dart';
+import '../../ui/ask_card.dart';
 import '../../ui/nav.dart';
-import '../../ui/texture.dart';
 import '../../ui/toast.dart';
-import '../../ui/widgets.dart';
+import '../../ui/brand.dart';
 import '../agents/permission_sheet.dart';
 import 'fill_in_sheet.dart';
 import '../profile/value_input.dart';
 
-/// What an agent is waiting on, full screen: who, what, and two large buttons. Shown when the
-/// system rings the phone, or when a notification about it is opened. Nothing here starts a ring.
+/// What an agent is waiting on, on a card over whatever is showing. Opens by itself when
+/// something arrives while the app is in use, and when a notification about it is tapped.
 class RequestScreen extends StatefulWidget {
   const RequestScreen({
     super.key,
@@ -28,7 +27,7 @@ class RequestScreen extends StatefulWidget {
     this.title,
     this.body,
     this.agentName,
-    this.ringing = false,
+    this.ring = false,
   });
 
   /// "site", "request" or "suggestion".
@@ -39,8 +38,8 @@ class RequestScreen extends StatefulWidget {
   final String? body;
   final String? agentName;
 
-  /// Plays the ring while showing (a live ring, not one the person already tapped).
-  final bool ringing;
+  /// Rings and vibrates while the card is up: for one that has just arrived.
+  final bool ring;
 
   static bool _open = false;
 
@@ -52,7 +51,7 @@ class RequestScreen extends StatefulWidget {
     String? title,
     String? body,
     String? agentName,
-    bool ringing = false,
+    bool ring = false,
   }) async {
     final nav = Nav.root.currentState;
     if (nav == null || _open) return;
@@ -61,7 +60,8 @@ class RequestScreen extends StatefulWidget {
       await nav.push(
         PageRouteBuilder(
           settings: const RouteSettings(name: 'request'),
-          opaque: true,
+          opaque: false,
+          barrierColor: Colors.black54,
           transitionDuration: const Duration(milliseconds: 260),
           pageBuilder: (_, _, _) => RequestScreen(
             kind: kind,
@@ -70,11 +70,11 @@ class RequestScreen extends StatefulWidget {
             title: title,
             body: body,
             agentName: agentName,
-            ringing: ringing,
+            ring: ring,
           ),
           transitionsBuilder: (_, a, _, child) => SlideTransition(
             position: Tween(
-              begin: const Offset(0, 1),
+              begin: const Offset(0, -1),
               end: Offset.zero,
             ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
             child: child,
@@ -106,13 +106,13 @@ class _RequestScreenState extends State<RequestScreen> {
       Push.instance.endCall(widget.ringId!);
       HapticFeedback.heavyImpact();
     }
-    if (widget.ringing) Ringer.start();
+    if (widget.ring) Ringer.start();
     _load();
   }
 
   @override
   void dispose() {
-    if (widget.ringing) Ringer.stop();
+    if (widget.ring) Ringer.stop();
     super.dispose();
   }
 
@@ -151,167 +151,52 @@ class _RequestScreenState extends State<RequestScreen> {
       listenable: Store.instance,
       builder: (context, _) {
         final view = _loading ? null : _view();
-        final who = view?.who ?? widget.agentName ?? 'Your agent';
-        final what =
-            view?.what ?? (_loading ? '' : 'This is no longer waiting.');
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
-          child: Scaffold(
-            backgroundColor: GT.band,
-            body: Stack(
-              children: [
-                const Positioned.fill(child: GridTexture()),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            // The full logo, not just the A.
-                            Wordmark(
-                              size: 16,
-                              color: GT.bandInk.withValues(alpha: 0.7),
-                            ),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: _close,
-                              child: Text(
-                                'Later',
-                                style: T.body(
-                                  color: GT.bandInk,
-                                  weight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
+        // Answered somewhere else: nothing left to ring about.
+        if (widget.ring && !_loading && view == null) Ringer.stop();
+        return GestureDetector(
+          // A tap off the card, or a swipe up, leaves it for later.
+          behavior: HitTestBehavior.opaque,
+          onTap: _close,
+          onVerticalDragEnd: (d) {
+            if ((d.primaryVelocity ?? 0) < 0) _close();
+          },
+          child: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: GestureDetector(
+                  onTap: () {},
+                  child: view != null
+                      ? AskCard(
+                          from: view.from,
+                          to: view.to,
+                          line: view.who,
+                          headline: view.domain == null
+                              ? view.what
+                              : '${view.what} (${view.domain})',
+                          note: view.extra,
+                          deadline: view.deadline,
+                          no: view.no,
+                          yes: view.yes,
+                          busy: _busy,
+                          onNo: view.onNo,
+                          onYes: view.onYes,
+                        )
+                      : _loading
+                      ? ALoader(size: 48, color: Colors.white)
+                      : AskCard(
+                          from: 'Agent',
+                          to: 'Site',
+                          line: widget.agentName ?? 'Your agent',
+                          headline: 'This is no longer waiting.',
+                          no: 'Close',
+                          yes: 'OK',
+                          onNo: _close,
+                          onYes: _close,
                         ),
-                        const Spacer(),
-                        // Like an incoming call: who, pulsing, then one line on what they want.
-                        _Pulse(
-                          child: Container(
-                            width: 108,
-                            height: 108,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: GT.bandInk.withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              who.isEmpty
-                                  ? 'A'
-                                  : who.characters.first.toUpperCase(),
-                              style: T
-                                  .display(color: GT.bandInk)
-                                  .copyWith(fontSize: 44),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-                        Text(
-                          who,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: T
-                              .display(color: GT.bandInk)
-                              .copyWith(fontSize: 30),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          what,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: T
-                              .body(color: GT.bandInk.withValues(alpha: 0.8))
-                              .copyWith(fontSize: 17),
-                        ),
-                        if (view?.domain case final d?) ...[
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 14,
-                                color: GT.bandInk.withValues(alpha: 0.6),
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  d,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: T.secondary(
-                                    color: GT.bandInk.withValues(alpha: 0.6),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        if (view?.extra != null) ...[
-                          const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: GT.bandInk.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              view!.extra!,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: T.secondary(
-                                color: GT.bandInk,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                        const Spacer(flex: 2),
-                        if (_loading)
-                          SizedBox(
-                            height: 108,
-                            child: Center(
-                              child: ALoader(size: 48, color: GT.bandInk),
-                            ),
-                          )
-                        else if (view == null)
-                          _RoundButton(
-                            'Close',
-                            icon: Icons.close_rounded,
-                            color: GT.bandInk.withValues(alpha: 0.2),
-                            onTap: _close,
-                          )
-                        else
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              _RoundButton(
-                                view.no,
-                                icon: Icons.close_rounded,
-                                color: GT.danger,
-                                onTap: _busy ? null : view.onNo,
-                              ),
-                              _RoundButton(
-                                view.yes,
-                                icon: view.yesIcon,
-                                color: GT.success,
-                                busy: _busy,
-                                onTap: view.onYes,
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -329,6 +214,9 @@ class _RequestScreenState extends State<RequestScreen> {
             .firstOrNull;
         if (row == null) return _gone();
         return _View(
+          from: _short(row.agent?.platform),
+          to: row.site.name,
+          deadline: row.requestedAt.add(askWindow),
           who: row.agent?.name ?? 'Your agent',
           what: 'wants to sign in to ${row.site.name}',
           domain: row.site.domain,
@@ -336,7 +224,7 @@ class _RequestScreenState extends State<RequestScreen> {
               ? null
               : 'Asks for: ${row.asksFor.map((f) => f.label).join(', ')}',
           yes: 'Allow',
-          no: 'Decline',
+          no: 'Not now',
           onYes: () => _do(
             () => Api.instance.post('/me/sites/${row.id}/allow'),
             '${row.site.name} allowed',
@@ -352,6 +240,9 @@ class _RequestScreenState extends State<RequestScreen> {
             .firstOrNull;
         if (ask == null) return _gone();
         return _View(
+          from: _short(ask.agent.platform),
+          to: ask.siteName ?? 'Assentry',
+          deadline: ask.requestedAt?.add(askWindow),
           who: ask.agent.name,
           what: ask.grant == null
               ? 'needs a permission to carry on'
@@ -377,6 +268,8 @@ class _RequestScreenState extends State<RequestScreen> {
         final key = Api.enc(widget.itemId);
         final label = data.labelFor(widget.itemId);
         return _View(
+          from: 'Agent',
+          to: 'You',
           who: 'Your agent',
           what: 'suggested your $label',
           extra: field == null
@@ -404,11 +297,12 @@ class _RequestScreenState extends State<RequestScreen> {
         );
         return switch (r.action) {
           'share' => _View(
+            from: r.site.name,
+            to: 'You',
             who: r.site.name,
             domain: r.site.domain,
             what: 'asks for your ${r.label}',
             yes: 'Share',
-            yesIcon: Icons.ios_share_rounded,
             no: 'Dismiss',
             onYes: () => _do(
               () => Api.instance.post('/me/requests/${r.id}/share'),
@@ -417,6 +311,8 @@ class _RequestScreenState extends State<RequestScreen> {
             onNo: dismiss,
           ),
           'approve' => _View(
+            from: r.site.name,
+            to: 'You',
             who: r.site.name,
             domain: r.site.domain,
             what: 'asks for your ${r.label}',
@@ -432,11 +328,12 @@ class _RequestScreenState extends State<RequestScreen> {
             onNo: dismiss,
           ),
           _ => _View(
+            from: r.site.name,
+            to: 'You',
             who: r.site.name,
             domain: r.site.domain,
             what: 'asks for your ${r.label}',
             yes: 'Fill in',
-            yesIcon: Icons.edit_rounded,
             no: 'Dismiss',
             onYes: () => _fillIn(r.key, r.label),
             onNo: dismiss,
@@ -448,7 +345,7 @@ class _RequestScreenState extends State<RequestScreen> {
   /// Renew (or set up) the agent's permission in a sheet over this screen. Saving it
   /// answers the agent, and the sign-in it was holding goes through.
   Future<void> _renew(PermissionAsk ask) async {
-    if (widget.ringing) Ringer.stop();
+    if (widget.ring) Ringer.stop();
     await PermissionSheet.show(context, ask.agent, existing: ask.grant);
     await Store.instance.refreshDashboard();
     final still = Store.instance.notices.permissions.any((p) => p.id == ask.id);
@@ -459,7 +356,7 @@ class _RequestScreenState extends State<RequestScreen> {
   /// with approval on, which answers the site. Details Profile doesn't know about yet
   /// still open on Profile.
   Future<void> _fillIn(String key, String label) async {
-    if (widget.ringing) Ringer.stop();
+    if (widget.ring) Ringer.stop();
     final field = Store.instance.profile?.allFields
         .where((f) => f.key == key)
         .firstOrNull;
@@ -483,6 +380,8 @@ class _RequestScreenState extends State<RequestScreen> {
 
 class _View {
   const _View({
+    required this.from,
+    required this.to,
     required this.who,
     required this.what,
     required this.yes,
@@ -491,10 +390,14 @@ class _View {
     required this.onNo,
     this.extra,
     this.domain,
-    this.yesIcon = Icons.check_rounded,
+    this.deadline,
   });
 
-  /// Who is asking, shown like a caller's name.
+  /// The two ends of the card's top row.
+  final String from;
+  final String to;
+
+  /// Who is asking.
   final String who;
 
   /// What they want, in one short line.
@@ -505,119 +408,15 @@ class _View {
 
   /// The site's web address, so the person can see exactly which site it is.
   final String? domain;
+
+  /// When it can no longer be answered.
+  final DateTime? deadline;
   final String yes;
   final String no;
-  final IconData yesIcon;
   final VoidCallback onYes;
   final VoidCallback onNo;
 }
 
-/// A round answer button like a phone call's, with its word underneath.
-class _RoundButton extends StatelessWidget {
-  const _RoundButton(
-    this.label, {
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.busy = false,
-  });
-  final String label;
-  final IconData icon;
-  final Color color;
-  final VoidCallback? onTap;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    semantics: label,
-    onTap: busy ? null : onTap,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 76,
-          height: 76,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: busy
-              ? const SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: ALoader(size: 26, color: Colors.white),
-                )
-              : Icon(icon, size: 36, color: Colors.white),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          label,
-          style: T.body(color: GT.bandInk, weight: FontWeight.w600),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Soft rings spreading out from the caller, like a phone ringing. Still when the phone
-/// asks for less motion.
-class _Pulse extends StatefulWidget {
-  const _Pulse({required this.child});
-  final Widget child;
-  @override
-  State<_Pulse> createState() => _PulseState();
-}
-
-class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 200,
-    height: 200,
-    child: AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) => Stack(
-        alignment: Alignment.center,
-        children: [
-          for (final offset in const [0.0, 0.5])
-            Builder(
-              builder: (_) {
-                final t = (_c.value + offset) % 1.0;
-                return Container(
-                  width: 108 + 92 * t,
-                  height: 108 + 92 * t,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: GT.bandInk.withValues(alpha: 0.35 * (1 - t)),
-                      width: 2,
-                    ),
-                  ),
-                );
-              },
-            ),
-          child!,
-        ],
-      ),
-      child: widget.child,
-    ),
-  );
-}
+/// The agent in one word, as the lock screen card has it.
+String _short(String? platform) =>
+    platform == 'other' ? 'Agent' : (platformLabels[platform] ?? 'Agent');
