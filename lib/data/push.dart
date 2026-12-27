@@ -163,18 +163,16 @@ class Push extends ChangeNotifier {
     String? liveStartToken;
     if (Platform.isIOS && on) {
       try {
-        liveStartToken = await const MethodChannel(
-          'io.assentry.app/live',
-        ).invokeMethod<String>('startToken');
+        liveStartToken = await const MethodChannel('io.assentry.app/live')
+            .invokeMethod<String>('startToken');
       } catch (_) {}
     }
     // The card on screen now, if any, so the service can ring it.
     Map<dynamic, dynamic>? card;
     if (Platform.isIOS && on) {
       try {
-        card = await const MethodChannel(
-          'io.assentry.app/live',
-        ).invokeMapMethod<dynamic, dynamic>('card');
+        card = await const MethodChannel('io.assentry.app/live')
+            .invokeMapMethod<dynamic, dynamic>('card');
       } catch (_) {}
     }
     try {
@@ -347,7 +345,6 @@ class Push extends ChangeNotifier {
         agentName: (r['agentName'] as String?)?.isEmpty ?? true
             ? null
             : r['agentName'] as String?,
-        ringing: true,
       );
     });
   }
@@ -387,7 +384,6 @@ class Push extends ChangeNotifier {
       title: r.title,
       body: r.body,
       agentName: r.agentName,
-      ringing: true,
     );
   }
 

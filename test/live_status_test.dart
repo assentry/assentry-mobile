@@ -119,26 +119,12 @@ void main() {
     expect(a['agent'], 'Your agent');
   });
 
-  test('a sign-in that has just arrived rings once, until it goes', () async {
+  test('with no screen up, showing the card makes no sound', () async {
     Store.instance.sites = Sites(
       pending: [waiting(id: 's1', name: 'oppX', ago: Duration.zero)],
     );
     await LiveStatus.show(const Notices(sites: 1));
-    await LiveStatus.show(const Notices(sites: 1, count: 1));
-    expect(rings, ['start']);
-    Store.instance.sites = null;
-    await LiveStatus.show(const Notices());
-    expect(rings, ['start', 'stop']);
-  });
-
-  test('one that has been waiting a while shows without ringing', () async {
-    Store.instance.sites = Sites(
-      pending: [
-        waiting(id: 's1', name: 'oppX', ago: const Duration(minutes: 3)),
-      ],
-    );
-    await LiveStatus.show(const Notices(sites: 1));
-    expect(rings, isEmpty);
+    expect(rings, isNot(contains('start')));
   });
 
   test('the oldest goes on the card, since it has least time left', () async {
