@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
+import '../../core/haptics.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/auth.dart';
@@ -63,6 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   Future<void> _loadReach() async {
     try {
       final r = await Api.instance.reach();
+      await Settings.instance.setRingTone(r.ringTone);
       if (mounted) setState(() => (_reach = r, _reachError = null));
     } on ApiError catch (e) {
       if (mounted) setState(() => _reachError = e.message);
@@ -78,6 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   Future<void> _setReach(Map<String, dynamic> changes) async {
     try {
       final r = await Api.instance.setReach(changes);
+      await Settings.instance.setRingTone(r.ringTone);
       if (mounted) setState(() => _reach = r);
       Toast.show('Saved');
     } on ApiError catch (e) {
@@ -234,6 +237,44 @@ class _SettingsScreenState extends State<SettingsScreen>
     if (v != null && v != current) await _setReach({key: v});
   }
 
+  /// Each tone plays as it is tapped, so the sheet stays open to compare them.
+  Future<void> _pickTone(String current) async {
+    var chosen = current;
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: GT.dark ? const Color(0xFF111111) : GT.page,
+      builder: (c) => StatefulBuilder(
+        builder: (c, redraw) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 14, 0, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Ring tone', style: T.heading()),
+                const SizedBox(height: 6),
+                for (final tone in ringTones.entries)
+                  ListTile(
+                    title: Text(tone.value, style: T.body()),
+                    trailing: tone.key == chosen
+                        ? Icon(Icons.check_rounded, color: GT.brand)
+                        : null,
+                    onTap: () {
+                      Haptics.select();
+                      redraw(() => chosen = tone.key);
+                      Ringer.preview(tone.key);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await Ringer.stop();
+    if (chosen != current) await _setReach({'ringTone': chosen});
+  }
+
   Future<String?> _pickTime(String? current, String title) async {
     final parts = (current ?? '22:00').split(':');
     final t = await showTimePicker(
@@ -335,6 +376,12 @@ class _SettingsScreenState extends State<SettingsScreen>
                     await _setReach({'ringEvery': v});
                   }
                 },
+              ),
+            if (r.ring && Platform.isIOS)
+              RowTile(
+                title: 'Ring tone',
+                subtitle: ringTones[r.ringTone] ?? 'Chime',
+                onTap: () => _pickTone(r.ringTone),
               ),
             SwitchRow(
               title: 'Email me',

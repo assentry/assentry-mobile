@@ -45,7 +45,7 @@ enum RingPlayer {
   /// Starting it while it is already ringing changes nothing: the card and the
   /// notification announce the same sign-in, and it should not stutter.
   @discardableResult
-  static func start(path: String) -> Bool {
+  static func start(path: String, vibrate: Bool = true) -> Bool {
     if player?.isPlaying == true { return true }
     stop()
     let session = AVAudioSession.sharedInstance()
@@ -58,9 +58,11 @@ enum RingPlayer {
       return false
     }
     // The phone buzzes along with the tone, for as long as it plays.
-    AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
-    buzz = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+    if vibrate {
       AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+      buzz = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+      }
     }
     // Held here as well as in Dart, which may not be the one that started it.
     let end = DispatchWorkItem { stop() }
@@ -133,7 +135,8 @@ class AssentryPushPlugin: NSObject, FlutterPlugin {
     ring.setMethodCallHandler { call, result in
       switch call.method {
       case "start":
-        if let path = (call.arguments as? [String: Any])?["path"] as? String { RingPlayer.start(path: path) }
+        let a = call.arguments as? [String: Any]
+        if let path = a?["path"] as? String { RingPlayer.start(path: path, vibrate: a?["vibrate"] as? Bool ?? true) }
         result(nil)
       case "stop":
         RingPlayer.stop()

@@ -592,6 +592,7 @@ class ReachSettings {
     required this.urgentAfter,
     required this.ring,
     required this.ringEvery,
+    this.ringTone = 'chime',
     required this.email,
     required this.emailAfter,
     this.quietStart,
@@ -605,6 +606,9 @@ class ReachSettings {
 
   /// Rings a minute in, then every this many minutes until 10 minutes: 1, 2, 3 or 5.
   final int ringEvery;
+
+  /// One of the app's tones (data/ring.dart).
+  final String ringTone;
   final bool email;
   final int emailAfter;
   final String? quietStart;
@@ -620,6 +624,7 @@ class ReachSettings {
     urgentAfter: (j['urgentAfter'] as num?)?.toInt() ?? 10,
     ring: j['ring'] == true,
     ringEvery: (j['ringEvery'] as num?)?.toInt() ?? 3,
+    ringTone: j['ringTone'] as String? ?? 'chime',
     email: j['email'] == true,
     emailAfter: (j['emailAfter'] as num?)?.toInt() ?? 60,
     quietStart: j['quietStart'] as String?,

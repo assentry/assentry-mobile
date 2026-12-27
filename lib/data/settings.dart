@@ -16,12 +16,24 @@ class Settings extends ChangeNotifier {
   /// The person's own switch for notifications on this phone (the phone's permission is separate).
   bool notifications = true;
 
+  /// The chosen ring tone. The account holds it; this is this phone's copy,
+  /// for ringing while the app is open.
+  String ringTone = 'chime';
+
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     theme = _prefs.getString('theme') ?? 'auto';
     haptics = _prefs.getBool('haptics') ?? true;
     reduceMotion = _prefs.getBool('reduceMotion') ?? false;
     notifications = _prefs.getBool('notifications') ?? true;
+    ringTone = _prefs.getString('ringTone') ?? 'chime';
+  }
+
+  Future<void> setRingTone(String tone) async {
+    if (tone == ringTone) return;
+    ringTone = tone;
+    await _prefs.setString('ringTone', tone);
+    notifyListeners();
   }
 
   Future<void> setTheme(String id) async {
