@@ -8,18 +8,23 @@
 
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		2F624F367873EC7BECE3FAE1 /* silence.caf in Resources */ = {isa = PBXBuildFile; fileRef = A04D9C036BF263C3313DCAF8 /* silence.caf */; };
 		2FFF8C593A660DE73E69E961 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5D24B20FBF41A917AEE3EA1A /* Foundation.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		4051FAF87B07BFEA09FB8E54 /* AssentryLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 11232357DE518075F711EE9C /* AssentryLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4142DEAC196EE5DE692644AD /* tone_bell.caf in Resources */ = {isa = PBXBuildFile; fileRef = 1DD18851DD58D48508D38A80 /* tone_bell.caf */; };
+		4FED6573CCF04813384C860F /* tone_pulse.caf in Resources */ = {isa = PBXBuildFile; fileRef = 35825559AE20FD4D3C81700B /* tone_pulse.caf */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7F8C87DFD0B6BEAFF780D289 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1CB7C9F9C54D46A1FE09A6CB /* Assets.xcassets */; };
+		8536A276C5E05BA2E74BC004 /* tone_marimba.caf in Resources */ = {isa = PBXBuildFile; fileRef = 382D1A279086E234E20A33AD /* tone_marimba.caf */; };
 		8AE1990478AF632F134C85D9 /* AssentryLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = E387278F020CE7F6857DA561 /* AssentryLive.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		A4C2A5980DD2EFBB705F27C6 /* tone_alert.caf in Resources */ = {isa = PBXBuildFile; fileRef = 074E08C06C52AA6D46AC0665 /* tone_alert.caf */; };
 		BADCE6F20270EEE2C1FBA132 /* ring.caf in Resources */ = {isa = PBXBuildFile; fileRef = 0D9789FD3A4795B9527AF54C /* ring.caf */; };
 		BC09F4DB5A79C27D91C99BAA /* WaitingAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57395A3CB081CB3A2464891D /* WaitingAttributes.swift */; };
 		C214216B80E41FF638BC6977 /* CallRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3072509E0EA5361B937804D /* CallRing.swift */; };
@@ -68,14 +73,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		074E08C06C52AA6D46AC0665 /* tone_alert.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = tone_alert.caf; sourceTree = "<group>"; };
 		0D9789FD3A4795B9527AF54C /* ring.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = ring.caf; sourceTree = "<group>"; };
 		11232357DE518075F711EE9C /* AssentryLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AssentryLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		1CB7C9F9C54D46A1FE09A6CB /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1DD18851DD58D48508D38A80 /* tone_bell.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = tone_bell.caf; sourceTree = "<group>"; };
 		20D8B933570B78400E466C3C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		35825559AE20FD4D3C81700B /* tone_pulse.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = tone_pulse.caf; sourceTree = "<group>"; };
+		382D1A279086E234E20A33AD /* tone_marimba.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = tone_marimba.caf; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		57395A3CB081CB3A2464891D /* WaitingAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WaitingAttributes.swift; sourceTree = "<group>"; };
 		5D24B20FBF41A917AEE3EA1A /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -91,6 +100,7 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A04D9C036BF263C3313DCAF8 /* silence.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = silence.caf; sourceTree = "<group>"; };
 		C3072509E0EA5361B937804D /* CallRing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CallRing.swift; sourceTree = "<group>"; };
 		E387278F020CE7F6857DA561 /* AssentryLive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AssentryLive.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -179,6 +189,11 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				0D9789FD3A4795B9527AF54C /* ring.caf */,
 				C3072509E0EA5361B937804D /* CallRing.swift */,
+				1DD18851DD58D48508D38A80 /* tone_bell.caf */,
+				35825559AE20FD4D3C81700B /* tone_pulse.caf */,
+				382D1A279086E234E20A33AD /* tone_marimba.caf */,
+				074E08C06C52AA6D46AC0665 /* tone_alert.caf */,
+				A04D9C036BF263C3313DCAF8 /* silence.caf */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -325,6 +340,11 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				BADCE6F20270EEE2C1FBA132 /* ring.caf in Resources */,
+				4142DEAC196EE5DE692644AD /* tone_bell.caf in Resources */,
+				4FED6573CCF04813384C860F /* tone_pulse.caf in Resources */,
+				8536A276C5E05BA2E74BC004 /* tone_marimba.caf in Resources */,
+				A4C2A5980DD2EFBB705F27C6 /* tone_alert.caf in Resources */,
+				2F624F367873EC7BECE3FAE1 /* silence.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

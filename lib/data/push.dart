@@ -85,6 +85,12 @@ class Push extends ChangeNotifier {
       _callChannel.setMethodCallHandler(_fromCall);
     }
     await Ringer.install();
+    // The account's tone, so a new or reinstalled phone rings with it too.
+    try {
+      await Settings.instance.setRingTone(
+        (await Api.instance.reach()).ringTone,
+      );
+    } catch (_) {}
     if (Platform.isAndroid) {
       Ringer.listen(_ringFromAndroid);
       await Ringer.askAndroidNotifications();
@@ -190,6 +196,9 @@ class Push extends ChangeNotifier {
         // service already has is kept. Switched off, it is cleared.
         if (Platform.isIOS && (liveStartToken != null || !on))
           'liveStartToken': liveStartToken,
+        // This build carries silence.caf, so the service may keep the card
+        // dropped down with alerts that make no sound.
+        if (Platform.isIOS) 'liveQuiet': true,
         if (card != null) 'liveCardToken': card['token'],
         if (card != null) 'liveCardItemId': card['requestId'],
         'timeZone': ?await _timeZone(),
